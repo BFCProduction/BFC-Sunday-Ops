@@ -89,7 +89,7 @@ Live now:
 - Checklist items with notes show a chevron indicator; tapping the task label slides the note open inline.
 - Checklist section and subsection fields use dropdowns with an "Add new…" option in the item edit modal; free-text fallback is gone.
 - Checklist items can be dragged to reorder within each section in admin mode; order is persisted to `sort_order`.
-- Event checklist completions and event checklist items subscribe to Supabase Realtime so the list updates across devices without a page refresh.
+- Event checklist completions and event checklist items subscribe to Supabase Realtime (both tables are in the `supabase_realtime` publication as of migration `069`) so the list updates across devices without a page refresh. As a fallback the checklist re-reads when the app returns to the foreground, after a reconnect, and every 60 seconds while visible. A header refresh button and pull-to-refresh on phones/tablets force a re-read. Checking an item someone else already checked keeps their name and time.
 - Issues capture a short title, description, severity, and optional photo attachments.
 - Issue photos upload to Supabase Storage, display as thumbnail strips on each issue card, and open in a full-screen lightbox.
 - Issues can be marked resolved; resolved issues move to a dimmed section and are excluded from the sidebar badge and dashboard alert.
@@ -358,6 +358,8 @@ Fresh schema setup is represented by running all migrations in order:
 - `supabase/migrations/20260804213000_065_financial_data_boundary.sql`
 - `supabase/migrations/20260804233000_066_phase_2_module_content.sql`
 - `supabase/migrations/20260805010000_067_phase_3_operational_modules.sql`
+- `supabase/migrations/20261212220000_068_revoke_public_definer_execute.sql`
+- `supabase/migrations/20261213000000_069_realtime_event_checklist.sql` (adds the event checklist tables to the `supabase_realtime` publication)
 
 ### Evaluation Table Migration (2026-03-22)
 

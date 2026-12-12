@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-13 — Checklist stays in sync across users
+
+Crew reported checking items that someone else had already checked, because their screen still showed them as open.
+
+- **Root cause:** the Checklist screen subscribed to Supabase Realtime for `event_checklist_completions` and `event_checklist_items`, but those tables were never added to the `supabase_realtime` publication (only the legacy `checklist_*` tables were). Realtime delivered nothing, so other people's checks only showed after a full reload. Migration `069_realtime_event_checklist` adds both tables to the publication. RLS (`public_all`) and anon `SELECT` already allow the anon-key realtime connection to receive the rows; no grant or policy changes.
+- **Deletes:** Realtime can't filter DELETE events by column, so unchecks and item deletions are now subscribed unfiltered. Every change event triggers a re-read of the current event's rows.
+- **Fallbacks:** the checklist re-reads from the server when the app returns to the foreground, when the device comes back online, after a Realtime reconnect, and every 60 seconds while the page is visible.
+- **Manual refresh:** a refresh button in the checklist header, plus pull-to-refresh on touch devices (pull down from the top of the page). The header shows when the list was last updated, and a banner appears if a refresh or a save fails.
+- **Concurrent checks:** checking an item now inserts with `ON CONFLICT DO NOTHING`, so if someone already checked it, their name and time stand instead of being overwritten. After every check or uncheck the list re-reads the server, so a stale tap corrects itself. Failed saves no longer leave a false checkmark on screen.
+- Out-of-order responses are ignored (a slow poll can't overwrite a newer result, or bleed into a different event).
+
 ## 2026-12-12 — Event Overview Run of Show full height
 
 - The Run of Show card on Event Overview no longer has its own scroll area (it was capped at 480px). It now grows to fit every plan item and the page scroll bar is the only one, on desktop and mobile. The Event Schedule card beside it keeps its natural height instead of stretching to match.
