@@ -636,9 +636,14 @@ Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "R
 
 - `deploy.yml`: builds and deploys to GitHub Pages on push to `main`
 - `summary-email.yml`: retired placeholder; does not send email
-- `sunday-analytics.yml`: runs the RESI Playwright importer and uploads downloaded CSV / debug screenshot artifacts when present
+- `quality.yml`: CI quality gate (lint, function checks, tests, build, audit)
+- `sunday-analytics.yml`: runs the RESI Playwright importer on Sundays at 19:00 UTC and uploads downloaded CSV / debug screenshot artifacts when present. Pinned to `ubuntu-24.04` for Playwright. A manual run accepts an optional `date` (YYYY-MM-DD) to backfill one Sunday.
 - `weather-import.yml`: runs every 5 minutes **on Sundays only** and imports weather once the configured day/time has passed
+- `weather-backfill.yml`: manual only; fills missing weather in `weather` and `service_records` from Open-Meteo's archive
 - `docs-sync.yml`: runs every hour and syncs production docs from the Google Drive `01 Sunday Mornings` folder into Supabase Storage; exits cleanly if there is nothing new
+- `workflow-keepalive.yml`: monthly; re-enables the scheduled workflows so GitHub's 60-day inactivity rule cannot silently turn them off
+
+Scheduled imports need Node 22+ (`@supabase/supabase-js` requires native WebSocket); all workflows use Node 24.
 
 ## Monday.com Push
 

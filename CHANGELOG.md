@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-12 — Security revoke, import recovery, and schema reconciliation
+
+### Security
+
+- Migration `068_revoke_public_definer_execute` revokes the default PUBLIC `EXECUTE` on `save_module_input_list_values_bulk`. Migration `066` granted it to `service_role` but never removed the Postgres default, so the anon key could write Input List cells through `/rest/v1/rpc/` without a PCO session. The same revoke covers `seed_event_weather_config`, which only runs as the `events` insert trigger.
+
+### Scheduled imports
+
+- `sunday-analytics.yml` (RESI) now runs on `ubuntu-24.04`. `ubuntu-latest` moved to 26.04, where Playwright 1.46 cannot install Chromium; every Sunday from 2026-10-25 failed.
+- Added `workflow-keepalive.yml`, a monthly job that re-enables Weather Import, RESI Analytics Import, Production Docs Sync and itself through the Actions API. GitHub had disabled all three after 60 days without repository activity (last runs about 2026-11-08).
+- Added `weather-backfill.yml`, a manual job that runs both weather backfill scripts.
+
+### Schema reconciliation
+
+- Added the 8 migrations applied directly to production on 2026-08-15/16 (`dashboard_*`, `calendar_links_*`, `clipboard_*`), reconstructed from the production migration history. They belong to a separate BFC Production Dashboard client; nothing in this repo uses them.
+
+## 2026-09-08 — Workflow fixes
+
+- Weather Import and RESI Analytics Import moved from Node 20 to Node 24. `@supabase/supabase-js` 2.112 needs native WebSocket (Node 22+), so both imports had failed every Sunday since the 2026-08-04 lockfile bump.
+- RESI Analytics Import accepts an optional `date` input on manual runs to backfill a specific Sunday.
+
 ## 2026-08-04 — Event and Workbook module system (Phases 1–3)
 
 ### Product model and navigation
