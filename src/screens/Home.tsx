@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle, BarChart2, Calendar, CalendarDays, CheckCircle2,
   ChevronRight, Clock3, ClipboardCheck, ExternalLink, FolderOpen, Home as HomeIcon,
-  Newspaper, Plus, Settings as SettingsIcon, Star, TrendingUp, BookOpen,
+  Newspaper, Plus, Settings as SettingsIcon, Star, BookOpen,
   type LucideIcon,
 } from 'lucide-react'
 import { ensureEventChecklistSeeded, supabase } from '../lib/supabase'
@@ -15,7 +15,7 @@ import { Card } from '../components/ui/Card'
 import { SectionLabel } from '../components/ui/SectionLabel'
 import type { Session } from '../types'
 
-type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation' | 'analytics' | 'settings' | 'docs' | 'workbooks'
+type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation' | 'settings' | 'docs' | 'workbooks'
 
 interface HomeProps {
   allSessions: Session[]
@@ -731,16 +731,6 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
               meta="Planning"
               onClick={() => setScreen('workbooks')}
             />
-            {isAdmin && (
-              <GlobalToolCard
-                title="Analytics"
-                description="Trends, KPIs, and the data explorer for event-native records."
-                icon={TrendingUp}
-                accent="#7c3aed"
-                meta="Admin"
-                onClick={() => setScreen('analytics')}
-              />
-            )}
             <GlobalToolCard
               title="Production Support"
               description="Reference docs and production team support resources."
