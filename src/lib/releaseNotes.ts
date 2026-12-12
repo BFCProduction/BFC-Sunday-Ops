@@ -10,6 +10,18 @@ export const changelogUrl = 'https://github.com/bfcproduction/BFC-Sunday-Ops/blo
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    date: 'Dec 13, 2026',
+    label: 'Checklist',
+    title: 'Checklist stays in sync across the crew',
+    summary: 'Checks from other people now show up on your screen on their own, so nobody re-checks items that are already done.',
+    points: [
+      'Other people’s checks appear live, and the list also refreshes when you come back to the app and every minute.',
+      'New refresh button in the checklist header; on phones and tablets you can also pull down from the top to refresh.',
+      'If someone already checked an item, their name and time stay on it.',
+      'A banner tells you if a check didn’t save, so a lost connection can’t hide a missed item.',
+    ],
+  },
+  {
     date: 'Aug 4, 2026',
     label: 'Event & Workbook Modules',
     title: 'Crew, Supplies, and Intercom are now live modules',

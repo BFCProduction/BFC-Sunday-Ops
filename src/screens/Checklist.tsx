@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo, Fragment } from 'react'
-import { CheckCircle2, ChevronDown, ChevronRight, GripVertical, Pencil, Trash2, Plus, Settings2, X, LayoutTemplate, BookmarkPlus } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ChevronRight, GripVertical, Pencil, Trash2, Plus, Settings2, X, LayoutTemplate, BookmarkPlus, RefreshCw } from 'lucide-react'
 import {
   DndContext, closestCenter, PointerSensor, KeyboardSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -14,6 +14,7 @@ import { useAdmin } from '../context/adminState'
 import { useAuth } from '../context/authState'
 import { useSunday } from '../context/SundayContext'
 import { TemplateManager } from '../components/admin/TemplateManager'
+import { usePullToRefresh, PULL_THRESHOLD } from '../lib/usePullToRefresh'
 import type { EventChecklistItem, EventChecklistCompletion, EventTemplateItem, Role } from '../types'
 
 interface CompletionMap {
@@ -31,6 +32,15 @@ interface Row {
 }
 
 const ADD_NEW = '__add_new__'
+
+/** Safety-net poll while the tab is visible, on top of Realtime and refresh-on-focus. */
+const POLL_INTERVAL_MS = 60_000
+/** Focus/visibility/online events closer together than this share one refresh. */
+const FOCUS_REFRESH_MIN_GAP_MS = 5_000
+
+function formatClock(date: Date) {
+  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+}
 
 interface EventItemFormProps {
   eventId: string
@@ -337,6 +347,8 @@ export function Checklist() {
   const [showEventItemForm, setShowEventItemForm] = useState(false)
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState<EventChecklistItem | null>(null)
 
+  const contentRef = useRef<HTMLDivElement>(null)
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor),
@@ -345,15 +357,22 @@ export function Checklist() {
   const activeEventIdRef = useRef(activeEventId)
   useEffect(() => { activeEventIdRef.current = activeEventId }, [activeEventId])
 
+  // Each refresh takes a sequence number; only the newest response is applied,
+  // so a slow poll can't overwrite a newer result (or a different event's list).
+  const itemsSeqRef = useRef(0)
+  const completionsSeqRef = useRef(0)
+
   const refreshEventItems = useCallback(async () => {
     const curEventId = activeEventIdRef.current
     if (!curEventId) return
+    const seq = ++itemsSeqRef.current
     const { data, error } = await supabase
       .from('event_checklist_items')
       .select('*')
       .eq('event_id', curEventId)
       .order('sort_order')
     if (error) throw error
+    if (seq !== itemsSeqRef.current || curEventId !== activeEventIdRef.current) return
     const newItems = (data || []) as EventChecklistItem[]
     setEventItems(newItems)
     setExpanded(prev => {
@@ -368,20 +387,40 @@ export function Checklist() {
   const refreshEventCompletions = useCallback(async () => {
     const curEventId = activeEventIdRef.current
     if (!curEventId) return
+    const seq = ++completionsSeqRef.current
     const { data, error } = await supabase
       .from('event_checklist_completions')
       .select('*')
       .eq('event_id', curEventId)
     if (error) throw error
+    if (seq !== completionsSeqRef.current || curEventId !== activeEventIdRef.current) return
     const map: CompletionMap = {}
     for (const c of (data || []) as EventChecklistCompletion[]) {
-      const t = new Date(c.completed_at).toLocaleTimeString('en-US', {
-        hour: 'numeric', minute: '2-digit', hour12: true,
-      })
-      map[c.item_id] = { initials: c.initials, time: t }
+      map[c.item_id] = { initials: c.initials, time: formatClock(new Date(c.completed_at)) }
     }
     setEventCompletions(map)
   }, [setEventCompletions])
+
+  const [refreshing, setRefreshing] = useState(false)
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null)
+  const [syncError, setSyncError] = useState('')
+  const lastRefreshStartRef = useRef(0)
+
+  /** Re-read items and completions from the server. Never throws. */
+  const refreshAll = useCallback(async (opts: { showSpinner?: boolean } = {}) => {
+    if (!activeEventIdRef.current) return
+    lastRefreshStartRef.current = Date.now()
+    if (opts.showSpinner) setRefreshing(true)
+    try {
+      await Promise.all([refreshEventItems(), refreshEventCompletions()])
+      setLastSyncedAt(new Date())
+      setSyncError('')
+    } catch {
+      setSyncError('Could not reach the server. Showing the last loaded checklist.')
+    } finally {
+      if (opts.showSpinner) setRefreshing(false)
+    }
+  }, [refreshEventItems, refreshEventCompletions])
 
   useEffect(() => {
     let cancelled = false
@@ -395,6 +434,7 @@ export function Checklist() {
         await ensureEventChecklistSeeded(activeEventId, serviceTypeSlug)
         if (cancelled) return
         await Promise.all([refreshEventItems(), refreshEventCompletions()])
+        if (!cancelled) setLastSyncedAt(new Date())
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -404,21 +444,55 @@ export function Checklist() {
     return () => { cancelled = true }
   }, [activeEventId, serviceTypeSlug, refreshEventItems, refreshEventCompletions])
 
+  // Live updates. Supabase Realtime cannot filter DELETE events by column, so
+  // deletes are subscribed unfiltered; each event just triggers a re-read of
+  // this event's rows, which is cheap and always correct.
   useEffect(() => {
     if (!activeEventId) return
+    const filter = `event_id=eq.${activeEventId}`
+    const onCompletions = () => { void refreshEventCompletions().catch(() => {}) }
+    const onItems = () => { void refreshEventItems().catch(() => {}) }
+    let hasSubscribed = false
     const channel = supabase
       .channel(`event-checklist-realtime-${activeEventId}`)
-      .on('postgres_changes',
-        { event: '*', schema: 'public', table: 'event_checklist_completions', filter: `event_id=eq.${activeEventId}` },
-        () => { void refreshEventCompletions() },
-      )
-      .on('postgres_changes',
-        { event: '*', schema: 'public', table: 'event_checklist_items', filter: `event_id=eq.${activeEventId}` },
-        () => { void refreshEventItems() },
-      )
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [activeEventId, refreshEventCompletions, refreshEventItems])
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'event_checklist_completions', filter }, onCompletions)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'event_checklist_completions', filter }, onCompletions)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'event_checklist_completions' }, onCompletions)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'event_checklist_items', filter }, onItems)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'event_checklist_items', filter }, onItems)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'event_checklist_items' }, onItems)
+      .subscribe(status => {
+        // After a reconnect (phone sleep, network drop) catch up on anything missed.
+        if (status === 'SUBSCRIBED') {
+          if (hasSubscribed) void refreshAll()
+          hasSubscribed = true
+        }
+      })
+    return () => { void supabase.removeChannel(channel) }
+  }, [activeEventId, refreshEventCompletions, refreshEventItems, refreshAll])
+
+  // Refresh when the app comes back to the foreground or the network returns,
+  // and poll while visible as a fallback if Realtime is unavailable.
+  useEffect(() => {
+    if (!activeEventId) return
+    const refreshIfStale = () => {
+      if (document.visibilityState !== 'visible') return
+      if (Date.now() - lastRefreshStartRef.current < FOCUS_REFRESH_MIN_GAP_MS) return
+      void refreshAll()
+    }
+    document.addEventListener('visibilitychange', refreshIfStale)
+    window.addEventListener('focus', refreshIfStale)
+    window.addEventListener('online', refreshIfStale)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshAll()
+    }, POLL_INTERVAL_MS)
+    return () => {
+      document.removeEventListener('visibilitychange', refreshIfStale)
+      window.removeEventListener('focus', refreshIfStale)
+      window.removeEventListener('online', refreshIfStale)
+      window.clearInterval(timer)
+    }
+  }, [activeEventId, refreshAll])
 
   const applyTemplate = async (templateId: string) => {
     const { data, error: fetchError } = await supabase
@@ -519,25 +593,41 @@ export function Checklist() {
   }
 
   const toggleItem = async (uid: string) => {
-    if (eventCompletions[uid]) {
-      await supabase.from('event_checklist_completions')
-        .delete().eq('event_id', activeEventId).eq('item_id', uid)
+    const eventId = activeEventIdRef.current
+    if (!eventId) return
+    const wasChecked = Boolean(eventCompletions[uid])
+
+    // Optimistic update, then reconcile with the server below.
+    if (wasChecked) {
       setEventCompletions(prev => { const next = { ...prev }; delete next[uid]; return next })
-      return
+    } else {
+      const checkedBy = user?.name ?? 'Unknown'
+      const now = new Date()
+      setEventCompletions(prev => ({ ...prev, [uid]: { initials: checkedBy, time: formatClock(now) } }))
     }
 
-    const checkedBy = user?.name ?? 'Unknown'
-    const now = new Date().toISOString()
-    await supabase.from('event_checklist_completions')
-      .upsert({ event_id: activeEventId, item_id: uid, initials: checkedBy, completed_at: now },
-        { onConflict: 'event_id,item_id' })
-    setEventCompletions(prev => ({
-      ...prev,
-      [uid]: {
-        initials: checkedBy,
-        time: new Date(now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
-      },
-    }))
+    let error: { message: string } | null
+    if (wasChecked) {
+      ({ error } = await supabase.from('event_checklist_completions')
+        .delete().eq('event_id', eventId).eq('item_id', uid))
+    } else {
+      // ignoreDuplicates = ON CONFLICT DO NOTHING: if someone else already
+      // checked this item, their check (name + time) stands and ours is a no-op.
+      ({ error } = await supabase.from('event_checklist_completions')
+        .upsert(
+          { event_id: eventId, item_id: uid, initials: user?.name ?? 'Unknown', completed_at: new Date().toISOString() },
+          { onConflict: 'event_id,item_id', ignoreDuplicates: true },
+        ))
+    }
+    if (error) setSyncError('That change did not save. Check your connection and try again.')
+
+    // Show the server's truth (e.g. who actually checked it first).
+    try {
+      await refreshEventCompletions()
+      if (!error) setSyncError('')
+    } catch {
+      setSyncError('Could not reach the server. Showing the last loaded checklist.')
+    }
   }
 
   const deleteEventItem = async (item: EventChecklistItem) => {
@@ -632,6 +722,14 @@ export function Checklist() {
   const getChk = (uid: string) => eventCompletions[uid]
   const getEventItemById = (uid: string) => eventItems.find(item => item.id === uid)
 
+  const anyModalOpen = showTemplates || showSaveAsTemplate || showEventItemForm || Boolean(confirmDeleteEvent)
+  const pull = usePullToRefresh(
+    contentRef,
+    () => refreshAll({ showSpinner: true }),
+    !loading && !editMode && !anyModalOpen,
+  )
+  const pullIndicatorHeight = refreshing ? 44 : pull
+
   if (loading) return (
     <div className="flex items-center justify-center h-64">
       <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
@@ -639,7 +737,22 @@ export function Checklist() {
   )
 
   return (
-    <div className="fade-in">
+    <div className="fade-in" ref={contentRef}>
+      <div
+        className="flex items-end justify-center overflow-hidden bg-gray-50"
+        style={{ height: pullIndicatorHeight, transition: pull > 0 ? 'none' : 'height 150ms ease-out' }}
+        aria-hidden={pullIndicatorHeight === 0}
+      >
+        {pullIndicatorHeight > 0 && (
+          <div className="flex items-center gap-1.5 pb-3 text-xs font-medium text-gray-500">
+            <RefreshCw
+              className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
+              style={refreshing ? undefined : { transform: `rotate(${Math.round(pull / PULL_THRESHOLD * 270)}deg)` }}
+            />
+            {refreshing ? 'Refreshing…' : pull >= PULL_THRESHOLD ? 'Release to refresh' : 'Pull to refresh'}
+          </div>
+        )}
+      </div>
       <div className="sticky top-0 z-30 bg-white border-b border-gray-200 px-5 pt-4 pb-3">
         <div className="flex items-center justify-between mb-3">
           <div>
@@ -648,11 +761,23 @@ export function Checklist() {
             </div>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: serviceTypeColor }} />
-              <p className="text-gray-400 text-xs">{serviceTypeName} · {visDone} of {visRows.length} items completed</p>
+              <p className="text-gray-400 text-xs">
+                {serviceTypeName} · {visDone} of {visRows.length} items completed
+                {lastSyncedAt && <span className="hidden sm:inline"> · Updated {formatClock(lastSyncedAt)}</span>}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <span className={`text-sm font-bold ${pct === 100 ? 'text-emerald-600' : 'text-gray-400'}`}>{pct}%</span>
+            <button
+              onClick={() => { void refreshAll({ showSpinner: true }) }}
+              disabled={refreshing}
+              title={lastSyncedAt ? `Refresh (last updated ${formatClock(lastSyncedAt)})` : 'Refresh'}
+              aria-label="Refresh checklist"
+              className="p-1.5 rounded-lg text-gray-500 bg-gray-100 hover:bg-gray-200 hover:text-gray-700 transition-colors disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            </button>
             {isAdmin && (
               <>
                 {editMode && (
@@ -716,6 +841,14 @@ export function Checklist() {
       </div>
 
       <div className="p-5 space-y-3">
+        {syncError && (
+          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 flex items-center justify-between gap-3">
+            <p className="text-red-700 text-xs font-medium">{syncError}</p>
+            <button onClick={() => { void refreshAll({ showSpinner: true }) }}
+              className="text-red-700 text-xs font-semibold underline flex-shrink-0">Retry</button>
+          </div>
+        )}
+
         {editMode && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5">
             <p className="text-amber-700 text-xs font-medium">
