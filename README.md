@@ -359,7 +359,7 @@ Fresh schema setup is represented by running all migrations in order:
 - `supabase/migrations/20260804233000_066_phase_2_module_content.sql`
 - `supabase/migrations/20260805010000_067_phase_3_operational_modules.sql`
 - `supabase/migrations/20261212220000_068_revoke_public_definer_execute.sql`
-- `supabase/migrations/20261213000000_069_realtime_event_checklist.sql` (adds the event checklist tables to the `supabase_realtime` publication)
+- `supabase/migrations/20261212233939_069_realtime_event_checklist.sql` (adds the event checklist tables to the `supabase_realtime` publication)
 
 ### Evaluation Table Migration (2026-03-22)
 
