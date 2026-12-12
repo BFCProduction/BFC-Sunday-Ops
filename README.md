@@ -28,7 +28,6 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 - Event/service report export with logo, KPIs, issues, and evaluation responses
 - Event-native service data and analytics path: attendance, runtimes, loudness, weather, stream analytics, and imports sync through event-linked `service_records`
 - ProPresenter relay script for runtime capture
-- **Analytics screen** with Dashboard (6 KPI cards, trend charts, date-range filter) and Data Explorer tabs — powered by the `analytics_records` view
 - **Unified events** — Sunday services and standalone events share one chronological event model, with reusable templates, template seeding at event creation, per-event checklist snapshots, and unified navigation
 - **Manual event creation** — all events are created in Sunday Ops via the "New Event" modal; multiple events of the same type can exist on the same date (Easter, extra traditional services, etc.)
 - **Event-native standalone event creation** — new standalone events no longer create `special_events` bridge rows; template seeding writes checklist rows directly against `events.id`
@@ -155,7 +154,7 @@ Live now:
   - Returns `title`, `item_type`, `length`, `description`, `service_position`, `key_name`, `computed_starts_at`.
   - Dashboard ROS card shows time, type icon, title, description, song key, and duration per item.
 
-- **Home navigation** (`src/screens/Home.tsx`, `src/components/layout/Sidebar.tsx`, `src/components/layout/MobileTabs.tsx`) makes the app feel like a true global starting point instead of half-inside an event. Home surfaces Global Tools (Event Timeline, Analytics for admins, Production Support, App Updates, Settings for admins, and Create Event for admins), a full-width focus/next event card, current/upcoming/recent event lists, readiness/checklist/issue/evaluation signals, and a public-facing "What's New" update feed. Event workspace screens remain drill-downs from the selected event.
+- **Home navigation** (`src/screens/Home.tsx`, `src/components/layout/Sidebar.tsx`, `src/components/layout/MobileTabs.tsx`) makes the app feel like a true global starting point instead of half-inside an event. Home surfaces Global Tools (Event Timeline, Production Support, App Updates, Settings for admins, and Create Event for admins), a full-width focus/next event card, current/upcoming/recent event lists, readiness/checklist/issue/evaluation signals, and a public-facing "What's New" update feed. Event workspace screens remain drill-downs from the selected event.
 
 - **Mobile bottom nav** (`src/components/layout/MobileTabs.tsx`) redesigned as a floating dark pill with Home as the primary event-selection entry point.
 
@@ -170,11 +169,7 @@ Live now:
   - All operational screens (issues, attendance, runtimes, loudness, weather, evaluations) work for events using the same `event_id` column pattern. `event_id` FKs on all operational tables now correctly reference `events(id)`.
   - Template manager in Settings → Checklist Templates (admin only).
 
-- **Analytics screen** (`src/screens/Analytics/`) — three-tab layout:
-  - **Dashboard**: 6 KPI cards (Avg Attendance, Avg Service Runtime, Avg Message Runtime, Avg Loudness, Avg Stream Views, Total Sundays), each with 9am/11am breakdown and period-over-period delta arrows. Date-range filter. All time values rounded to whole seconds.
-  - **Data Explorer**: filterable table view with column-level sorting.
-  - **Ask a Question**: placeholder for a future AI natural-language query interface.
-  - Both tabs query the `analytics_records` view, which remaps legacy `service_type` enum values to service slugs and exposes event id, event name, event time, and labels for event-native analytics.
+- **Analytics screen removed (2026-12-12).** The Dashboard and Data Explorer screens are gone. The attendance Google Sheet ("Stream Analytics Master") is the master record and dashboard for attendance, stream, runtime and loudness data; Sunday Ops stays the place service data is entered. The `analytics_records` view remains because the Event Data history tabs and Loudness Log read from it.
 
 - **Manual event creation** (`src/components/layout/QuickCreateModal.tsx`):
   - All events are created in Sunday Ops via the "New Event" modal: event type, name, date, time, optional PCO plan link, optional checklist template, notes.
@@ -206,7 +201,6 @@ Live now:
 Still pending:
 - **YouTube live relay first live test** — `scripts/fetch-youtube.js` is event-native but not yet verified against a live Sunday stream
 - Historical script burn-down follow-up — see `docs/operational-script-inventory.md` for guarded scripts and remaining archive cleanup.
-- AI "Ask a Question" Analytics tab (Claude API via Supabase Edge Function)
 - Any downstream reporting beyond manual report export
 - Harden evaluation response privacy at the Supabase/RLS or Edge Function layer if response visibility needs to be enforced beyond the current admin-only UI path.
 - Stream analytics section in Evaluation still reads from the legacy `stream_analytics` table via `sunday_id`.
@@ -294,7 +288,7 @@ Edge Functions (workbook):
 - `module-content` — verified Input List, Production Document, Crew, Supplies, and Intercom reads/writes for Event and Workbook modules. Users edit live operational content; document deletion requires Manager access; pay/rates/prices require Admin access.
 
 Views:
-- `analytics_records` — view over `service_records` that remaps legacy service-type values, exposes event identity/time/labels, and powers Analytics screens. As of migration `043`, it filters to events with `include_in_analytics = true` plus legacy `service_records` rows that have no `event_id` (pre-events historical data).
+- `analytics_records` — view over `service_records` that remaps legacy service-type values, exposes event identity/time/labels, and powers the Event Data history tabs and Loudness Log. As of migration `043`, it filters to events with `include_in_analytics = true` plus legacy `service_records` rows that have no `event_id` (pre-events historical data).
 
 Fresh schema setup is represented by running all migrations in order:
 - `supabase/migrations/001_initial_schema.sql`
@@ -496,7 +490,7 @@ Notes:
 
 ### Historical weather backfill
 
-The Data Explorer and Event Data history tabs read weather from `service_records`, not the `weather` table. If `weather_temp_f` is null for older records, use the backfill script:
+The Event Data history tabs read weather from `service_records`, not the `weather` table. If `weather_temp_f` is null for older records, use the backfill script:
 
 ```bash
 node scripts/backfill-service-records-weather.js

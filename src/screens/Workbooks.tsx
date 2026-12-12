@@ -62,7 +62,7 @@ import type {
   WorkbookSupplyItem,
 } from '../types'
 
-type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation' | 'analytics' | 'settings' | 'docs' | 'workbooks'
+type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation' | 'settings' | 'docs' | 'workbooks'
 
 interface Props {
   allSessions: Session[]

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 — Remove Analytics / Data Explorer
+
+- Removed the admin Analytics screen (`src/screens/Analytics/`: Dashboard and Data Explorer), its Home tool card and its sidebar entry. The attendance Google Sheet is now the master record and dashboard; Sunday Ops remains the entry point for attendance, runtimes and loudness.
+- Removed the `recharts` dependency, which only the Analytics screen used. The main bundle drops from about 1.3 MB to about 950 kB.
+- No data or schema changes: `service_records` and the `analytics_records` view stay, and the Event Data history tabs and Loudness Log still read from them.
+
 ## 2026-12-12 — Security revoke, import recovery, and schema reconciliation
 
 ### Security
