@@ -11,6 +11,10 @@ Crew reported checking items that someone else had already checked, because thei
 - **Concurrent checks:** checking an item now inserts with `ON CONFLICT DO NOTHING`, so if someone already checked it, their name and time stand instead of being overwritten. After every check or uncheck the list re-reads the server, so a stale tap corrects itself. Failed saves no longer leave a false checkmark on screen.
 - Out-of-order responses are ignored (a slow poll can't overwrite a newer result, or bleed into a different event).
 
+## 2026-12-12 — Home tool cards top-aligned
+
+- The Global Tools cards on Home now place the label, title and description directly under the icon with the same spacing in every card. Before, the text was pushed to the bottom of each card, so the gap under the icon changed with the length of the description. Cards still share one height per row.
+
 ## 2026-12-12 — Event Overview Run of Show full height
 
 - The Run of Show card on Event Overview no longer has its own scroll area (it was capped at 480px). It now grows to fit every plan item and the page scroll bar is the only one, on desktop and mobile. The Event Schedule card beside it keeps its natural height instead of stretching to match.

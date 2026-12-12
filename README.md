@@ -100,7 +100,7 @@ Live now:
 - Runtime fields can also be manual-only by leaving the ProPresenter host blank.
 - Runtime captured-at timestamps display in the configured church timezone, not the device timezone.
 - Runtime field admin controls are inline on the actual runtime list: admins drag the real row to reorder, use the row pencil to edit, and use **Add Runtime** to create a new row in place.
-- Home is the default landing experience. It now works as the app-level hub: Global Tools, a full-width focus/next event card, event timeline, recent events, and app update notes.
+- Home is the default landing experience. It now works as the app-level hub: Global Tools (equal-height cards with the text top-aligned under each icon), a full-width focus/next event card, event timeline, recent events, and app update notes.
 - Desktop navigation separates the global Home layer from the selected event context, event-scoped workspace screens, and admin/global areas.
 - Mobile navigation includes Home as the event-selection entry point, so event switching no longer depends on a modal as the primary path.
 - Weather location and pull schedule are configured per event in the admin UI.
