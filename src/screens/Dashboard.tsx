@@ -129,7 +129,7 @@ function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]
           <span className="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
         </div>
       </div>
-      <div className="overflow-y-auto" style={{ maxHeight: 480 }}>
+      <div>
         {items.map((item, i) => {
           const isHeader = item.item_type === 'header'
           if (isHeader) {
@@ -387,7 +387,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
         </Card>
 
         {/* Schedule (25%) + Run of Show (75%) — stacks on mobile */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
           <Card className={`overflow-hidden ${rosItems.length > 0 ? 'md:col-span-1' : 'md:col-span-4'}`}>
             <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
               <p className="text-gray-900 text-sm font-semibold">Event Schedule</p>

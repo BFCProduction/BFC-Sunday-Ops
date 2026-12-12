@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12 — Event Overview Run of Show full height
+
+- The Run of Show card on Event Overview no longer has its own scroll area (it was capped at 480px). It now grows to fit every plan item and the page scroll bar is the only one, on desktop and mobile. The Event Schedule card beside it keeps its natural height instead of stretching to match.
+
 ## 2026-12-12 — Security revoke, import recovery, and schema reconciliation
 
 ### Security
