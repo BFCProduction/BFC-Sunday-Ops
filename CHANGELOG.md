@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12 — Event Overview Run of Show full height
+
+- The Run of Show card on Event Overview no longer has its own scroll area (it was capped at 480px). It now grows to fit every plan item and the page scroll bar is the only one, on desktop and mobile. The Event Schedule card beside it keeps its natural height instead of stretching to match.
+
 ## 2026-12-12 — Remove Analytics / Data Explorer
 
 - Removed the admin Analytics screen (`src/screens/Analytics/`: Dashboard and Data Explorer), its Home tool card and its sidebar entry. The attendance Google Sheet is now the master record and dashboard; Sunday Ops remains the entry point for attendance, runtimes and loudness.

@@ -35,7 +35,7 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 - **People & Access** — Settings section lets Admins view everyone who has logged into Sunday Ops (with last login dates) and assign User, Manager, or Admin access, backed by the `user-admin` Edge Function
 - **PCO plan linking** — events can optionally link to a Planning Center plan via an in-app picker; multiple Sunday Ops events can link to the same PCO plan
 - **PCO schedule integration** — the dashboard "Today's Schedule" pulls event-specific plan times from the linked Planning Center plan when available
-- **PCO Run of Show** — the dashboard pulls the ordered plan items from the linked PCO plan and displays them as a scrollable Run of Show card with computed start times, type icons, song keys, durations, and item descriptions
+- **PCO Run of Show** — the dashboard pulls the ordered plan items from the linked PCO plan and displays them as a full-height Run of Show card (no inner scroll; the page scrolls) with computed start times, type icons, song keys, durations, and item descriptions
 - **PCO sync** — updates existing manually-created events with PCO plan metadata (name, date); no longer auto-creates Sunday Ops events
 - **Mobile floating pill nav** — bottom navigation on mobile is a dark floating pill (80% width, centered) with white active state and a blue dot indicator
 - **Event and Workbook Modules** — live operational documents owned by exactly one Event or Workbook. Desktop uses owner/module tabs; mobile uses accordions. Managers can add, rename, reorder, archive, restore, and apply PCO-folder defaults without deleting module contents.
@@ -152,7 +152,7 @@ Live now:
   - Fetches ordered plan items from the linked PCO plan.
   - Fetches `plan_times` in parallel and computes a cumulative `computed_starts_at` for each item (pre-service items walk backwards from service start; service/post items walk forward).
   - Returns `title`, `item_type`, `length`, `description`, `service_position`, `key_name`, `computed_starts_at`.
-  - Dashboard ROS card shows time, type icon, title, description, song key, and duration per item.
+  - Dashboard ROS card shows time, type icon, title, description, song key, and duration per item. The card grows to fit every item; there is no inner scroll area, so the page scroll bar is the only one.
 
 - **Home navigation** (`src/screens/Home.tsx`, `src/components/layout/Sidebar.tsx`, `src/components/layout/MobileTabs.tsx`) makes the app feel like a true global starting point instead of half-inside an event. Home surfaces Global Tools (Event Timeline, Production Support, App Updates, Settings for admins, and Create Event for admins), a full-width focus/next event card, current/upcoming/recent event lists, readiness/checklist/issue/evaluation signals, and a public-facing "What's New" update feed. Event workspace screens remain drill-downs from the selected event.
 
