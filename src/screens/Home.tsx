@@ -468,7 +468,7 @@ function GlobalToolCard({
       </div>
     </>
   )
-  const className = 'group flex min-h-[158px] w-full flex-col justify-between rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md'
+  const className = 'group flex min-h-[158px] w-full flex-col rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md'
 
   if (href) {
     return (
