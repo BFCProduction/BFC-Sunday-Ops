@@ -14,7 +14,9 @@ on:
 
 jobs:
   import-resi:
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.46 cannot install Chromium on ubuntu-latest (26.04);
+    # every Sunday from 2026-10-25 failed at "Install Playwright browser".
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 

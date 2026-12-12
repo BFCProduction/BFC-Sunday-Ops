@@ -1,0 +1,29 @@
+name: Weather Backfill
+
+# Manual only. Fills weather for any event or service_records row that is
+# missing it, from Open-Meteo's archive API. Safe to re-run: both scripts only
+# touch rows with no weather yet.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  backfill-weather:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - name: Backfill events weather
+        run: node scripts/backfill-weather.js
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      - name: Backfill service_records weather
+        run: node scripts/backfill-service-records-weather.js
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
