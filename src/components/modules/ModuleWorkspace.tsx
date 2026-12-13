@@ -355,7 +355,7 @@ export function ModuleWorkspace({
                 onClick={() => setSelectedOwnerKey(group.key)}
                 className={`whitespace-nowrap rounded-t-lg px-3 py-2 text-xs font-semibold ${selectedGroup?.key === group.key ? 'bg-gray-100 text-gray-950' : 'text-gray-500 hover:text-gray-700'}`}
               >
-                {group.label} <span className="ml-1 text-[10px] text-gray-400">{group.activeModules.length}</span>
+                {group.label} <span className="ml-1 text-xs text-gray-400">{group.activeModules.length}</span>
               </button>
             ))}
           </div>
@@ -386,13 +386,13 @@ export function ModuleWorkspace({
         <Card className="p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
             <label className="flex-1">
-              <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-gray-400">Add to {selectedGroup.label}</span>
+              <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-gray-400">Add to {selectedGroup.label}</span>
               <select value={newModuleKey} onChange={changeEvent => setNewModuleKey(changeEvent.target.value as ModuleKey)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
                 {availableDefinitions.map(definition => <option key={definition.key} value={definition.key}>{definition.label}</option>)}
               </select>
             </label>
             <label className="flex-1">
-              <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-gray-400">Optional title</span>
+              <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-gray-400">Optional title</span>
               <input value={newModuleTitle} onChange={changeEvent => setNewModuleTitle(changeEvent.target.value)} placeholder="e.g. Orchestra Input List" className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
             </label>
             <button type="button" onClick={() => void addModule()} disabled={busy || availableDefinitions.length === 0} className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50">
@@ -420,12 +420,12 @@ export function ModuleWorkspace({
 
           {selectedGroup.archivedModules.length > 0 && (
             <div className="mt-4">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">Archived · contents preserved</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-gray-400">Archived · contents preserved</p>
               <div className="space-y-2">
                 {selectedGroup.archivedModules.map(module => (
                   <div key={module.id} className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-500">
                     <span className="truncate">{moduleLabel(module, definitions)}</span>
-                    <button type="button" onClick={() => void run(() => setModuleArchived(sessionToken, module.id, false).then(() => undefined))} disabled={busy} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"><ArchiveRestore className="h-3.5 w-3.5" /> Restore</button>
+                    <button type="button" onClick={() => void run(() => setModuleArchived(sessionToken, module.id, false).then(() => undefined))} disabled={busy} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-gray-900 hover:bg-gray-100 disabled:opacity-50"><ArchiveRestore className="h-3.5 w-3.5" /> Restore</button>
                   </div>
                 ))}
               </div>
@@ -450,7 +450,7 @@ export function ModuleWorkspace({
                   {ownerOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold text-gray-900">{group.label}</span>
-                    <span className="block text-[11px] text-gray-400">{group.subtitle}</span>
+                    <span className="block text-xs text-gray-400">{group.subtitle}</span>
                   </span>
                   <span className="text-xs font-semibold text-gray-400">{group.activeModules.length}</span>
                 </button>
@@ -463,7 +463,7 @@ export function ModuleWorkspace({
                         <div key={module.id} className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                           <button type="button" onClick={() => setSelectedModuleId(moduleOpen ? '' : module.id)} className="flex w-full items-center gap-2 px-3 py-3 text-left">
                             {moduleOpen ? <ChevronDown className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
-                            <Icon className="h-4 w-4 text-blue-600" />
+                            <Icon className="h-4 w-4 text-gray-900" />
                             <span className="flex-1 text-sm font-semibold text-gray-800">{moduleLabel(module, definitions)}</span>
                           </button>
                           {moduleOpen && <div className="border-t border-gray-100">{renderContent(module, group)}</div>}

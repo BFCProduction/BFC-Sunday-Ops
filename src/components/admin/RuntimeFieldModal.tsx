@@ -100,7 +100,7 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Label *</label>
             <input
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
               value={label} onChange={e => setLabel(e.target.value)}
               placeholder="e.g. 9am Service Runtime"
             />
@@ -111,13 +111,13 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
             <select
               value={serviceSlug}
               onChange={e => setServiceSlug(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
             >
               {SERVICE_OPTIONS.map(o => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
-            <p className="text-gray-400 text-[10px] mt-1">
+            <p className="text-gray-400 text-xs mt-1">
               Choose which service this runtime appears on. "All Services" shows it everywhere.
             </p>
           </div>
@@ -127,20 +127,20 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
                 <input
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-accent"
                   value={host} onChange={e => setHost(e.target.value)}
                   placeholder="192.168.1.100"
                 />
-                <p className="text-gray-400 text-[10px] mt-1">Leave blank for a manual-entry-only runtime</p>
+                <p className="text-gray-400 text-xs mt-1">Leave blank for a manual-entry-only runtime</p>
               </div>
               <div>
                 <input
                   type="number" min="1" max="65535"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono focus:outline-none focus:border-blue-500"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono focus:outline-none focus:border-accent"
                   value={port} onChange={e => setPort(parseInt(e.target.value) || 1025)}
                   disabled={!host.trim()}
                 />
-                <p className="text-gray-400 text-[10px] mt-1">Port</p>
+                <p className="text-gray-400 text-xs mt-1">Port</p>
               </div>
             </div>
           </div>
@@ -149,7 +149,7 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Clock Number</label>
             <input
               type="number" min="0"
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono focus:outline-none focus:border-blue-500"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono focus:outline-none focus:border-accent"
               value={clockNumber}
               onChange={e => {
                 const nextValue = parseInt(e.target.value, 10)
@@ -157,7 +157,7 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
               }}
               disabled={!host.trim()}
             />
-            <p className="text-gray-400 text-[10px] mt-1">
+            <p className="text-gray-400 text-xs mt-1">
               {host.trim()
                 ? "Zero-based index in ProPresenter's Clock module (0 = first clock)"
                 : 'Not used for manual-entry-only runtimes'}
@@ -169,12 +169,12 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
               Countdown Target <span className="text-gray-400 normal-case font-normal">(optional)</span>
             </label>
             <input
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-blue-500"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-accent"
               value={countdownTarget}
               onChange={e => setCountdownTarget(e.target.value)}
               placeholder="e.g. 25:00"
             />
-            <p className="text-gray-400 text-[10px] mt-1">
+            <p className="text-gray-400 text-xs mt-1">
               Set this if the ProPresenter clock is a countdown timer with &quot;Allow Overrun&quot; checked.
               The relay will add this target duration to any captured overrun time to store the true total.
               Leave blank for stopwatch / elapsed-time clocks.
@@ -188,14 +188,14 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
             <select
               value={analyticsKey}
               onChange={e => setAnalyticsKey(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
             >
               <option value="">None — not synced to analytics</option>
               <option value="service_run_time">Service Runtime</option>
               <option value="message_run_time">Message Runtime</option>
               <option value="stage_flip_time">Stage Flip Time</option>
             </select>
-            <p className="text-gray-400 text-[10px] mt-1">
+            <p className="text-gray-400 text-xs mt-1">
               Tag this runtime so its value is written to the analytics record for this service.
             </p>
           </div>
@@ -204,7 +204,7 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Pull Day</label>
               <select value={pullDay} onChange={e => setPullDay(parseInt(e.target.value))}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500">
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent">
                 {DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
               </select>
             </div>
@@ -212,7 +212,7 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Pull Time</label>
               <input
                 type="time"
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                 value={pullTime} onChange={e => setPullTime(e.target.value)}
               />
             </div>

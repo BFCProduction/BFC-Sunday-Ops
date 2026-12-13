@@ -83,7 +83,7 @@ function NumField({ label, value, onChange, onEnter, goal, accent }: NumFieldPro
     <div>
       <div className="flex items-center justify-between mb-1.5">
         <label className="text-gray-500 text-xs font-medium">{label}</label>
-        {goal != null && <span className="text-[10px] text-gray-400">goal ≤ {goal}</span>}
+        {goal != null && <span className="text-xs text-gray-400">goal ≤ {goal}</span>}
       </div>
       <input
         type="number" step="0.1" placeholder="e.g. 85.8" value={value}
@@ -99,11 +99,11 @@ function NumField({ label, value, onChange, onEnter, goal, accent }: NumFieldPro
         className={`w-full rounded-lg px-3 py-2.5 text-sm font-mono border focus:outline-none transition-colors ${
           over
             ? 'bg-red-50 border-red-300 text-red-700 focus:border-red-400'
-            : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
+            : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-accent'
         }`}
         style={value && !over ? { borderColor: accent + '60' } : {}}
       />
-      {over && <p className="text-red-500 text-[10px] mt-1 font-medium">Exceeds {goal} goal</p>}
+      {over && <p className="text-red-500 text-xs mt-1 font-medium">Exceeds {goal} goal</p>}
     </div>
   )
 }
@@ -300,11 +300,11 @@ export function LoudnessLog() {
           { label: '11am Avg LCeq 15',  value: avg(rows11am.map(r => r.lceq)), color: '#d97706' },
         ].map(s => (
           <Card key={s.label} className={`p-4 ${s.over ? 'border-red-200 bg-red-50' : ''}`}>
-            <p className="text-gray-400 text-[10px] font-medium mb-1">{s.label}</p>
+            <p className="text-gray-400 text-xs font-medium mb-1">{s.label}</p>
             <p className="text-2xl font-bold" style={{ color: s.over ? '#dc2626' : s.color }}>
               {s.value}<span className="text-sm font-normal text-gray-400 ml-1">dB</span>
             </p>
-            {s.goal != null && <p className="text-[10px] mt-1" style={{ color: s.over ? '#dc2626' : '#9ca3af' }}>goal ≤ {s.goal}</p>}
+            {s.goal != null && <p className="text-xs mt-1" style={{ color: s.over ? '#dc2626' : '#9ca3af' }}>goal ≤ {s.goal}</p>}
           </Card>
         ))}
       </div>}
@@ -345,7 +345,7 @@ export function LoudnessLog() {
         {/* ── History table (admin only) ───────────────────────────────────── */}
         {isAdmin && <div>
           <div className="flex items-center justify-between mb-2.5">
-            <p className="text-gray-400 text-[11px] font-semibold uppercase tracking-widest">Past 10 Sundays</p>
+            <p className="text-gray-400 text-xs font-semibold uppercase tracking-widest">Past 10 Sundays</p>
             <button
               onClick={exportPdf}
               disabled={exporting}
@@ -360,13 +360,13 @@ export function LoudnessLog() {
               <table className="w-full" style={{ minWidth: 560 }}>
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50">
-                    <th className="px-4 py-2 text-gray-400 text-[10px] font-semibold text-left whitespace-nowrap">Date</th>
-                    <th className="px-3 py-2 text-gray-400 text-[10px] font-semibold text-left whitespace-nowrap">Service</th>
-                    <th className="px-3 py-2 text-cyan-600   text-[10px] font-semibold text-right whitespace-nowrap">Max dB A</th>
-                    <th className="px-3 py-2 text-violet-400 text-[10px] font-semibold text-right whitespace-nowrap">Max dB C</th>
-                    <th className="px-3 py-2 text-pink-600   text-[10px] font-semibold text-right whitespace-nowrap">LAeq 15</th>
-                    <th className="px-3 py-2 text-violet-500 text-[10px] font-semibold text-right whitespace-nowrap">LCeq 15</th>
-                    <th className="px-3 py-2 text-gray-400   text-[10px] font-semibold text-right whitespace-nowrap">Goal</th>
+                    <th className="px-4 py-2 text-gray-400 text-xs font-semibold text-left whitespace-nowrap">Date</th>
+                    <th className="px-3 py-2 text-gray-400 text-xs font-semibold text-left whitespace-nowrap">Service</th>
+                    <th className="px-3 py-2 text-cyan-600   text-xs font-semibold text-right whitespace-nowrap">Max dB A</th>
+                    <th className="px-3 py-2 text-violet-400 text-xs font-semibold text-right whitespace-nowrap">Max dB C</th>
+                    <th className="px-3 py-2 text-pink-600   text-xs font-semibold text-right whitespace-nowrap">LAeq 15</th>
+                    <th className="px-3 py-2 text-violet-500 text-xs font-semibold text-right whitespace-nowrap">LCeq 15</th>
+                    <th className="px-3 py-2 text-gray-400   text-xs font-semibold text-right whitespace-nowrap">Goal</th>
                   </tr>
                 </thead>
                 <tbody>

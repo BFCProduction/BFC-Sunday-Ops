@@ -54,7 +54,7 @@ import type {
   Location,
 } from '../../types'
 
-const FIELD = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500'
+const FIELD = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent'
 
 function nextSortOrder(rows: Array<{ sort_order: number }>) {
   return rows.length > 0 ? Math.max(...rows.map(row => row.sort_order)) + 1 : 0
@@ -109,7 +109,7 @@ function SortableShell({
 
   if (asTableRow) {
     return (
-      <tr ref={setNodeRef} style={style} className={isDragging ? 'relative z-10 bg-blue-50 shadow-lg' : ''}>
+      <tr ref={setNodeRef} style={style} className={isDragging ? 'relative z-10 bg-gray-100 shadow-lg' : ''}>
         {children(handle)}
       </tr>
     )
@@ -436,7 +436,7 @@ export function InputListConfig({ locations }: InputListConfigProps) {
       <div className="flex flex-col gap-4 border-b border-gray-100 p-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-            <TableProperties className="h-4 w-4 text-blue-600" /> Input List Configuration
+            <TableProperties className="h-4 w-4 text-gray-900" /> Input List Configuration
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-gray-500">
             Build a reusable room document from ordered sections, columns, and connections. Room-defined values are
@@ -463,7 +463,7 @@ export function InputListConfig({ locations }: InputListConfigProps) {
                     <SortableShell key={section.id} id={section.id} label={section.name}>
                       {handle => (
                         <div className={`flex items-center gap-1 rounded-lg border px-1 py-1 ${
-                          activeSectionId === section.id ? 'border-blue-200 bg-blue-50' : 'border-transparent'
+                          activeSectionId === section.id ? 'border-accent bg-gray-100' : 'border-transparent'
                         }`}>
                           {handle}
                           <button
@@ -475,11 +475,11 @@ export function InputListConfig({ locations }: InputListConfigProps) {
                               setConfirmDeleteRow(null)
                             }}
                             className={`min-w-0 flex-1 rounded-md px-2 py-2 text-left text-sm font-semibold ${
-                              activeSectionId === section.id ? 'text-blue-800' : 'text-gray-700 hover:bg-white'
+                              activeSectionId === section.id ? 'text-gray-900' : 'text-gray-700 hover:bg-white'
                             }`}
                           >
                             <span className="block truncate">{section.name}</span>
-                            <span className="mt-0.5 block text-[10px] font-medium text-gray-400">
+                            <span className="mt-0.5 block text-xs font-medium text-gray-400">
                               {section.columns.length} columns · {section.rows.length} rows
                             </span>
                           </button>
@@ -547,7 +547,7 @@ export function InputListConfig({ locations }: InputListConfigProps) {
                 <div>
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="flex items-center gap-2 text-sm font-semibold text-gray-900"><Columns3 className="h-4 w-4 text-blue-600" /> Columns</p>
+                      <p className="flex items-center gap-2 text-sm font-semibold text-gray-900"><Columns3 className="h-4 w-4 text-gray-900" /> Columns</p>
                       <p className="mt-0.5 text-xs text-gray-500">Drag to control left-to-right workbook order.</p>
                     </div>
                     <button type="button" onClick={() => void addColumn()} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
@@ -619,7 +619,7 @@ export function InputListConfig({ locations }: InputListConfigProps) {
                       <SortableContext items={activeSection.rows.map(row => row.id)} strategy={verticalListSortingStrategy}>
                         <table className="w-full min-w-[620px] text-sm">
                           <thead>
-                            <tr className="border-b border-gray-100 bg-gray-50 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                            <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
                               <th className="w-10 px-2 py-2" />
                               {roomColumns.map(column => <th key={column.id} className="px-2 py-2">{column.name}</th>)}
                               <th className="min-w-40 px-2 py-2">Connection type</th>
@@ -682,7 +682,7 @@ export function InputListConfig({ locations }: InputListConfigProps) {
 
             {(notice || error || busy) && (
               <div className="mt-5 flex items-center gap-2 border-t border-gray-100 pt-4 text-xs">
-                {busy ? <><Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" /><span className="text-gray-500">Saving…</span></>
+                {busy ? <><Loader2 className="h-3.5 w-3.5 animate-spin text-gray-900" /><span className="text-gray-500">Saving…</span></>
                   : error ? <span className="text-red-600">{error}</span>
                     : <><Check className="h-3.5 w-3.5 text-emerald-600" /><span className="text-emerald-700">{notice}</span></>}
               </div>

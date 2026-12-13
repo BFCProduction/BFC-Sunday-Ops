@@ -124,7 +124,7 @@ function SupplyEditor({
               value={itemName}
               onChange={event => setItemName(event.target.value)}
               placeholder="Bottled water"
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-accent focus:outline-none"
             />
           </label>
 
@@ -135,7 +135,7 @@ function SupplyEditor({
               onChange={event => setDescription(event.target.value)}
               placeholder="24-count cases, 16.9 oz bottles"
               rows={2}
-              className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-accent focus:outline-none"
             />
           </label>
 
@@ -147,7 +147,7 @@ function SupplyEditor({
               step="1"
               value={quantity}
               onChange={event => setQuantity(event.target.value)}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-accent focus:outline-none"
             />
           </label>
 
@@ -162,7 +162,7 @@ function SupplyEditor({
                 value={unitPrice}
                 onChange={event => setUnitPrice(event.target.value)}
                 placeholder="0.00"
-                className="w-full rounded-lg border border-gray-200 py-2 pl-7 pr-3 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-200 py-2 pl-7 pr-3 text-sm focus:border-accent focus:outline-none"
               />
             </div>
           </label>}
@@ -172,7 +172,7 @@ function SupplyEditor({
             <select
               value={departmentId}
               onChange={event => setDepartmentId(event.target.value)}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none">
               <option value="">No department</option>
               {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select>
@@ -185,7 +185,7 @@ function SupplyEditor({
               onChange={event => setPurchaseUrl(event.target.value)}
               placeholder="store.example.com/item"
               inputMode="url"
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-accent focus:outline-none"
             />
           </label>
 
@@ -233,7 +233,7 @@ export function SuppliesTab({ moduleId, departments, supplies, editable, isAdmin
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="flex items-center gap-2 text-sm font-bold text-gray-900">
-              <ShoppingCart className="h-4 w-4 text-blue-600" /> Supplies
+              <ShoppingCart className="h-4 w-4 text-gray-900" /> Supplies
             </p>
             <p className="mt-1 text-xs text-gray-500">A live module shopping list for consumables, décor, and anything else this production needs.</p>
           </div>
@@ -281,7 +281,7 @@ export function SuppliesTab({ moduleId, departments, supplies, editable, isAdmin
                 {editable && <col className="w-24" />}
               </colgroup>
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-100 text-left text-[11px] font-bold uppercase tracking-wide text-gray-500">
+                <tr className="border-b border-gray-200 bg-gray-100 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
                   <th className="px-3 py-3 text-center">#</th>
                   <th className="px-3 py-3">Item</th>
                   <th className="px-3 py-3">Description</th>
@@ -295,7 +295,7 @@ export function SuppliesTab({ moduleId, departments, supplies, editable, isAdmin
               </thead>
               <tbody>
                 {supplies.map((item, index) => (
-                  <tr key={item.id} className="border-b border-gray-100 last:border-0 hover:bg-blue-50/30">
+                  <tr key={item.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
                     <td className="px-3 py-3 text-center text-xs text-gray-400">{index + 1}</td>
                     <td className="px-3 py-3 font-semibold text-gray-900">{item.item_name}</td>
                     <td className="px-3 py-3 text-xs leading-relaxed text-gray-600">{item.description || <span className="text-gray-300">—</span>}</td>
@@ -311,7 +311,7 @@ export function SuppliesTab({ moduleId, departments, supplies, editable, isAdmin
                           target="_blank"
                           rel="noreferrer"
                           title={item.purchase_url}
-                          className="inline-flex max-w-full items-center gap-1 truncate text-xs font-semibold text-blue-600 hover:text-blue-800">
+                          className="inline-flex max-w-full items-center gap-1 truncate text-xs font-semibold text-gray-900 hover:text-gray-900">
                           <ExternalLink className="h-3.5 w-3.5 flex-shrink-0" /> {linkLabel(item.purchase_url)}
                         </a>
                       ) : <span className="text-gray-300">—</span>}
@@ -321,7 +321,7 @@ export function SuppliesTab({ moduleId, departments, supplies, editable, isAdmin
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => { setEditing(item); setShowEditor(true) }}
-                          className="rounded-lg p-1.5 text-gray-400 hover:bg-blue-50 hover:text-blue-600"
+                          className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900"
                           aria-label={`Edit ${item.item_name}`}>
                           <Pencil className="h-3.5 w-3.5" />
                         </button>

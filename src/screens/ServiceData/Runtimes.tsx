@@ -64,7 +64,7 @@ function RuntimeValueRow({
       ref={rootRef}
       style={style}
       className={`bg-white border border-gray-200 rounded-xl p-4 transition-all ${
-        isDragging ? 'shadow-lg ring-2 ring-blue-100 opacity-90' : ''
+        isDragging ? 'shadow-lg ring-2 ring-gray-300 opacity-90' : ''
       }`}
     >
       <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
@@ -72,7 +72,7 @@ function RuntimeValueRow({
         <div className="flex-1 min-w-[180px]">
           <p className="text-gray-900 text-sm font-medium">{field.label}</p>
           {isAdmin && (
-            <div className="flex items-center gap-2 flex-wrap text-gray-400 text-[10px] mt-0.5">
+            <div className="flex items-center gap-2 flex-wrap text-gray-400 text-xs mt-0.5">
               {field.host ? (
                 <>
                   <span>Pull {DAYS[field.pull_day]} at {field.pull_time}</span>
@@ -84,12 +84,12 @@ function RuntimeValueRow({
             </div>
           )}
           {!isAdmin && !field.host && (
-            <p className="text-gray-400 text-[10px] mt-0.5">Manual entry only</p>
+            <p className="text-gray-400 text-xs mt-0.5">Manual entry only</p>
           )}
           {capturedAt && (
             <div className="flex items-center gap-1 mt-1">
               <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-              <p className="text-emerald-600 text-[10px] font-medium">Saved at {capturedAt}</p>
+              <p className="text-emerald-600 text-xs font-medium">Saved at {capturedAt}</p>
             </div>
           )}
         </div>
@@ -105,7 +105,7 @@ function RuntimeValueRow({
               e.currentTarget.blur()
             }
           }}
-          className="w-28 max-sm:flex-1 max-sm:min-w-[120px] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-blue-500 text-center"
+          className="w-28 max-sm:flex-1 max-sm:min-w-[120px] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-accent text-center"
         />
         {isAdmin && (
           <div className="flex items-center gap-1 flex-shrink-0">
@@ -113,7 +113,7 @@ function RuntimeValueRow({
               type="button"
               onClick={() => onEdit(field)}
               aria-label={`Edit ${field.label}`}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -368,7 +368,7 @@ export function Runtimes() {
 
   if (loading) return (
     <div className="flex items-center justify-center h-32">
-      <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+      <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
     </div>
   )
 

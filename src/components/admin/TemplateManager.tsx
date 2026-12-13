@@ -82,7 +82,7 @@ function TemplateItemFormModal({
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Label *</label>
             <textarea
               rows={2} autoFocus
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500 resize-none"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent resize-none"
               value={label} onChange={e => setLabel(e.target.value)} placeholder="Task description"
             />
           </div>
@@ -90,7 +90,7 @@ function TemplateItemFormModal({
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Role</label>
             <select
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
               value={role}
               onChange={e => setRole(e.target.value as Role)}
             >
@@ -103,17 +103,17 @@ function TemplateItemFormModal({
             {addingSection ? (
               <div className="space-y-1.5">
                 <input autoFocus
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                   value={newSectionText} onChange={e => setNewSectionText(e.target.value)} placeholder="New section name"
                 />
                 {sectionOptions.length > 0 && (
                   <button onClick={() => { setAddingSection(false); setSection(sectionOptions[0]) }}
-                    className="text-xs text-blue-600 hover:underline">← Choose existing</button>
+                    className="text-xs text-gray-900 hover:underline">← Choose existing</button>
                 )}
               </div>
             ) : (
               <select
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                 value={section}
                 onChange={e => {
                   if (e.target.value === ADD_NEW) { setAddingSection(true); setSection(''); setSubsection('') }
@@ -134,15 +134,15 @@ function TemplateItemFormModal({
             {addingSubsection ? (
               <div className="space-y-1.5">
                 <input autoFocus
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                   value={newSubsectionText} onChange={e => setNewSubsectionText(e.target.value)} placeholder="New subsection name"
                 />
                 <button onClick={() => { setAddingSubsection(false); setSubsection('') }}
-                  className="text-xs text-blue-600 hover:underline">← Choose existing</button>
+                  className="text-xs text-gray-900 hover:underline">← Choose existing</button>
               </div>
             ) : (
               <select
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                 value={subsection}
                 onChange={e => {
                   if (e.target.value === ADD_NEW) { setAddingSubsection(true); setSubsection('') }
@@ -161,7 +161,7 @@ function TemplateItemFormModal({
               Notes <span className="text-gray-400 normal-case font-normal">(optional)</span>
             </label>
             <textarea rows={2}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500 resize-none"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent resize-none"
               value={notes} onChange={e => setNotes(e.target.value)} placeholder="Additional context shown below the item"
             />
           </div>
@@ -250,7 +250,7 @@ function TemplateEditor({ template, onBack }: TemplateEditorProps) {
       <div className="flex items-center gap-3 mb-4">
         <button
           onClick={onBack}
-          className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 font-medium"
+          className="flex items-center gap-1 text-xs text-gray-900 hover:text-gray-900 font-medium"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           All Templates
@@ -276,7 +276,7 @@ function TemplateEditor({ template, onBack }: TemplateEditorProps) {
 
       {loading ? (
         <div className="flex items-center justify-center py-8">
-          <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
         </div>
       ) : items.length === 0 ? (
         <div className="border border-dashed border-gray-200 rounded-xl px-4 py-8 text-center">
@@ -295,7 +295,7 @@ function TemplateEditor({ template, onBack }: TemplateEditorProps) {
                 <div className="flex items-center gap-2 mt-0.5">
                   {item.role && (
                     <span
-                      className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold"
+                      className="text-xs px-1.5 py-0.5 rounded-full font-semibold"
                       style={{
                         background: `${ROLE_COLORS[item.role as keyof typeof ROLE_COLORS] || '#6b7280'}20`,
                         color: ROLE_COLORS[item.role as keyof typeof ROLE_COLORS] || '#6b7280',
@@ -304,22 +304,22 @@ function TemplateEditor({ template, onBack }: TemplateEditorProps) {
                       {item.role}
                     </span>
                   )}
-                  <span className="text-gray-400 text-[10px]">{item.section}</span>
+                  <span className="text-gray-400 text-xs">{item.section}</span>
                   {item.subsection && (
                     <>
-                      <span className="text-gray-300 text-[10px]">·</span>
-                      <span className="text-gray-400 text-[10px]">{item.subsection}</span>
+                      <span className="text-gray-300 text-xs">·</span>
+                      <span className="text-gray-400 text-xs">{item.subsection}</span>
                     </>
                   )}
                 </div>
                 {item.item_notes && (
-                  <p className="text-gray-400 text-[11px] mt-1 leading-snug">{item.item_notes}</p>
+                  <p className="text-gray-400 text-xs mt-1 leading-snug">{item.item_notes}</p>
                 )}
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
                 <button
                   onClick={() => { setEditItem(item); setShowItemForm(true) }}
-                  className="p-1 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                  className="p-1 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -512,7 +512,7 @@ function TemplateList({ templates, onEdit, onNew, onDelete, onApply, onRemove, o
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="text-gray-900 text-sm font-semibold">{t.name}</p>
-                  <span className="text-[10px] bg-blue-50 text-blue-700 border border-blue-100 px-1.5 py-0.5 rounded-full font-semibold">
+                  <span className="text-xs bg-gray-100 text-gray-900 border border-gray-200 px-1.5 py-0.5 rounded-full font-semibold">
                     {t.itemCount} item{t.itemCount !== 1 ? 's' : ''}
                   </span>
                 </div>
@@ -543,7 +543,7 @@ function TemplateList({ templates, onEdit, onNew, onDelete, onApply, onRemove, o
                 )}
                 <button
                   onClick={() => onEdit(t)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   Edit
@@ -648,7 +648,7 @@ export function TemplateManager({ onApply, onRemove, onClearAll }: TemplateManag
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+        <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
@@ -675,7 +675,7 @@ export function TemplateManager({ onApply, onRemove, onClearAll }: TemplateManag
                 value={newName}
                 onChange={e => setNewName(e.target.value)}
                 placeholder="Template name…"
-                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
               />
             </div>
             <div>
@@ -687,7 +687,7 @@ export function TemplateManager({ onApply, onRemove, onClearAll }: TemplateManag
                 value={newNotes}
                 onChange={e => setNewNotes(e.target.value)}
                 placeholder="Describe when to use this template…"
-                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500 resize-none"
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent resize-none"
               />
             </div>
             {formError && <p className="text-red-500 text-xs">{formError}</p>}

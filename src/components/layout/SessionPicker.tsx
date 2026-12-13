@@ -165,7 +165,7 @@ export function SessionPicker({ allSessions, activeEventId, onSelect, onClose, i
       <button
         onClick={e => handleDeleteClick(e, s.id)}
         disabled={isDeleting}
-        className={`flex-shrink-0 flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold transition-all
+        className={`flex-shrink-0 flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold transition-all
           opacity-0 group-hover:opacity-100 focus:opacity-100
           ${isConfirming
             ? 'bg-red-100 text-red-700 hover:bg-red-200 opacity-100'
@@ -194,7 +194,7 @@ export function SessionPicker({ allSessions, activeEventId, onSelect, onClose, i
       <div
         ref={isActive ? activeRef : undefined}
         className={`group flex items-center gap-1 px-2 py-1 rounded-lg transition-all ${
-          isActive ? 'bg-blue-50 ring-1 ring-blue-300' : 'hover:bg-gray-50'
+          isActive ? 'bg-gray-100 ring-1 ring-accent' : 'hover:bg-gray-50'
         }`}
       >
         <button
@@ -203,14 +203,14 @@ export function SessionPicker({ allSessions, activeEventId, onSelect, onClose, i
         >
           <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: s.serviceTypeColor }} />
           <div className="min-w-0 flex-1">
-            <p className={`truncate font-medium ${isActive ? 'text-blue-800' : 'text-gray-700'}`}>
+            <p className={`truncate font-medium ${isActive ? 'text-gray-900' : 'text-gray-700'}`}>
               {eventTitle(s)}
             </p>
             <p className="truncate text-xs text-gray-400">
               {[formatDayLabel(s.date), eventTimeLabel(s), eventTypeLabel(s)].filter(Boolean).join(' · ')}
             </p>
           </div>
-          {isActive && <span className="text-xs font-semibold text-blue-600 flex-shrink-0">Current</span>}
+          {isActive && <span className="text-xs font-semibold text-gray-900 flex-shrink-0">Current</span>}
         </button>
         <DeleteBtn s={s} />
       </div>
@@ -228,7 +228,7 @@ export function SessionPicker({ allSessions, activeEventId, onSelect, onClose, i
   function MonthSection({ mg, descending = false }: { mg: MonthGroup; descending?: boolean }) {
     return (
       <div>
-        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 px-3 pt-4 pb-1">
+        <p className="text-xs font-bold uppercase tracking-widest text-gray-400 px-3 pt-4 pb-1">
           {mg.label}
         </p>
         <div className="divide-y divide-gray-50">

@@ -102,7 +102,7 @@ function PcoPlanPicker({
                 <ChevronLeft className="w-4 h-4" />
               </button>
             ) : (
-              <Link2 className="w-4 h-4 text-blue-500" />
+              <Link2 className="w-4 h-4 text-gray-900" />
             )}
             <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
           </div>
@@ -139,7 +139,7 @@ function PcoPlanPicker({
               <button
                 key={g.slug}
                 onClick={() => setActiveGroup(g)}
-                className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-blue-50 border-b border-gray-50 transition-colors text-left"
+                className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-gray-100 border-b border-gray-50 transition-colors text-left"
               >
                 <span className="text-sm font-medium text-gray-900">{g.name}</span>
                 <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
@@ -153,7 +153,7 @@ function PcoPlanPicker({
           <>
             <div className="px-4 py-3 border-b border-gray-100 flex-shrink-0">
               {minimumPlanDate && (
-                <p className="mb-2 text-[11px] font-medium text-blue-600">
+                <p className="mb-2 text-xs font-medium text-gray-900">
                   Showing plans from the workbook start date forward.
                 </p>
               )}
@@ -164,7 +164,7 @@ function PcoPlanPicker({
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   placeholder="Search by date or title…"
-                  className="w-full pl-8 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-8 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
             </div>
@@ -180,7 +180,7 @@ function PcoPlanPicker({
                   <button
                     key={plan.id}
                     onClick={() => onSelect(plan, activeGroup)}
-                    className="w-full text-left px-4 py-3 hover:bg-blue-50 border-b border-gray-50 transition-colors"
+                    className="w-full text-left px-4 py-3 hover:bg-gray-100 border-b border-gray-50 transition-colors"
                   >
                     {label ? (
                       <>
@@ -368,10 +368,10 @@ export function QuickCreateModal({
           {/* Header */}
           <div className="flex flex-shrink-0 items-start justify-between border-b border-gray-100 px-5 py-4">
             <div className="flex items-start gap-2">
-              <CalendarDays className="w-4 h-4 text-blue-500" />
+              <CalendarDays className="w-4 h-4 text-gray-900" />
               <div>
                 <h2 className="text-sm font-semibold text-gray-900">{workbookId ? 'Add Event to Workbook' : 'New Event'}</h2>
-                {contextLabel && <p className="mt-0.5 text-[11px] text-gray-400">{contextLabel}</p>}
+                {contextLabel && <p className="mt-0.5 text-xs text-gray-400">{contextLabel}</p>}
               </div>
             </div>
             <button onClick={onClose} className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
@@ -387,17 +387,17 @@ export function QuickCreateModal({
                 {workbookId ? 'Planning Center plan' : 'Event source'}
               </label>
               {pcoPlanId ? (
-                <div className="flex items-center gap-2 border border-blue-200 bg-blue-50 rounded-lg px-3 py-2.5">
-                  <Link2 className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                <div className="flex items-center gap-2 border border-gray-300 bg-gray-100 rounded-lg px-3 py-2.5">
+                  <Link2 className="w-3.5 h-3.5 text-gray-900 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-blue-800 font-medium truncate">{pcoPlanLabel}</p>
+                    <p className="text-sm text-gray-900 font-medium truncate">{pcoPlanLabel}</p>
                     {pcoServiceTypeName && (
-                      <p className="text-[10px] text-blue-500 mt-0.5">{pcoServiceTypeName}</p>
+                      <p className="text-xs text-gray-900 mt-0.5">{pcoServiceTypeName}</p>
                     )}
                   </div>
                   <button
                     onClick={clearPcoPlan}
-                    className="p-0.5 rounded text-blue-400 hover:text-blue-600 hover:bg-blue-100 transition-colors flex-shrink-0"
+                    className="p-0.5 rounded text-gray-500 hover:text-gray-900 hover:bg-gray-200 transition-colors flex-shrink-0"
                     title="Change plan"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -408,7 +408,7 @@ export function QuickCreateModal({
                   <PenLine className="h-3.5 w-3.5 flex-shrink-0 text-teal-600" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-teal-800">Manual event</p>
-                    <p className="mt-0.5 text-[10px] text-teal-600">Enter the event details below.</p>
+                    <p className="mt-0.5 text-xs text-teal-600">Enter the event details below.</p>
                   </div>
                   <button
                     type="button"
@@ -423,7 +423,7 @@ export function QuickCreateModal({
                 <button
                   type="button"
                   onClick={() => sessionToken ? setShowPcoPicker(true) : setError('No PCO session — please log out and back in')}
-                  className="flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-blue-300 border-dashed px-3 py-3 text-sm font-medium text-blue-600 transition-colors hover:border-blue-500 hover:bg-blue-50"
+                  className="flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-gray-300 border-dashed px-3 py-3 text-sm font-medium text-gray-900 transition-colors hover:border-gray-300 hover:bg-gray-100"
                 >
                   <Link2 className="h-4 w-4" />
                   Choose PCO Plan
@@ -433,7 +433,7 @@ export function QuickCreateModal({
                   <button
                     type="button"
                     onClick={() => sessionToken ? setShowPcoPicker(true) : setError('No PCO session — please log out and back in')}
-                    className="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-lg border border-blue-300 border-dashed px-3 py-3 text-sm font-medium text-blue-600 transition-colors hover:border-blue-500 hover:bg-blue-50"
+                    className="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-lg border border-gray-300 border-dashed px-3 py-3 text-sm font-medium text-gray-900 transition-colors hover:border-gray-300 hover:bg-gray-100"
                   >
                     <Link2 className="h-4 w-4" />
                     Choose PCO Plan
@@ -461,7 +461,7 @@ export function QuickCreateModal({
                     <select
                       value={pcoServiceTypeSlug ?? ''}
                       onChange={event => changeManualServiceType(event.target.value)}
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                     >
                       {serviceTypes.map(type => <option key={type.slug} value={type.slug}>{type.name}</option>)}
                     </select>
@@ -479,7 +479,7 @@ export function QuickCreateModal({
                     onChange={e => setName(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') void handleSave() }}
                     placeholder="Event name…"
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
                   />
                 </div>
 
@@ -495,7 +495,7 @@ export function QuickCreateModal({
                         readOnly={!manualMode}
                         className={`w-full rounded-lg border px-3 py-2.5 text-sm ${
                           manualMode
-                            ? 'border-gray-200 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500'
+                            ? 'border-gray-200 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-accent'
                             : 'cursor-default border-gray-100 bg-gray-50 text-gray-500'
                         }`}
                       />
@@ -509,7 +509,7 @@ export function QuickCreateModal({
                         readOnly={!manualMode}
                         className={`w-full rounded-lg border px-3 py-2.5 text-sm ${
                           manualMode
-                            ? 'border-gray-200 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500'
+                            ? 'border-gray-200 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-accent'
                             : 'cursor-default border-gray-100 bg-gray-50 text-gray-500'
                         }`}
                       />
@@ -535,7 +535,7 @@ export function QuickCreateModal({
                         <BarChart2 className="w-3.5 h-3.5 text-gray-400" />
                         <span className="text-sm font-medium text-gray-700">Record analytics</span>
                       </div>
-                      <p className="text-[11px] text-gray-400 mt-0.5">Show this event in the Data Explorer</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Show this event in the Data Explorer</p>
                     </div>
                   </label>
                 </div>
@@ -549,7 +549,7 @@ export function QuickCreateModal({
                     <select
                       value={templateId}
                       onChange={e => setTemplateId(e.target.value)}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                      className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent bg-white"
                     >
                       <option value="">None</option>
                       {templates.map(t => (
@@ -569,7 +569,7 @@ export function QuickCreateModal({
                     onChange={e => setNotes(e.target.value)}
                     placeholder="Any context for this event…"
                     rows={2}
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent resize-none"
                   />
                 </div>
               </>

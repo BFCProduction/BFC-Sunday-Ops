@@ -209,7 +209,7 @@ export function Settings() {
                 onClick={() => setActiveSettingsTab(tab.id as typeof activeSettingsTab)}
                 className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
                   activeSettingsTab === tab.id
-                    ? 'bg-white text-blue-700 shadow-sm'
+                    ? 'bg-white text-gray-900 shadow-sm'
                     : 'text-gray-500 hover:bg-white/70 hover:text-gray-800'
                 }`}
               >
@@ -222,20 +222,20 @@ export function Settings() {
 
         {/* ── App Settings ── */}
         {activeSettingsTab === 'app' && <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-3">App Settings</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3">App Settings</p>
 
           <AppearanceCard />
 
           {/* Timezone (admins only; saved through the app-config-admin function) */}
           {isAdmin && <Card className="p-5 mb-3">
             <p className="text-gray-900 text-sm font-semibold flex items-center gap-2 mb-1">
-              <Globe className="w-4 h-4 text-blue-600" />
+              <Globe className="w-4 h-4 text-gray-900" />
               Church Timezone
             </p>
             <p className="text-gray-400 text-xs mb-4 leading-relaxed">
               Used for service-status display, captured-time labels, and PDF reports. Must be a valid{' '}
-              <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones" target="_blank" rel="noopener noreferrer" className="text-blue-500 underline">IANA timezone</a>{' '}
-              (e.g. <code className="bg-gray-100 px-1 rounded text-[10px]">America/Chicago</code>).
+              <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones" target="_blank" rel="noopener noreferrer" className="text-gray-900 underline">IANA timezone</a>{' '}
+              (e.g. <code className="bg-gray-100 px-1 rounded text-xs">America/Chicago</code>).
             </p>
             <div className="flex gap-3 flex-wrap items-start">
               <div className="flex-1 min-w-[200px]">
@@ -250,7 +250,7 @@ export function Settings() {
                     'Africa/Nairobi','Africa/Lagos',
                   ].includes(churchTimezone) ? churchTimezone : 'custom'}
                   onChange={e => { if (e.target.value !== 'custom') setChurchTimezone(e.target.value) }}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500 mb-2"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent mb-2"
                 >
                   <optgroup label="United States">
                     <option value="America/New_York">Eastern — America/New_York</option>
@@ -293,7 +293,7 @@ export function Settings() {
                   value={churchTimezone}
                   onChange={e => setChurchTimezone(e.target.value)}
                   placeholder="America/Chicago"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-accent"
                 />
               </div>
               <button
@@ -314,7 +314,7 @@ export function Settings() {
 
         {/* ── Reporting ── */}
         {activeSettingsTab === 'reporting' && <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-3">Reporting</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3">Reporting</p>
 
           {/* Report export */}
           <Card className="p-5 mb-3">
@@ -325,7 +325,7 @@ export function Settings() {
                 value={selectedReportEventId}
                 onChange={e => setSelectedReportEventId(e.target.value)}
                 disabled={loadingReportEvents || reportEvents.length === 0}
-                className="flex-1 min-w-[200px] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="flex-1 min-w-[200px] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
               >
                 <option value="" disabled>{loadingReportEvents ? 'Loading events...' : 'Select an event...'}</option>
                 {reportEvents.map(event => (
@@ -357,8 +357,8 @@ export function Settings() {
         {/* ── Production Config ── */}
         {isAdmin && activeSettingsTab === 'workbooks' && (
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">
-              <BookOpen className="w-3.5 h-3.5 text-blue-500" />
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">
+              <BookOpen className="w-3.5 h-3.5 text-gray-900" />
               Workbook Settings
             </p>
             {sessionToken && <ModuleDefaultsConfig sessionToken={sessionToken} />}
@@ -370,12 +370,12 @@ export function Settings() {
         {activeSettingsTab === 'whatsnew' && (
           <div>
             <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">What&apos;s New</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-gray-400">What&apos;s New</p>
               <a
                 href={changelogUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:text-blue-800"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-900 hover:text-gray-900"
               >
                 Full changelog
                 <ExternalLink className="h-4 w-4" />
@@ -385,7 +385,7 @@ export function Settings() {
               {releaseNotes.map(note => (
                 <article key={`${note.date}-${note.title}`} className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700">{note.label}</span>
+                    <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-bold text-gray-900">{note.label}</span>
                     <span className="text-xs font-semibold text-gray-400">{note.date}</span>
                   </div>
                   <h3 className="mt-3 text-base font-bold text-gray-950">{note.title}</h3>
@@ -407,8 +407,8 @@ export function Settings() {
         {/* ── People & Access ── */}
         {isAdmin && activeSettingsTab === 'people' && (
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">
-              <Users className="w-3.5 h-3.5 text-blue-500" />
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">
+              <Users className="w-3.5 h-3.5 text-gray-900" />
               People &amp; Access
             </p>
 
@@ -453,7 +453,7 @@ export function Settings() {
                           <img src={u.avatar_url} alt={u.name}
                             className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
                         ) : (
-                          <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center
+                          <div className="w-9 h-9 rounded-full bg-gray-200 text-gray-900 flex items-center justify-center
                             text-xs font-bold flex-shrink-0">
                             {initials}
                           </div>
@@ -464,7 +464,7 @@ export function Settings() {
                           <p className="text-gray-900 text-sm font-medium truncate">
                             {u.name}
                             {isSelf && (
-                              <span className="ml-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">you</span>
+                              <span className="ml-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wide">you</span>
                             )}
                           </p>
                           <p className="text-gray-400 text-xs truncate">{u.email ?? '—'}</p>
@@ -472,7 +472,7 @@ export function Settings() {
 
                         {/* Last login */}
                         <div className="hidden sm:block text-right flex-shrink-0">
-                          <p className="text-gray-400 text-[11px] uppercase tracking-wide font-semibold">Last login</p>
+                          <p className="text-gray-400 text-xs uppercase tracking-wide font-semibold">Last login</p>
                           <p className="text-gray-600 text-xs">{lastLogin}</p>
                         </div>
 
@@ -523,7 +523,7 @@ function AppearanceCard() {
   return (
     <Card className="p-5 mb-3">
       <p className="text-gray-900 text-sm font-semibold flex items-center gap-2 mb-1">
-        <Moon className="w-4 h-4 text-blue-600" />
+        <Moon className="w-4 h-4 text-gray-900" />
         Appearance
       </p>
       <p className="text-gray-400 text-xs mb-4 leading-relaxed">
@@ -543,7 +543,7 @@ function AppearanceCard() {
               onClick={() => choose(option.id)}
               className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
                 active
-                  ? 'border-blue-600 bg-blue-50 text-blue-700'
+                  ? 'border-accent bg-gray-100 text-gray-900'
                   : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
               }`}
             >

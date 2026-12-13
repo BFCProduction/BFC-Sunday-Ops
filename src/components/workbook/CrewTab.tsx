@@ -36,7 +36,7 @@ import type { CrewRole, ModulePerson, Session, WorkbookCrewMember } from '../../
 function money(value: number): string {
   return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 }
-const FIELD = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500'
+const FIELD = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent'
 
 function formatDay(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
@@ -76,7 +76,7 @@ function avatarFor(member: WorkbookCrewMember, users: ModulePerson[]) {
   if (member.pco_photo_url) {
     return <img src={member.pco_photo_url} alt="" className="h-7 w-7 flex-shrink-0 rounded-full object-cover" />
   }
-  return <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">{initials}</span>
+  return <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-900">{initials}</span>
 }
 
 function InlineCrewTimeInput({
@@ -142,10 +142,10 @@ function InlineCrewTimeInput({
         className={`w-[7rem] rounded-md border bg-white px-2 py-1.5 text-xs text-gray-700 outline-none transition focus:ring-2 ${
           error
             ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
-            : 'border-gray-200 focus:border-blue-400 focus:ring-blue-100'
+            : 'border-gray-200 focus:border-accent focus:ring-gray-300'
         }`}
       />
-      {saving && <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-blue-500" aria-label="Saving" />}
+      {saving && <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-gray-900" aria-label="Saving" />}
     </div>
   )
 }
@@ -195,12 +195,12 @@ function InlineCrewSelect({
         className={`w-full rounded-md border bg-white px-2 py-1.5 text-xs text-gray-700 outline-none transition focus:ring-2 disabled:opacity-60 ${
           error
             ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
-            : 'border-gray-200 focus:border-blue-400 focus:ring-blue-100'
+            : 'border-gray-200 focus:border-accent focus:ring-gray-300'
         }`}
       >
         {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
-      {saving && <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-blue-500" aria-label="Saving" />}
+      {saving && <Loader2 className="h-3.5 w-3.5 flex-shrink-0 animate-spin text-gray-900" aria-label="Saving" />}
     </div>
   )
 }
@@ -472,7 +472,7 @@ export function CrewTab({ moduleId, workbookId, workbookDays, linkedEvents, user
                 ? 'Planning Center assignments can sync into Event Crew modules. Call / release times, pay status, local role adjustments, and drag ordering stay in Sunday Ops.'
                 : 'View or edit assigned crew, local roles, and call / release times for this live module.'}
             </p>
-            {editMode && <p className="mt-1 text-xs font-medium text-blue-600">Edit mode · changes save automatically</p>}
+            {editMode && <p className="mt-1 text-xs font-medium text-gray-900">Edit mode · changes save automatically</p>}
             {(syncMessage || syncError) && (
               <div className="mt-2">
                 {syncMessage && !syncError && <p className="text-xs font-medium text-emerald-600">{syncMessage}</p>}
@@ -554,7 +554,7 @@ export function CrewTab({ moduleId, workbookId, workbookDays, linkedEvents, user
                     )}
                   </colgroup>
                   <thead>
-                    <tr className="border-b border-gray-100 bg-gray-50 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                    <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
                       <th className="px-4 py-2">Name</th>
                       <th className="px-3 py-2">Role</th>
                       <th className="px-3 py-2">Call</th>
@@ -577,9 +577,9 @@ export function CrewTab({ moduleId, workbookId, workbookDays, linkedEvents, user
                         {avatarFor(member, users)}
                         <span className="font-semibold text-gray-900">
                           {workbookCrewPersonName(member, users)}
-                          {member.is_open && <span className="ml-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700">Open</span>}
+                          {member.is_open && <span className="ml-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold uppercase text-amber-700">Open</span>}
                           {member.source === 'pco' && (
-                            <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-700">
+                            <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold uppercase text-gray-900">
                               <Link2 className="h-2.5 w-2.5" /> PCO
                             </span>
                           )}
@@ -599,7 +599,7 @@ export function CrewTab({ moduleId, workbookId, workbookDays, linkedEvents, user
                         />
                       ) : role ? role.name : (
                         <span
-                          className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700"
+                          className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700"
                           title={member.pco_role_name ? `No Sunday Ops role matches the PCO position “${member.pco_role_name}”.` : 'No Sunday Ops role is assigned.'}
                         >
                           Not assigned
@@ -644,7 +644,7 @@ export function CrewTab({ moduleId, workbookId, workbookDays, linkedEvents, user
                           }}
                         />
                       ) : (
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${member.is_paid ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-500'}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${member.is_paid ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-500'}`}>
                           {member.is_paid ? 'Paid' : 'Volunteer'}
                         </span>
                       )}
@@ -683,7 +683,7 @@ export function CrewTab({ moduleId, workbookId, workbookDays, linkedEvents, user
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-2 bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">
             <DollarSign className="h-4 w-4" /> Total pay — this Crew module
-            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase">admin only</span>
+            <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold uppercase">admin only</span>
           </div>
           {unpricedPaidAssignments > 0 && (
             <div className="border-b border-amber-100 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-800">
@@ -693,7 +693,7 @@ export function CrewTab({ moduleId, workbookId, workbookDays, linkedEvents, user
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                <tr className="border-b border-gray-100 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">
                   <th className="px-4 py-2">Crew member</th>
                   <th className="px-3 py-2 text-right">Hours</th>
                   <th className="px-3 py-2 text-right">Pay</th>

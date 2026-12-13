@@ -107,7 +107,7 @@ function formatDuration(seconds: number): string {
 
 function RosItemIcon({ type }: { type: string }) {
   if (type === 'song')   return <Music   className="w-3 h-3 flex-shrink-0 text-purple-400" />
-  if (type === 'media')  return <Film    className="w-3 h-3 flex-shrink-0 text-blue-400" />
+  if (type === 'media')  return <Film    className="w-3 h-3 flex-shrink-0 text-gray-500" />
   if (type === 'header') return <Type    className="w-3 h-3 flex-shrink-0 text-gray-300" />
   return                        <Layers  className="w-3 h-3 flex-shrink-0 text-gray-400" />
 }
@@ -127,8 +127,8 @@ function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]
       <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-shrink-0">
         <p className="text-gray-900 text-sm font-semibold">Run of Show</p>
         <div className="flex items-center gap-2">
-          {totalLabel && <span className="text-[9px] text-gray-400 font-medium">{totalLabel}</span>}
-          <span className="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
+          {totalLabel && <span className="text-xs text-gray-400 font-medium">{totalLabel}</span>}
+          <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
         </div>
       </div>
       <div>
@@ -137,7 +137,7 @@ function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]
           if (isHeader) {
             return (
               <div key={item.id} className={`px-4 py-1.5 bg-gray-50 ${i > 0 ? 'border-t border-gray-100' : ''}`}>
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{item.title}</span>
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">{item.title}</span>
               </div>
             )
           }
@@ -145,7 +145,7 @@ function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]
             <div key={item.id} className={`flex items-start gap-2.5 px-4 py-2 ${i < items.length - 1 ? 'border-b border-gray-50' : ''}`}>
               {/* Time */}
               {hasTimes && (
-                <span className="text-[10px] text-gray-400 font-mono w-14 flex-shrink-0 pt-0.5">
+                <span className="text-xs text-gray-400 font-mono w-14 flex-shrink-0 pt-0.5">
                   {item.computed_starts_at ? formatTime(item.computed_starts_at) : ''}
                 </span>
               )}
@@ -157,16 +157,16 @@ function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]
               <div className="flex-1 min-w-0">
                 <span className="text-xs text-gray-700 font-medium leading-snug">{item.title}</span>
                 {item.description && (
-                  <p className="text-[10px] text-gray-400 leading-snug mt-0.5 truncate">{item.description}</p>
+                  <p className="text-xs text-gray-400 leading-snug mt-0.5 truncate">{item.description}</p>
                 )}
               </div>
               {/* Key badge */}
               {item.key_name && (
-                <span className="text-[9px] bg-purple-50 text-purple-500 border border-purple-100 px-1 py-0.5 rounded font-bold flex-shrink-0 mt-0.5">{item.key_name}</span>
+                <span className="text-xs bg-purple-50 text-purple-500 border border-purple-100 px-1 py-0.5 rounded font-bold flex-shrink-0 mt-0.5">{item.key_name}</span>
               )}
               {/* Duration */}
               {item.length != null && item.length > 0 && (
-                <span className="text-[10px] text-gray-300 font-mono flex-shrink-0 mt-0.5">{formatDuration(item.length)}</span>
+                <span className="text-xs text-gray-300 font-mono flex-shrink-0 mt-0.5">{formatDuration(item.length)}</span>
               )}
             </div>
           )
@@ -310,7 +310,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
   const done = completedIds.length
   const pct = total > 0 ? Math.round((done / total) * 100) : 0
   const circ = 2 * Math.PI * 32
-  const ringColor = pct === 100 ? '#10b981' : pct > 60 ? '#3b82f6' : '#f59e0b'
+  const ringColor = pct === 100 ? '#10b981' : pct > 60 ? 'var(--ink)' : '#f59e0b'
 
   const roleStats = CHECKLIST_ROLE_OPTIONS.map(r => {
     const roleItems = items.filter(i => i.role === r)
@@ -339,7 +339,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
-      <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+      <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
     </div>
   )
 
@@ -365,7 +365,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
                   style={{ transition: 'stroke-dashoffset .5s ease' }} />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-gray-900 text-[10px] font-bold leading-none">{pct}%</span>
+                <span className="text-gray-900 text-xs font-bold leading-none">{pct}%</span>
               </div>
             </div>
 
@@ -388,8 +388,8 @@ export function Dashboard({ setScreen }: DashboardProps) {
               {roleStats.map(({ r, done, total, pct: rPct }) => (
                 <div key={r} className="min-w-0">
                   <div className="flex justify-between items-baseline mb-1">
-                    <span className="text-[10px] text-gray-500 font-medium">{r}</span>
-                    <span className="text-[10px] text-gray-400">{done}/{total}</span>
+                    <span className="text-xs text-gray-500 font-medium">{r}</span>
+                    <span className="text-xs text-gray-400">{done}/{total}</span>
                   </div>
                   <div className="bg-gray-100 rounded-full h-2">
                     <div className="h-2 rounded-full" style={{ width: `${Math.min(rPct, 100)}%`, background: ROLE_COLORS[r] }} />
@@ -419,7 +419,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
               </span>
               <span className="flex items-center gap-2 flex-shrink-0">
                 {isPcoSchedule && (
-                  <span className="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
+                  <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
                 )}
                 <ChevronDown className={`md:hidden w-4 h-4 text-gray-400 transition-transform ${scheduleOpen ? 'rotate-180' : ''}`} />
               </span>
@@ -441,10 +441,10 @@ export function Dashboard({ setScreen }: DashboardProps) {
               const st = getScheduleStatus(item.minuteOfDay, sessionDate, timezone)
               return (
                 <div key={item.id} className={`flex items-center gap-3 px-4 py-2 ${i < scheduleItems.length - 1 ? 'border-b border-gray-50' : ''}`}>
-                  <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${st === 'done' ? 'bg-emerald-400' : st === 'active' ? 'bg-blue-500 pulse' : 'bg-gray-200'}`} />
-                  <span className={`text-xs w-[60px] flex-shrink-0 font-mono ${st === 'done' ? 'text-gray-300' : st === 'active' ? 'text-blue-600' : 'text-gray-400'}`}>{item.time}</span>
-                  <span className={`text-xs flex-1 font-medium ${st === 'done' ? 'line-through text-gray-300' : st === 'active' ? 'text-blue-600' : 'text-gray-600'}`}>{item.label}</span>
-                  {st === 'active' && <span className="text-[9px] bg-blue-100 text-blue-600 border border-blue-200 px-1.5 py-0.5 rounded-full font-bold">NOW</span>}
+                  <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${st === 'done' ? 'bg-emerald-400' : st === 'active' ? 'bg-accent pulse' : 'bg-gray-200'}`} />
+                  <span className={`text-xs w-[60px] flex-shrink-0 font-mono ${st === 'done' ? 'text-gray-300' : st === 'active' ? 'text-gray-900' : 'text-gray-400'}`}>{item.time}</span>
+                  <span className={`text-xs flex-1 font-medium ${st === 'done' ? 'line-through text-gray-300' : st === 'active' ? 'text-gray-900' : 'text-gray-600'}`}>{item.label}</span>
+                  {st === 'active' && <span className="text-xs bg-gray-200 text-gray-900 border border-gray-300 px-1.5 py-0.5 rounded-full font-bold">NOW</span>}
                 </div>
               )
             })}

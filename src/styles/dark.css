@@ -98,6 +98,7 @@ html.dark .app-main { background-color: var(--dark-page); }
 .dark .divide-gray-500 > :not([hidden]) ~ :not([hidden]) { border-color: #5f5f5f; }
 .dark .placeholder-gray-400::placeholder { color: #6b6b6b; }
 .dark .ring-gray-300 { --tw-ring-color: var(--dark-line-strong); }
+.dark .focus\:ring-gray-300:focus { --tw-ring-color: var(--dark-line-strong); }
 .dark .bg-red-50 { background-color: rgb(239 68 68 / 0.12); }
 .dark .bg-red-100 { background-color: rgb(239 68 68 / 0.2); }
 .dark .bg-red-200 { background-color: rgb(239 68 68 / 0.28); }

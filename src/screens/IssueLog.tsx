@@ -71,7 +71,7 @@ function MondaySyncControl({
 
   if (status === 'synced') {
     return (
-      <span className="inline-flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 text-[10px] text-blue-700 font-medium">
+      <span className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-300 rounded-lg px-2.5 py-1 text-xs text-gray-900 font-medium">
         <CheckCircle2 className="w-3 h-3" />
         Synced to Monday.com
       </span>
@@ -80,7 +80,7 @@ function MondaySyncControl({
 
   if (status === 'syncing') {
     return (
-      <span className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 text-[10px] text-amber-700 font-medium">
+      <span className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 text-xs text-amber-700 font-medium">
         <RefreshCw className="w-3 h-3 animate-spin" />
         Syncing with Monday.com
       </span>
@@ -99,7 +99,7 @@ function MondaySyncControl({
   return (
     <div className="flex items-center gap-2 flex-wrap">
       <span
-        className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[10px] font-medium ${
+        className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-medium ${
           isFailed
             ? 'bg-red-50 border-red-200 text-red-700'
             : 'bg-amber-50 border-amber-200 text-amber-700'
@@ -112,7 +112,7 @@ function MondaySyncControl({
         <button
           type="button"
           onClick={() => onRetry(issue)}
-          className="text-[10px] font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2"
+          className="text-xs font-semibold text-gray-900 hover:text-gray-900 underline underline-offset-2"
         >
           {status === 'not_requested' ? 'Send now' : 'Retry'}
         </button>
@@ -139,7 +139,7 @@ function PhotoStrip({ photos, onDelete, onOpen }: PhotoStripProps) {
           <div key={photo.id} className="relative group">
             <button
               onClick={() => onOpen(url)}
-              className="block w-16 h-16 rounded-lg overflow-hidden border border-gray-200 hover:border-blue-400 transition-colors focus:outline-none"
+              className="block w-16 h-16 rounded-lg overflow-hidden border border-gray-200 hover:border-gray-300 transition-colors focus:outline-none"
               aria-label={`View ${photo.filename}`}
             >
               <img
@@ -485,7 +485,7 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
-      <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+      <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
     </div>
   )
 
@@ -533,19 +533,19 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
               <input
                 type="text"
                 placeholder="Issue title..."
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-accent"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
               />
               <textarea rows={3} placeholder="Describe the issue…"
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-blue-500 resize-none"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-accent resize-none"
                 value={desc} onChange={e => setDesc(e.target.value)} />
               <div>
                 <p className="text-gray-500 text-xs font-medium mb-2">Severity</p>
                 <div className="grid grid-cols-4 gap-2">
                   {(['Low', 'Medium', 'High', 'Critical'] as const).map(s => (
                     <button key={s} onClick={() => setSeverity(s)}
-                      className={`py-2 rounded-lg text-[11px] font-bold border transition-all ${severity === s ? SEV_STYLE[s] : 'bg-gray-50 border-gray-200 text-gray-400'}`}>
+                      className={`py-2 rounded-lg text-xs font-bold border transition-all ${severity === s ? SEV_STYLE[s] : 'bg-gray-50 border-gray-200 text-gray-400'}`}>
                       {s}
                     </button>
                   ))}
@@ -590,9 +590,9 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
               </div>
 
               {MONDAY_PUSH_ENABLED && (
-                <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5">
-                  <p className="text-blue-800 text-xs font-semibold">Automatic follow-up</p>
-                  <p className="text-blue-600 text-[10px] mt-0.5">Every issue is saved here first, then mirrored to Monday.com.</p>
+                <div className="bg-gray-100 border border-gray-200 rounded-xl px-3 py-2.5">
+                  <p className="text-gray-900 text-xs font-semibold">Automatic follow-up</p>
+                  <p className="text-gray-900 text-xs mt-0.5">Every issue is saved here first, then mirrored to Monday.com.</p>
                 </div>
               )}
 
@@ -621,7 +621,7 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
               <Card key={issue.id} className="p-4">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${SEV_STYLE[issue.severity]}`}>
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${SEV_STYLE[issue.severity]}`}>
                       {issue.severity}
                     </span>
                     {isAdmin && (
@@ -632,7 +632,7 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
                       </button>
                     )}
                   </div>
-                  <span className="text-gray-400 text-[11px] text-right">
+                  <span className="text-gray-400 text-xs text-right">
                     {new Date(issue.created_at).toLocaleTimeString('en-US', {
                       hour: 'numeric', minute: '2-digit', timeZone: timezone,
                     })}
@@ -656,7 +656,7 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
                   />
                   <button
                     onClick={() => void resolveIssue(issue)}
-                    className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 hover:bg-emerald-100 transition-colors">
+                    className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 hover:bg-emerald-100 transition-colors">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Mark Resolved
                   </button>
@@ -667,15 +667,15 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
             {/* Resolved issues */}
             {resolved.length > 0 && (
               <div>
-                <p className="text-gray-400 text-[10px] font-semibold uppercase tracking-widest mb-2 mt-2">Resolved</p>
+                <p className="text-gray-400 text-xs font-semibold uppercase tracking-widest mb-2 mt-2">Resolved</p>
                 {resolved.map(issue => (
                   <Card key={issue.id} className="p-4 opacity-60 mb-3">
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <div className="flex items-center gap-2">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${SEV_STYLE[issue.severity]}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${SEV_STYLE[issue.severity]}`}>
                           {issue.severity}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                           <CheckCircle2 className="w-3 h-3" />
                           {issue.monday_done_at ? 'Done in Monday.com' : 'Resolved'}{' '}
                           {new Date(issue.resolved_at!).toLocaleTimeString('en-US', {
@@ -685,7 +685,7 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
                       </div>
                       {isAdmin && (
                         <button onClick={() => void unresolveIssue(issue)}
-                          className="text-gray-400 text-[10px] hover:text-gray-600 underline">
+                          className="text-gray-400 text-xs hover:text-gray-600 underline">
                           Undo
                         </button>
                       )}
