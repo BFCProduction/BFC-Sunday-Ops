@@ -19,7 +19,7 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 ## Current Scope
 
 - Home landing screen with global tool cards, focus event, event timeline, and public "What's New" update feed
-- Event checklist with initials, timestamps, and expandable item notes. The whole row is the tap target, the role filter and a "Hide done" toggle are remembered on each device, and an accidental uncheck can be undone
+- Event checklist with initials, timestamps, and expandable item notes. On phones the header is a single compact line with a scrolling row of role chips. The whole row is the tap target, the role filter and a "Hide done" toggle are remembered on each device, and an accidental uncheck can be undone
 - Issue log with severity tracking, photo attachments, resolution, and Monday.com follow-up sync
 - Attendance, runtime, loudness, and weather tabs (Weather, loudness averages and loudness history are admin-only; crew see only the entry forms)
 - Admin Settings page: event-based report export, configurable church timezone, checklist template manager, and People & Access admin management
@@ -36,6 +36,7 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 - **PCO schedule integration** — the dashboard "Today's Schedule" pulls event-specific plan times from the linked Planning Center plan when available
 - **PCO Run of Show** — the dashboard pulls the ordered plan items from the linked PCO plan and displays them as a full-height Run of Show card (no inner scroll; the page scrolls) with computed start times, type icons, song keys, durations, and item descriptions
 - **PCO sync** — updates existing manually-created events with PCO plan metadata (name, date); no longer auto-creates Sunday Ops events
+- **URL routing** — the screen and event live in the URL hash (`#/checklist/<event-id>`), so refresh, back/forward and shared links work; without a hash the app restores the device's last route from the past 6 hours, else opens Home (`src/lib/route.ts`)
 - **Mobile floating pill nav** — bottom navigation on mobile is a dark floating pill with white active state and a blue dot indicator. Tabs: Home, ROS (Event Overview with the Run of Show), Modules, Check, Issues, Data
 - **Event and Workbook Modules** — live operational documents owned by exactly one Event or Workbook. Desktop uses owner/module tabs; mobile uses accordions. Managers can add, rename, reorder, archive, restore, and apply PCO-folder defaults without deleting module contents.
 - **Production Documents module** — Event- or Workbook-owned stage plots, input lists, run sheets, and other files; Google Drive auto-sync via a service account + filename convention; signed PDF uploads or Drive/Sheets links for signed-in users; Manager-only deletion; document-type tabs open the active document directly, with a compact selector when a type contains multiple files.
