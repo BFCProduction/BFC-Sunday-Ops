@@ -10,7 +10,7 @@ import { getChurchDateString } from '../lib/churchTime'
 import { Card } from '../components/ui/Card'
 import type { EventChecklistItem, Issue } from '../types'
 
-type Screen = 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation'
+type Screen = 'dashboard' | 'checklist' | 'issues' | 'data'
 
 interface DashboardProps {
   setScreen: (s: Screen) => void

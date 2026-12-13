@@ -62,18 +62,6 @@ export interface ServiceRuntimes {
   saved_at: string
 }
 
-export interface Evaluation {
-  id: string
-  sunday_id: string
-  submitted_at: string
-  service_feel: 'excellent' | 'solid' | 'rough_spots' | 'significant_issues' | null
-  broken_moment: boolean | null
-  broken_moment_detail: string | null
-  went_well: string | null
-  needed_attention: string | null
-  area_notes: string | null
-}
-
 export interface StreamAnalytics {
   id: string
   sunday_id: string

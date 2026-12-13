@@ -1,6 +1,6 @@
-import { Home, ClipboardCheck, AlertTriangle, BarChart2, Star, FolderOpen } from 'lucide-react'
+import { Home, ClipboardCheck, AlertTriangle, BarChart2, ListOrdered, FolderOpen } from 'lucide-react'
 
-type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation' | 'settings' | 'docs' | 'workbooks'
+type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks'
 
 interface MobileTabsProps {
   active: Screen
@@ -11,11 +11,11 @@ interface MobileTabsProps {
 
 const tabs = [
   { id: 'home'       as Screen, label: 'Home',       icon: Home            },
+  { id: 'dashboard'  as Screen, label: 'ROS',        icon: ListOrdered     },
   { id: 'docs'       as Screen, label: 'Modules',    icon: FolderOpen      },
   { id: 'checklist'  as Screen, label: 'Check',      icon: ClipboardCheck  },
   { id: 'issues'     as Screen, label: 'Issues',     icon: AlertTriangle   },
   { id: 'data'       as Screen, label: 'Data',       icon: BarChart2       },
-  { id: 'evaluation' as Screen, label: 'Eval',       icon: Star            },
 ]
 
 export function MobileTabs({ active, setActive, issueCount, includeInAnalytics = true }: MobileTabsProps) {

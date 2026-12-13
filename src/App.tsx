@@ -17,13 +17,12 @@ import { Dashboard }      from './screens/Dashboard'
 import { Checklist }      from './screens/Checklist'
 import { IssueLog }       from './screens/IssueLog'
 import { ServiceData }    from './screens/ServiceData'
-import { Evaluation }     from './screens/Evaluation'
 import { Settings }       from './screens/Settings'
 import { EventModules } from './screens/EventModules'
 import { Workbooks }      from './screens/Workbooks'
 import type { Session }   from './types'
 
-export type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation' | 'settings' | 'docs' | 'workbooks'
+export type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks'
 
 // ── Root: provides auth context ───────────────────────────────────────────────
 export default function App() {
@@ -220,7 +219,6 @@ function AppMain() {
             {screen === 'checklist'  && <Checklist />}
             {screen === 'issues'     && <IssueLog    sundayId={sundayId} eventId={activeEventId} />}
             {screen === 'data'       && <ServiceData />}
-            {screen === 'evaluation' && <Evaluation />}
             {screen === 'settings'   && <Settings />}
             {screen === 'docs'       && <EventModules event={session} />}
             {screen === 'workbooks'  && <Workbooks allSessions={allSessions} onSessionsChange={setAllSessions} setScreen={setScreen} />}

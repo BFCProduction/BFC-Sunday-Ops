@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useSunday } from '../../context/SundayContext'
+import { useAdmin } from '../../context/adminState'
 import { Card } from '../../components/ui/Card'
 import { generateLoudnessReportHtml } from '../../lib/generateLoudnessReportHtml'
 import bfcLogo from '../../assets/BFC_Production_Logo_Hor reverse.png'
@@ -112,6 +113,7 @@ export function LoudnessLog() {
     sessionDate, eventName,
   } = useSunday()
 
+  const { isAdmin } = useAdmin()
   const laeqGoal = GOAL[serviceTypeSlug] ?? defaultGoal
 
   const [maxA,  setMaxA]  = useState('')
@@ -279,8 +281,8 @@ export function LoudnessLog() {
   return (
     <div className="space-y-5 fade-in">
 
-      {/* Running averages */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      {/* Running averages: admin only, crew just log readings */}
+      {isAdmin && <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {[
           { label: '9am Avg Max dB A',  value: avg(rows9am.map(r => r.maxA)),  color: '#06b6d4' },
           { label: '9am Avg LAeq 15',   value: avg(rows9am.map(r => r.laeq)),  color: '#ec4899', goal: GOAL['sunday-9am'],  over: parseFloat(avg(rows9am.map(r => r.laeq)))  > GOAL['sunday-9am']  },
@@ -297,9 +299,9 @@ export function LoudnessLog() {
             {s.goal != null && <p className="text-[10px] mt-1" style={{ color: s.over ? '#dc2626' : '#9ca3af' }}>goal ≤ {s.goal}</p>}
           </Card>
         ))}
-      </div>
+      </div>}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[420px_1fr] gap-5 items-start">
+      <div className={`grid grid-cols-1 gap-5 items-start ${isAdmin ? 'xl:grid-cols-[420px_1fr]' : 'max-w-md'}`}>
 
         {/* ── Entry form (current service) ─────────────────────────────────── */}
         <Card className="p-5 space-y-4">
@@ -335,8 +337,8 @@ export function LoudnessLog() {
           {notice && <p className="text-red-600 text-xs font-medium">{notice}</p>}
         </Card>
 
-        {/* ── History table ─────────────────────────────────────────────────── */}
-        <div>
+        {/* ── History table (admin only) ───────────────────────────────────── */}
+        {isAdmin && <div>
           <div className="flex items-center justify-between mb-2.5">
             <p className="text-gray-400 text-[11px] font-semibold uppercase tracking-widest">Past 10 Sundays</p>
             <button
@@ -393,7 +395,7 @@ export function LoudnessLog() {
               </table>
             </div>
           </Card>
-        </div>
+        </div>}
 
       </div>
     </div>

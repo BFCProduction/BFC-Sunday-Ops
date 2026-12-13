@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-13 — Checklist built for phones, Evaluation removed, crew-facing cleanup
+
+From the December 2026 UX review.
+
+### Checklist
+- **Whole row checks the item.** Outside edit mode, tapping anywhere on a row (at least 44px tall) checks or unchecks it; the checkbox is bigger (24px). Items with notes have a separate chevron button that opens the note without checking the item. Rows work from the keyboard (Space or Enter).
+- **Role filter remembered.** The selected role chip is saved on the device (`localStorage`), so it no longer resets to All every time the checklist opens.
+- **Hide done.** A header toggle hides checked items, remembered per device. A section whose items are all checked shows "All done in this section." Progress counts still include every item.
+- **Undo uncheck.** Unchecking an item shows a six-second Undo toast that restores the original person's name and time.
+- Removed the "N items remaining before event starts" banner; the header already shows the count and percentage.
+
+### Navigation
+- Mobile tab bar: added **ROS** (Event Overview with the Run of Show) and removed Eval. Order: Home, ROS, Modules, Check, Issues, Data.
+- Removed Evaluation from the desktop sidebar and the Home focus-event shortcuts.
+
+### Evaluation removed
+- Deleted the Evaluation screen (`src/screens/Evaluation.tsx`), the "Needs eval" readiness state and eval signals on Home event cards, and the evaluation section, KPI and second page of the event report export.
+- **No data change:** the `evaluations` table and its rows stay in the database. Drop them with a migration later if they are no longer wanted.
+
+### Event Data
+- The Weather tab is now admin-only. Weather imports automatically, so crew don't need to see it or its import settings.
+- Loudness running averages and the past-10-Sundays history table (with the Full History PDF button) are admin-only. Crew see only the entry form.
+
 ## 2026-12-13 — Checklist stays in sync across users
 
 Crew reported checking items that someone else had already checked, because their screen still showed them as open.
