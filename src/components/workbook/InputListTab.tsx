@@ -1400,7 +1400,7 @@ export function InputListTab({
                   type="button"
                   onClick={() => void confirmLinkEditor()}
                   disabled={!selectedLinkCandidate || bulkSaving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50"
                 >
                   {bulkSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                   Save location link
@@ -1429,7 +1429,7 @@ export function InputListTab({
                 type="button"
                 onClick={() => void confirmLinkFill()}
                 disabled={bulkSaving}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50"
               >
                 {bulkSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create links

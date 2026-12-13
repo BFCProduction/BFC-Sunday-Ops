@@ -265,7 +265,7 @@ export function Weather() {
               <button
                 onClick={saveConfig}
                 disabled={savingConfig}
-                className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-60"
+                className="px-5 py-2.5 bg-accent text-accent-ink rounded-lg text-sm font-semibold hover:bg-accent-hover disabled:opacity-60"
               >
                 {savingConfig ? 'Saving...' : 'Save Weather Settings'}
               </button>

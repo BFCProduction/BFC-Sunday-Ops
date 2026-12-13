@@ -28,7 +28,7 @@ export function MobileTabs({ active, setActive, issueCount, includeInAnalytics =
       <nav
         className="flex items-center justify-around w-[calc(100%-16px)] max-w-md rounded-full px-2 py-2"
         style={{
-          background: '#1c1c1e',
+          background: 'var(--frame)',
           boxShadow: '0 4px 24px rgba(0,0,0,0.18), 0 1.5px 6px rgba(0,0,0,0.12)',
         }}
       >
@@ -49,7 +49,7 @@ export function MobileTabs({ active, setActive, issueCount, includeInAnalytics =
                 {tab.label}
               </span>
               {isActive && (
-                <span className="mt-0.5 w-1 h-1 rounded-full bg-blue-500" />
+                <span className="mt-0.5 w-1 h-1 rounded-full bg-white" />
               )}
               {!isActive && <span className="mt-0.5 w-1 h-1" />}
               {tab.id === 'issues' && issueCount > 0 && (

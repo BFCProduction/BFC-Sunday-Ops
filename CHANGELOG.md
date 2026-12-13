@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-13 — Clean house, part 1: BFC Production black and white
+
+- **One black frame.** The header, desktop sidebar, phone tab bar, loading screen and login screen now share one black (`--frame`), instead of four slightly different ones. The header gets a hairline under it; the phone tab bar's active dot and the sidebar's hover accents are white instead of blue.
+- **Primary buttons are black and white.** Save, Add, Submit and the other main actions are black with white text in light mode and white with black text in dark mode (`bg-accent` / `text-accent-ink` / `hover:bg-accent-hover`). Blue now mostly means Video; remaining blue selection and link states are next.
+- **Neutral grays.** Tailwind's blue-tinted `gray` is swapped for a true neutral gray (`tailwind.config.js`), and dark mode's palette is neutral black instead of blue-black.
+- **Design tokens.** Semantic colours live as CSS variables: light values in `src/index.css`, dark values at the top of `src/styles/dark.css` (`--frame`, `--page`, `--surface`, `--ink`, `--ink-muted`, `--line`, `--accent`, `--accent-hover`, `--accent-ink`), exposed as Tailwind colours of the same names. The `--dark-*` steps used by the dark remaps now build on them.
+- Design study and mock-ups: Sunday Ops visual directions page (Direction A, "Clean house").
+
 ## 2026-12-13 — Dark mode
 
 - **Appearance setting.** Settings → App Settings → Appearance: Light, Dark, or Match device (follows the phone or computer). Saved per device (`localStorage` key `sundayops.theme`); default stays Light. `index.html` applies the choice before the page draws, so there is no white flash.

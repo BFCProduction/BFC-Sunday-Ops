@@ -337,7 +337,7 @@ function AddCrewModal({
         </div>
         <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-4">
           <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Cancel</button>
-          <button disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          <button disabled={saving} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50">
             {saving ? 'Saving...' : 'Add crew'}
           </button>
         </div>
@@ -508,7 +508,7 @@ export function CrewTab({ moduleId, workbookId, workbookDays, linkedEvents, user
               }}
               className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
                 editMode
-                  ? 'bg-blue-600 text-white hover:bg-blue-700'
+                  ? 'bg-accent text-accent-ink hover:bg-accent-hover'
                   : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
               }`}
             >

@@ -122,7 +122,7 @@ function PcoPlanPicker({
             <p className="text-sm font-medium text-red-600">{error}</p>
             {reauthRequired && (
               <button type="button" onClick={() => initiatePCOLogin()}
-                className="mt-3 px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+                className="mt-3 px-4 py-2 rounded-lg bg-accent text-accent-ink text-xs font-semibold hover:bg-accent-hover">
                 Sign in again with Planning Center
               </button>
             )}
@@ -523,7 +523,7 @@ export function QuickCreateModal({
                     <div
                       onClick={() => setIncludeInAnalytics(v => !v)}
                       className={`relative w-9 h-5 rounded-full transition-colors flex-shrink-0 ${
-                        includeInAnalytics ? 'bg-blue-600' : 'bg-gray-200'
+                        includeInAnalytics ? 'bg-accent' : 'bg-gray-200'
                       }`}
                     >
                       <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${
@@ -590,7 +590,7 @@ export function QuickCreateModal({
             <button
               onClick={handleSave}
               disabled={!canSave}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-accent text-accent-ink text-sm font-semibold rounded-lg hover:bg-accent-hover disabled:opacity-50 transition-colors"
             >
               {saving
                 ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> {workbookId ? 'Adding…' : 'Creating…'}</>

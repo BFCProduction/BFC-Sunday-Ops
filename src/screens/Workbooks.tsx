@@ -258,7 +258,7 @@ function CreateWorkbookModal({
           <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
             Cancel
           </button>
-          <button disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          <button disabled={saving} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50">
             {saving ? 'Creating...' : 'Create Workbook'}
           </button>
         </div>
@@ -431,7 +431,7 @@ function ScheduleItemEditor({
                 onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void handleAddType() } }}
                 placeholder="New type name"
               />
-              <button type="button" onClick={() => void handleAddType()} className="rounded-lg bg-blue-600 px-2 text-white hover:bg-blue-700" aria-label="Save type"><Save className="h-4 w-4" /></button>
+              <button type="button" onClick={() => void handleAddType()} className="rounded-lg bg-accent px-2 text-accent-ink hover:bg-accent-hover" aria-label="Save type"><Save className="h-4 w-4" /></button>
               <button type="button" onClick={() => { setAddingType(false); setNewTypeLabel('') }} className="rounded-lg px-1 text-gray-400 hover:bg-gray-100" aria-label="Cancel"><X className="h-4 w-4" /></button>
             </div>
           ) : (
@@ -515,7 +515,7 @@ function ScheduleItemEditor({
         <button type="button" onClick={onCancel} className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
           Cancel
         </button>
-        <button disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+        <button disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50">
           <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save Item'}
         </button>
       </div>
@@ -614,7 +614,7 @@ function PcoTimeMetaModal({
           <button type="button" onClick={onClose} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
             Cancel
           </button>
-          <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+          <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50">
             <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
@@ -721,7 +721,7 @@ function EventSetupRow({
           <option value="">Primary location</option>
           {locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
         </select>
-        <button onClick={save} disabled={saving} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+        <button onClick={save} disabled={saving} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50">
           {saving ? 'Saving...' : 'Save'}
         </button>
         <button onClick={() => onOpen(event.id)} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
@@ -1411,7 +1411,7 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
                       </button>
                     </div>
                     {isAdmin && (
-                      <button onClick={() => { setEditingItem(null); setShowEditor(true) }} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                      <button onClick={() => { setEditingItem(null); setShowEditor(true) }} className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover">
                         <Plus className="h-4 w-4" /> Add Schedule Item
                       </button>
                     )}
@@ -1576,7 +1576,7 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
                         <button
                           type="button"
                           onClick={() => setShowCreateEvent(true)}
-                          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
                         >
                           <CalendarPlus className="h-4 w-4" /> Add Event
                         </button>

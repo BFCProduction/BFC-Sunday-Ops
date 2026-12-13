@@ -226,7 +226,7 @@ function EventItemFormModal({
             <button onClick={onClose}
               className="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors">Cancel</button>
             <button onClick={handleSave} disabled={saving}
-              className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60">
+              className="flex-1 py-2.5 bg-accent text-accent-ink rounded-xl text-sm font-semibold hover:bg-accent-hover transition-colors disabled:opacity-60">
               {saving ? 'Saving...' : (item ? 'Save Changes' : 'Add Item')}
             </button>
           </div>
@@ -857,7 +857,7 @@ export function Checklist() {
                 aria-pressed={hideDone}
                 title={hideDone ? 'Show checked items' : 'Hide checked items'}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  hideDone ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  hideDone ? 'bg-accent text-accent-ink hover:bg-accent-hover' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
                 {hideDone ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -935,7 +935,7 @@ export function Checklist() {
         )}
 
         <div className="bg-gray-100 rounded-full h-1">
-          <div className="bg-blue-600 h-1 rounded-full progress-fill" style={{ width: `${pct}%` }} />
+          <div className="bg-accent h-1 rounded-full progress-fill" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
@@ -971,7 +971,7 @@ export function Checklist() {
                   setEditEventItem(null)
                   setShowEventItemForm(true)
                 }}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-accent text-accent-ink rounded-lg text-sm font-semibold hover:bg-accent-hover transition-colors">
                 <Plus className="w-4 h-4" />
                 Add First Item
               </button>
@@ -1173,7 +1173,7 @@ export function Checklist() {
                   Cancel
                 </button>
                 <button onClick={() => { void saveAsTemplate() }} disabled={savingTemplate}
-                  className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60">
+                  className="flex-1 py-2.5 bg-accent text-accent-ink rounded-xl text-sm font-semibold hover:bg-accent-hover transition-colors disabled:opacity-60">
                   {savingTemplate ? 'Saving...' : 'Save Template'}
                 </button>
               </div>

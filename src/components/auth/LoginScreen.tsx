@@ -11,7 +11,7 @@ interface Props {
 export function LoginScreen({ onLogin, onSwitchAccount, error }: Props) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6"
-      style={{ background: '#111827' }}>
+      style={{ background: 'var(--frame)' }}>
 
       {/* Logo */}
       <img

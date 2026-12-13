@@ -172,7 +172,7 @@ function TemplateItemFormModal({
             <button onClick={onClose}
               className="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors">Cancel</button>
             <button onClick={handleSave} disabled={saving}
-              className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60">
+              className="flex-1 py-2.5 bg-accent text-accent-ink rounded-xl text-sm font-semibold hover:bg-accent-hover transition-colors disabled:opacity-60">
               {saving ? 'Saving…' : (item ? 'Save Changes' : 'Add Item')}
             </button>
           </div>
@@ -267,7 +267,7 @@ function TemplateEditor({ template, onBack }: TemplateEditorProps) {
         <p className="text-gray-500 text-xs">{items.length} item{items.length !== 1 ? 's' : ''}</p>
         <button
           onClick={() => { setEditItem(null); setShowItemForm(true) }}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-accent text-accent-ink rounded-lg text-xs font-semibold hover:bg-accent-hover transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Item
@@ -445,7 +445,7 @@ function TemplateList({ templates, onEdit, onNew, onDelete, onApply, onRemove, o
           )}
           <button
             onClick={onNew}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-accent text-accent-ink rounded-lg text-xs font-semibold hover:bg-accent-hover transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             New Template
@@ -701,7 +701,7 @@ export function TemplateManager({ onApply, onRemove, onClearAll }: TemplateManag
               <button
                 onClick={createTemplate}
                 disabled={saving}
-                className="flex-1 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60"
+                className="flex-1 py-2 bg-accent text-accent-ink rounded-lg text-sm font-semibold hover:bg-accent-hover transition-colors disabled:opacity-60"
               >
                 {saving ? 'Creating…' : 'Create Template'}
               </button>

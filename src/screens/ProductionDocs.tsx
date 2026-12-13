@@ -184,7 +184,7 @@ function AddDocModal({ moduleId, sessionToken, defaultDocType, onAdded, onClose 
               type="button"
               onClick={() => setMode('upload')}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 transition-colors ${
-                mode === 'upload' ? 'bg-blue-600 text-white font-medium' : 'text-gray-500 hover:bg-gray-50'
+                mode === 'upload' ? 'bg-accent text-accent-ink font-medium' : 'text-gray-500 hover:bg-gray-50'
               }`}
             >
               <Upload className="w-3.5 h-3.5" /> Upload PDF
@@ -193,7 +193,7 @@ function AddDocModal({ moduleId, sessionToken, defaultDocType, onAdded, onClose 
               type="button"
               onClick={() => setMode('link')}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 transition-colors ${
-                mode === 'link' ? 'bg-blue-600 text-white font-medium' : 'text-gray-500 hover:bg-gray-50'
+                mode === 'link' ? 'bg-accent text-accent-ink font-medium' : 'text-gray-500 hover:bg-gray-50'
               }`}
             >
               <Link2 className="w-3.5 h-3.5" /> Drive / Sheets URL
@@ -245,7 +245,7 @@ function AddDocModal({ moduleId, sessionToken, defaultDocType, onAdded, onClose 
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="flex-1 py-2 rounded-lg bg-accent text-accent-ink text-sm font-medium hover:bg-accent-hover disabled:opacity-50 transition-colors"
             >
               {saving ? 'Saving…' : 'Add Document'}
             </button>
@@ -499,7 +499,7 @@ export function ProductionDocumentsModule({
           {editable && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors flex-shrink-0"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent text-accent-ink text-sm font-medium hover:bg-accent-hover transition-colors flex-shrink-0"
             >
               <Plus className="w-4 h-4" />
               Add Document

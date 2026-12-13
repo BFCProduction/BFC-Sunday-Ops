@@ -26,7 +26,7 @@ export function SaveBar({ status, savedAt, error, timezone, label, onSave, fullW
         className={`px-8 py-2.5 rounded-lg font-semibold text-sm transition-all ${fullWidth ? 'w-full' : ''} ${
           showSaved
             ? 'bg-emerald-600 text-white'
-            : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95 disabled:opacity-60'
+            : 'bg-accent text-accent-ink hover:bg-accent-hover active:scale-95 disabled:opacity-60'
         }`}
       >
         {status === 'saving' ? 'Saving...' : showSaved ? 'Saved ✓' : label}

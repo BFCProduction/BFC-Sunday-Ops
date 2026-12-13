@@ -4,31 +4,43 @@
  * The app is written with light Tailwind utilities and no `dark:` variants,
  * so this file re-maps the utilities the app uses: gray surfaces, text and
  * borders, and the pale status tints (bg-*-50/100, border-*-200, text-*-700).
- * `.dark .x` outranks Tailwind's `.x`, so components need no changes. Solid
- * accents (bg-blue-600, text-white) are left alone.
+ * `.dark .x` outranks Tailwind's `.x`, so components need no changes. Primary
+ * actions use the accent tokens (bg-accent, text-accent-ink), which flip to
+ * white-on-black here on their own; other solid colours are left alone.
  *
  * Using a new light gray or tint class? Add its dark mapping here.
  */
 html.dark {
-  /* Dark palette tokens: restyle dark mode by changing these. */
-  --dark-page: #12151b;
-  --dark-surface: #171a21;
-  --dark-surface-2: #1c2028;
-  --dark-surface-3: #242832;
-  --dark-surface-4: #2e333e;
-  --dark-hover: #20242d;
-  --dark-hover-2: #282d37;
-  --dark-hover-3: #323844;
-  --dark-ink: #eef0f3;
-  --dark-ink-strong: #f5f6f8;
-  --dark-ink-2: #e1e4e9;
-  --dark-ink-3: #cdd2d9;
-  --dark-ink-muted: #b3b9c3;
-  --dark-ink-soft: #959ca8;
-  --dark-ink-faint: #7b8290;
-  --dark-line-soft: #22262e;
-  --dark-line: #2d323c;
-  --dark-line-strong: #3a404b;
+  /* Semantic tokens (see src/index.css for the light values). */
+  --page: #0b0b0b;
+  --surface: #161616;
+  --ink: #f2f2f2;
+  --ink-muted: #9a9a9a;
+  --line: #262626;
+  --accent: #f2f2f2;
+  --accent-hover: #d6d6d6;
+  --accent-ink: #111111;
+
+  /* Dark palette steps used by the class remaps below. Neutral grays,
+     built on the semantic tokens; restyle dark mode by changing these. */
+  --dark-page: var(--page);
+  --dark-surface: var(--surface);
+  --dark-surface-2: #1b1b1b;
+  --dark-surface-3: #232323;
+  --dark-surface-4: #2d2d2d;
+  --dark-hover: #1f1f1f;
+  --dark-hover-2: #272727;
+  --dark-hover-3: #313131;
+  --dark-ink: var(--ink);
+  --dark-ink-strong: #f7f7f7;
+  --dark-ink-2: #e3e3e3;
+  --dark-ink-3: #cfcfcf;
+  --dark-ink-muted: #b5b5b5;
+  --dark-ink-soft: #979797;
+  --dark-ink-faint: #7d7d7d;
+  --dark-line-soft: #1f1f1f;
+  --dark-line: var(--line);
+  --dark-line-strong: #383838;
 }
 html.dark { color-scheme: dark; background-color: var(--dark-page); }
 html.dark body { background-color: var(--dark-page); color: var(--dark-ink-2); }
@@ -38,19 +50,19 @@ html.dark .app-main { background-color: var(--dark-page); }
 .dark .bg-gray-50 { background-color: var(--dark-surface-2); }
 .dark .bg-gray-100 { background-color: var(--dark-surface-3); }
 .dark .bg-gray-200 { background-color: var(--dark-surface-4); }
-.dark .bg-gray-800 { background-color: #3a404c; }
+.dark .bg-gray-800 { background-color: #393939; }
 .dark .bg-gray-900 { background-color: var(--dark-hover-3); }
-.dark .bg-gray-950 { background-color: #2b303b; }
+.dark .bg-gray-950 { background-color: #2a2a2a; }
 .dark .hover\:bg-white:hover { background-color: var(--dark-hover); }
 .dark .hover\:bg-gray-50:hover { background-color: var(--dark-hover); }
 .dark .hover\:bg-gray-100:hover { background-color: var(--dark-hover-2); }
 .dark .hover\:bg-gray-200:hover { background-color: var(--dark-hover-3); }
-.dark .hover\:bg-gray-700:hover { background-color: #4a5160; }
-.dark .hover\:bg-gray-800:hover { background-color: #454c5a; }
+.dark .hover\:bg-gray-700:hover { background-color: #474747; }
+.dark .hover\:bg-gray-800:hover { background-color: #424242; }
 .dark .hover\:bg-white\/70:hover { background-color: rgb(255 255 255 / 0.06); }
 .dark .hover\:bg-gray-50\/50:hover { background-color: rgb(255 255 255 / 0.03); }
-.dark .active\:bg-gray-800:active { background-color: #454c5a; }
-.dark .text-gray-100 { color: #2a2f3a; }
+.dark .active\:bg-gray-800:active { background-color: #424242; }
+.dark .text-gray-100 { color: #2a2a2a; }
 .dark .text-gray-950 { color: var(--dark-ink-strong); }
 .dark .hover\:text-gray-950:hover { color: var(--dark-ink-strong); }
 .dark .text-gray-900 { color: var(--dark-ink); }
@@ -65,26 +77,26 @@ html.dark .app-main { background-color: var(--dark-page); }
 .dark .hover\:text-gray-500:hover { color: var(--dark-ink-soft); }
 .dark .text-gray-400 { color: var(--dark-ink-faint); }
 .dark .hover\:text-gray-400:hover { color: var(--dark-ink-faint); }
-.dark .text-gray-300 { color: #5d6470; }
-.dark .hover\:text-gray-300:hover { color: #5d6470; }
-.dark .text-gray-200 { color: #4a505b; }
-.dark .hover\:text-gray-200:hover { color: #4a505b; }
+.dark .text-gray-300 { color: #5f5f5f; }
+.dark .hover\:text-gray-300:hover { color: #5f5f5f; }
+.dark .text-gray-200 { color: #4b4b4b; }
+.dark .hover\:text-gray-200:hover { color: #4b4b4b; }
 .dark .border-gray-50 { border-color: var(--dark-line-soft); }
 .dark .hover\:border-gray-50:hover { border-color: var(--dark-line-soft); }
 .dark .divide-gray-50 > :not([hidden]) ~ :not([hidden]) { border-color: var(--dark-line-soft); }
-.dark .border-gray-100 { border-color: #262a33; }
-.dark .hover\:border-gray-100:hover { border-color: #262a33; }
-.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #262a33; }
+.dark .border-gray-100 { border-color: #222222; }
+.dark .hover\:border-gray-100:hover { border-color: #222222; }
+.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #222222; }
 .dark .border-gray-200 { border-color: var(--dark-line); }
 .dark .hover\:border-gray-200:hover { border-color: var(--dark-line); }
 .dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: var(--dark-line); }
 .dark .border-gray-300 { border-color: var(--dark-line-strong); }
 .dark .hover\:border-gray-300:hover { border-color: var(--dark-line-strong); }
 .dark .divide-gray-300 > :not([hidden]) ~ :not([hidden]) { border-color: var(--dark-line-strong); }
-.dark .border-gray-500 { border-color: #5d6470; }
-.dark .hover\:border-gray-500:hover { border-color: #5d6470; }
-.dark .divide-gray-500 > :not([hidden]) ~ :not([hidden]) { border-color: #5d6470; }
-.dark .placeholder-gray-400::placeholder { color: #6b7280; }
+.dark .border-gray-500 { border-color: #5f5f5f; }
+.dark .hover\:border-gray-500:hover { border-color: #5f5f5f; }
+.dark .divide-gray-500 > :not([hidden]) ~ :not([hidden]) { border-color: #5f5f5f; }
+.dark .placeholder-gray-400::placeholder { color: #6b6b6b; }
 .dark .ring-gray-300 { --tw-ring-color: var(--dark-line-strong); }
 .dark .bg-red-50 { background-color: rgb(239 68 68 / 0.12); }
 .dark .bg-red-100 { background-color: rgb(239 68 68 / 0.2); }

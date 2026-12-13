@@ -197,7 +197,7 @@ function SupplyEditor({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-50">
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {saving ? 'Saving…' : existing ? 'Save changes' : 'Add item'}
           </button>
@@ -248,7 +248,7 @@ export function SuppliesTab({ moduleId, departments, supplies, editable, isAdmin
             )}
             {editable && <button
               onClick={() => { setEditing(null); setShowEditor(true) }}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover">
               <Plus className="h-4 w-4" /> Add item
             </button>}
           </div>

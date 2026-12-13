@@ -203,7 +203,7 @@ export function ItemFormModal({ item, defaultSection, defaultServiceTypeSlug, se
               Cancel
             </button>
             <button onClick={handleSave} disabled={saving}
-              className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60">
+              className="flex-1 py-2.5 bg-accent text-accent-ink rounded-xl text-sm font-semibold hover:bg-accent-hover transition-colors disabled:opacity-60">
               {saving ? 'Saving...' : (item ? 'Save Changes' : 'Add Item')}
             </button>
           </div>

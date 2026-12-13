@@ -79,7 +79,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
 
   return (
     <aside className="hidden md:flex flex-col flex-shrink-0 border-r border-white/[0.06] overflow-y-auto"
-      style={{ width: 260, background: '#0d0d0d', position: 'sticky', top: 56, height: 'calc(100vh - 56px)' }}>
+      style={{ width: 260, background: 'var(--frame)', position: 'sticky', top: 56, height: 'calc(100vh - 56px)' }}>
 
       <div className="px-3 py-3 border-b border-white/[0.05]">
         <button
@@ -122,13 +122,13 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
             className="flex-1 text-center group py-0.5 rounded hover:bg-white/[0.06] transition-colors"
             title="Browse all events"
           >
-            <p className="text-white text-sm font-semibold leading-tight group-hover:text-blue-300 transition-colors">
+            <p className="text-white text-sm font-semibold leading-tight group-hover:text-gray-300 transition-colors">
               {displayLabel}
             </p>
             {isNamedEvent && (
               <p className="text-gray-500 text-[10px] mt-0.5">{dateFormatted}</p>
             )}
-            <ChevronDown className="w-3 h-3 text-gray-600 group-hover:text-blue-400 mx-auto mt-0.5 transition-colors" />
+            <ChevronDown className="w-3 h-3 text-gray-600 group-hover:text-gray-300 mx-auto mt-0.5 transition-colors" />
           </button>
 
           <button
@@ -172,7 +172,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
         {isViewingPast && (
           <button
             onClick={() => navigateSunday(todaySundayDate)}
-            className="mt-2.5 flex items-center gap-1.5 text-[10px] font-semibold text-blue-400 hover:text-blue-300 transition-colors"
+            className="mt-2.5 flex items-center gap-1.5 text-[10px] font-semibold text-gray-300 hover:text-white transition-colors"
           >
             <RotateCcw className="w-3 h-3" />
             Back to Today
@@ -183,7 +183,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
           <p className="text-gray-700 text-[10px]">
             {allSessions.length} event{allSessions.length !== 1 ? 's' : ''}
             {' · '}
-            <button onClick={() => setShowPicker(true)} className="text-gray-500 hover:text-blue-400 underline transition-colors">
+            <button onClick={() => setShowPicker(true)} className="text-gray-500 hover:text-gray-300 underline transition-colors">
               quick switch
             </button>
           </p>
