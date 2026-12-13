@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Clean house, part 3: readiness row and a live Run of Show
+
+- **Run of Show knows what is happening now.** During the service window (30 minutes before the first item to 15 minutes after the last), the item whose planned time contains the current time is highlighted with a black bar, a large countdown and a progress bar; finished items dim and strike through; the next item's time turns bold; a red "Live" marker shows in the header and the live item scrolls into view when it changes. Items with no length run until the next item starts. It is an estimate from PCO's planned times, not PCO Live's actual position, and the card says so. Logic in `src/lib/rosNow.ts`, with Deno tests in `tests/rosNow.test.ts` (`npm test` now runs them).
+- **Bigger, clearer Run of Show rows.** Titles are 14px and black, times and lengths use tabular numbers, section headers are sentence case.
+- **Readiness is one row.** The Event Overview checklist card shows a large percentage (green at 100%) with "x of y checks", then six labelled department bars. Phones now see the department bars too (three across), not just the overall figure.
+
 ## 2026-12-13 — Clean house, part 2: no more blue highlights, bigger small text
 
 - **Selection and focus are black and white.** Selected rows, chips, tabs and cards, focused inputs, links and icon-button hovers used blue tints; they now use neutral grays with a black (white in dark) outline or text. The checklist's "All" chip, the Event Overview progress ring and bar while in progress, the Home readiness bar and the "now" dot on the Event Schedule follow the accent too.

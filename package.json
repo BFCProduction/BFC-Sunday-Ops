@@ -9,7 +9,7 @@
     "lint": "eslint src",
     "lint:functions": "deno lint supabase/functions",
     "check:functions": "deno check supabase/functions/*/index.ts",
-    "test": "deno test supabase/functions",
+    "test": "deno test supabase/functions tests",
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "verify": "npm run lint && npm run lint:functions && npm run check:functions && npm test && npm run build && npm run audit:prod",
     "preview": "vite preview"
