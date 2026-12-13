@@ -42,3 +42,30 @@ export async function syncIssueToMonday(
     alreadySynced: payload.alreadySynced === true,
   }
 }
+
+/**
+ * Ask the server to mark issues resolved whose Monday.com item is Done.
+ * Returns how many issues it resolved; failures are logged and return 0.
+ */
+export async function syncMondayDoneStatus(sessionToken: string): Promise<number> {
+  try {
+    const response = await fetch(getFunctionUrl('sync-monday-status'), {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        'x-session-token': sessionToken,
+      },
+      body: '{}',
+    })
+    if (!response.ok) {
+      console.warn(`Monday status sync failed with status ${response.status}`)
+      return 0
+    }
+    const payload = await response.json().catch(() => ({})) as { changed?: number }
+    return typeof payload.changed === 'number' ? payload.changed : 0
+  } catch (error) {
+    console.warn('Monday status sync failed:', error)
+    return 0
+  }
+}

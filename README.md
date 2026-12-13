@@ -96,6 +96,8 @@ Live now:
 - When the Monday.com integration is enabled, every new issue—including Low severity—is saved in Sunday Ops first and then mirrored automatically. Operators do not choose whether to create the follow-up.
 - Monday delivery states are visible as pending, syncing, synced, or failed. A signed-in user can retry pending or failed deliveries without creating a second Monday item.
 - The protected Edge Function fetches the canonical issue and photo records server-side; attached photo URLs are included in the Monday item update.
+- Each issue records who logged it (`reported_by`, `reporter_name`). The name shows next to the time on the issue card, and the Monday update starts with "Logged by: <name>".
+- When an issue's Monday item is set to **Done**, Sunday Ops marks the issue resolved ("Done in Monday.com") within 15 minutes, or right away when someone opens the Issue Log. Reopening it in Sunday Ops sticks; it is not re-resolved while the Monday item stays Done.
 - Runtime fields support ProPresenter's native zero-based timer index. `0` is the first clock.
 - Runtime fields can also be manual-only by leaving the ProPresenter host blank.
 - Runtime captured-at timestamps display in the configured church timezone, not the device timezone.
@@ -647,6 +649,27 @@ Scheduled imports need Node 22+ (`@supabase/supabase-js` requires native WebSock
 When enabled, the Issue Log mirrors every newly created issue to Monday.com through:
 
 - `supabase/functions/push-monday-issue`
+
+and pulls "Done" back from Monday.com through:
+
+- `supabase/functions/sync-monday-status` — reads the Status column of every open issue's Monday item (plus issues already marked Done, to notice an item moving off Done). Done items set `monday_done_at` and, if the issue is still open, `resolved_at`. The decision logic is `planDoneSync` in `push-monday-issue/logic.ts`. Deployed with JWT verification off; it accepts either a valid `x-session-token` (the Issue Log calls it on open) or an `x-cron-secret` that `check_monday_sync_cron_secret()` (service_role only) matches against the Vault secret `monday_sync_cron_secret`. Optional `MONDAY_DONE_STATUS_COLUMN_ID` (default `status`) and `MONDAY_DONE_LABEL` (default `Done`) function secrets.
+
+Migration `071` enables `pg_net`, generates the Vault secret, adds the check function and schedules the job every 15 minutes. The schedule it creates is:
+
+```sql
+select cron.schedule('sync-monday-status', '*/15 * * * *', $$
+  select net.http_post(
+    url := 'https://jrvootvytlzrymwoufzu.supabase.co/functions/v1/sync-monday-status',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'monday_sync_cron_secret')
+    ),
+    body := '{}'::jsonb
+  )
+$$);
+```
+
+Production state as of December 13, 2026: migrations `070` and `071` are applied, `push-monday-issue` v22 and `sync-monday-status` are deployed, and the first run resolved 24 issues whose Monday items were already Done (checked 34 open, linked issues). Cron run history: `select * from cron.job_run_details order by start_time desc` and `net._http_response`.
 
 Setup notes:
 - Set `VITE_ENABLE_MONDAY_PUSH=true` before building the frontend.

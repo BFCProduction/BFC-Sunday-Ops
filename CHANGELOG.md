@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-13 — Issues resolve from Monday.com, reporter name on every issue
+
+- **Done in Monday resolves the issue.** New Edge Function `sync-monday-status` checks the Monday item behind each open issue. When its Status is Done, the issue is marked resolved and shows "Done in Monday.com". It runs every 15 minutes (pg_cron + pg_net) and whenever someone opens the Issue Log. An issue reopened in Sunday Ops stays open while the Monday item remains Done.
+- **Who logged it.** Migration `070` adds `reported_by`, `reporter_name` and `monday_done_at` to `issues`. The app records the signed-in person when an issue is saved, the card shows the name next to the time, and the Monday update now starts with "Logged by: <name>". `push-monday-issue` fills the reporter from the verified session if the app did not.
+- Migration `071` enables `pg_net`, keeps the cron secret in Vault (checked by `check_monday_sync_cron_secret()`, service_role only) and schedules the 15-minute run.
+- Applied and deployed to production on Dec 13, 2026; the first run resolved 24 issues that were already Done in Monday.
+- Tests for the reporter line and the Done-sync rules (`planDoneSync`).
+
 ## 2026-12-13 — Event Data saves itself
 
 - **Attendance, Runtimes and Loudness autosave.** Entries save 1.5 seconds after you stop typing, when you leave a field, press Enter, leave the tab or switch events. The Save button stays for the confirming tap ("Saved ✓"), and a status line under it shows "Saved at <time>" or what went wrong. The browser asks before closing the page with an unsaved edit. New hook `src/lib/useAutosave.ts` and `SaveBar` component.

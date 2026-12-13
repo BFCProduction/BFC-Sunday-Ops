@@ -28,6 +28,9 @@ export interface Issue {
   monday_sync_started_at: string | null
   monday_sync_attempted_at: string | null
   monday_synced_at: string | null
+  monday_done_at?: string | null
+  reported_by?: string | null
+  reporter_name?: string | null
   created_at: string
   resolved_at: string | null
 }

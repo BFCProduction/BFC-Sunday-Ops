@@ -39,9 +39,12 @@ export function buildMondayUpdateBody(
   severity: IssueSeverity,
   issueId: string,
   photoUrls: string[] = [],
+  reporterName: string | null = null,
 ) {
+  const reporter = reporterName?.trim()
   const lines = [
     `Severity: ${severity}`,
+    ...(reporter ? [`Logged by: ${reporter}`] : []),
     `Issue ID: ${issueId}`,
     '',
     description.trim(),
@@ -51,4 +54,43 @@ export function buildMondayUpdateBody(
     photoUrls.forEach((url, index) => lines.push(`${index + 1}. ${url}`))
   }
   return lines.join('\n')
+}
+
+export interface DoneSyncRow {
+  id: string
+  monday_item_id: string
+  resolved_at: string | null
+  monday_done_at: string | null
+}
+
+export interface DoneSyncChange {
+  id: string
+  monday_done_at: string | null
+  resolved_at?: string
+}
+
+/**
+ * Decide which issues change after reading their Monday items.
+ * doneItemIds: Monday item ids whose Status is Done.
+ * seenItemIds: Monday item ids the API returned (deleted items are absent and left alone).
+ */
+export function planDoneSync(
+  rows: DoneSyncRow[],
+  doneItemIds: Set<string>,
+  seenItemIds: Set<string>,
+  nowIso: string,
+): DoneSyncChange[] {
+  const changes: DoneSyncChange[] = []
+  for (const row of rows) {
+    if (!seenItemIds.has(row.monday_item_id)) continue
+    const isDone = doneItemIds.has(row.monday_item_id)
+    if (isDone && !row.monday_done_at) {
+      changes.push(row.resolved_at
+        ? { id: row.id, monday_done_at: nowIso }
+        : { id: row.id, monday_done_at: nowIso, resolved_at: nowIso })
+    } else if (!isDone && row.monday_done_at) {
+      changes.push({ id: row.id, monday_done_at: null })
+    }
+  }
+  return changes
 }

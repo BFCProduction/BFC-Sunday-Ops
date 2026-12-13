@@ -27,6 +27,7 @@ interface IssueRow {
   pushed_to_monday: boolean
   monday_sync_status: MondaySyncStatus
   monday_sync_started_at: string | null
+  reporter_name: string | null
 }
 
 interface MondayGraphqlResponse<T> {
@@ -53,7 +54,7 @@ function jsonResponse(corsHeaders: Record<string, string>, status: number, paylo
 async function verifySession(
   supabase: SupabaseClient,
   token: string | null,
-): Promise<{ id: string } | null> {
+): Promise<{ id: string, name: string | null } | null> {
   if (!token) return null
 
   const now = new Date().toISOString()
@@ -68,7 +69,7 @@ async function verifySession(
 
   const { data: user } = await supabase
     .from('users')
-    .select('id')
+    .select('id, name')
     .eq('id', session.user_id)
     .maybeSingle()
 
@@ -220,7 +221,7 @@ Deno.serve(async request => {
 
     const { data: existing, error: issueError } = await supabase
       .from('issues')
-      .select('id, title, description, severity, monday_item_id, pushed_to_monday, monday_sync_status, monday_sync_started_at')
+      .select('id, title, description, severity, monday_item_id, pushed_to_monday, monday_sync_status, monday_sync_started_at, reporter_name')
       .eq('id', issueId)
       .maybeSingle()
 
@@ -260,7 +261,7 @@ Deno.serve(async request => {
       })
       .eq('id', issueId)
       .in('monday_sync_status', [...CLAIMABLE_SYNC_STATUSES])
-      .select('id, title, description, severity, monday_item_id, pushed_to_monday, monday_sync_status, monday_sync_started_at')
+      .select('id, title, description, severity, monday_item_id, pushed_to_monday, monday_sync_status, monday_sync_started_at, reporter_name')
       .maybeSingle()
 
     if (claimError) throw claimError
@@ -286,6 +287,17 @@ Deno.serve(async request => {
 
     claimedIssueId = issueId
     const claimedIssue = claimed as IssueRow
+
+    // If the app did not record who logged the issue, use the verified caller.
+    if (!claimedIssue.reporter_name?.trim() && user.name) {
+      const { error: reporterError } = await supabase
+        .from('issues')
+        .update({ reported_by: user.id, reporter_name: user.name })
+        .eq('id', issueId)
+        .is('reporter_name', null)
+      if (reporterError) console.error('Failed to save issue reporter:', reporterError.message)
+      else claimedIssue.reporter_name = user.name
+    }
 
     const mondayToken = Deno.env.get('MONDAY_API_TOKEN')
     const boardIdRaw = Deno.env.get('MONDAY_BOARD_ID')
@@ -364,6 +376,7 @@ Deno.serve(async request => {
         claimedIssue.severity,
         claimedIssue.id,
         photoUrls,
+        claimedIssue.reporter_name,
       ),
     }, {
       idempotencyKey: `${issueId}-initial-update`,
