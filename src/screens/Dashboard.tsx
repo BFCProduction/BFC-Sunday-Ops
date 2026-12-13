@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ChevronDown, ChevronRight, Music, Type, Film, Layers } from 'lucide-react'
 import { ensureEventChecklistSeeded, supabase } from '../lib/supabase'
 import { CHECKLIST_ROLE_OPTIONS, ROLE_COLORS } from '../data/checklist'
@@ -8,6 +8,7 @@ import { ApiError, fetchPcoPlanTimes, fetchPcoPlanItems, type PcoPlanTimeResult,
 import { initiatePCOLogin } from '../lib/pcoAuth'
 import { getChurchDateString } from '../lib/churchTime'
 import { Card } from '../components/ui/Card'
+import { formatCountdown, getRosLiveState } from '../lib/rosNow'
 import type { EventChecklistItem, Issue } from '../types'
 
 type Screen = 'dashboard' | 'checklist' | 'issues' | 'data'
@@ -122,10 +123,32 @@ function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]
   // Determine if any item has a computed time so we know whether to reserve the time column
   const hasTimes = items.some(i => i.computed_starts_at)
 
+  // Live position from the clock: re-checked every second during the show
+  // window, every 30 seconds otherwise.
+  const [now, setNow] = useState(() => new Date())
+  const live = getRosLiveState(items, now)
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), live.live ? 1000 : 30_000)
+    return () => clearInterval(id)
+  }, [live.live])
+
+  // Bring the live item into view when it changes (not on every tick).
+  const nowRowRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (live.nowId) nowRowRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [live.nowId])
+
   return (
     <Card className="overflow-hidden flex flex-col">
       <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-shrink-0">
-        <p className="text-gray-900 text-sm font-semibold">Run of Show</p>
+        <p className="text-gray-900 text-sm font-semibold flex items-center gap-2">
+          Run of Show
+          {live.live && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-600 pulse" />Live
+            </span>
+          )}
+        </p>
         <div className="flex items-center gap-2">
           {totalLabel && <span className="text-xs text-gray-400 font-medium">{totalLabel}</span>}
           <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
@@ -137,41 +160,74 @@ function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]
           if (isHeader) {
             return (
               <div key={item.id} className={`px-4 py-1.5 bg-gray-50 ${i > 0 ? 'border-t border-gray-100' : ''}`}>
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">{item.title}</span>
+                <span className="text-xs font-semibold text-gray-500">{item.title}</span>
               </div>
             )
           }
+          const state = live.states[item.id]
+          const isNow = state === 'now'
+          const isDone = state === 'done'
+          const isNext = state === 'next'
+          const elapsedPct = isNow && live.length > 0
+            ? Math.min(100, Math.max(0, ((live.length - live.remaining) / live.length) * 100))
+            : 0
           return (
-            <div key={item.id} className={`flex items-start gap-2.5 px-4 py-2 ${i < items.length - 1 ? 'border-b border-gray-50' : ''}`}>
-              {/* Time */}
-              {hasTimes && (
-                <span className="text-xs text-gray-400 font-mono w-14 flex-shrink-0 pt-0.5">
-                  {item.computed_starts_at ? formatTime(item.computed_starts_at) : ''}
-                </span>
-              )}
-              {/* Icon */}
-              <div className="pt-0.5 flex-shrink-0">
-                <RosItemIcon type={item.item_type} />
-              </div>
-              {/* Title + description */}
-              <div className="flex-1 min-w-0">
-                <span className="text-xs text-gray-700 font-medium leading-snug">{item.title}</span>
-                {item.description && (
-                  <p className="text-xs text-gray-400 leading-snug mt-0.5 truncate">{item.description}</p>
+            <div
+              key={item.id}
+              ref={isNow ? nowRowRef : undefined}
+              aria-current={isNow ? 'step' : undefined}
+              className={`relative px-4 py-2.5 ${i < items.length - 1 ? 'border-b border-gray-100' : ''} ${isNow ? 'bg-gray-100' : ''} ${isDone ? 'opacity-50' : ''}`}
+            >
+              {isNow && <span className="absolute left-0 top-0 bottom-0 w-[3px] bg-accent" aria-hidden />}
+              <div className="flex items-start gap-2.5">
+                {/* Time */}
+                {hasTimes && (
+                  <span className={`text-xs w-[4.25rem] whitespace-nowrap flex-shrink-0 pt-0.5 tabular-nums ${isNow || isNext ? 'text-gray-900 font-bold' : 'text-gray-500'}`}>
+                    {item.computed_starts_at ? formatTime(item.computed_starts_at) : ''}
+                  </span>
+                )}
+                {/* Icon */}
+                <div className="pt-1 flex-shrink-0">
+                  <RosItemIcon type={item.item_type} />
+                </div>
+                {/* Title + description */}
+                <div className="flex-1 min-w-0">
+                  <span className={`text-sm font-semibold leading-snug ${isDone ? 'line-through text-gray-500' : 'text-gray-900'}`}>{item.title}</span>
+                  {item.description && (
+                    <p className="text-xs text-gray-500 leading-snug mt-0.5 truncate">{item.description}</p>
+                  )}
+                </div>
+                {/* Key badge */}
+                {item.key_name && (
+                  <span className="text-xs bg-purple-50 text-purple-600 border border-purple-100 px-1 py-0.5 rounded font-bold flex-shrink-0 mt-0.5">{item.key_name}</span>
+                )}
+                {/* Duration */}
+                {item.length != null && item.length > 0 && (
+                  <span className="text-xs text-gray-400 tabular-nums flex-shrink-0 mt-0.5">{formatDuration(item.length)}</span>
                 )}
               </div>
-              {/* Key badge */}
-              {item.key_name && (
-                <span className="text-xs bg-purple-50 text-purple-500 border border-purple-100 px-1 py-0.5 rounded font-bold flex-shrink-0 mt-0.5">{item.key_name}</span>
-              )}
-              {/* Duration */}
-              {item.length != null && item.length > 0 && (
-                <span className="text-xs text-gray-300 font-mono flex-shrink-0 mt-0.5">{formatDuration(item.length)}</span>
+              {isNow && (
+                <div className={`mt-1.5 flex items-center gap-3 ${hasTimes ? 'md:pl-[6.25rem]' : ''}`}>
+                  {live.length > 0 ? (
+                    <>
+                      <span className="text-gray-900 text-2xl font-bold tabular-nums leading-none">{formatCountdown(live.remaining)}</span>
+                      <div className="flex-1 max-w-xs h-1.5 rounded-full bg-gray-200 overflow-hidden">
+                        <div className="h-full bg-accent" style={{ width: `${elapsedPct}%` }} />
+                      </div>
+                      <span className="text-xs text-gray-500 whitespace-nowrap">left of {formatCountdown(live.length)}</span>
+                    </>
+                  ) : (
+                    <span className="text-xs text-gray-500">Now · next item in <span className="font-bold text-gray-900 tabular-nums">{formatCountdown(live.remaining)}</span></span>
+                  )}
+                </div>
               )}
             </div>
           )
         })}
       </div>
+      {live.live && (
+        <p className="px-4 py-2 border-t border-gray-100 text-xs text-gray-400">Live position estimated from planned times.</p>
+      )}
     </Card>
   )
 }
@@ -309,8 +365,6 @@ export function Dashboard({ setScreen }: DashboardProps) {
   const total = items.length
   const done = completedIds.length
   const pct = total > 0 ? Math.round((done / total) * 100) : 0
-  const circ = 2 * Math.PI * 32
-  const ringColor = pct === 100 ? '#10b981' : pct > 60 ? 'var(--ink)' : '#f59e0b'
 
   const roleStats = CHECKLIST_ROLE_OPTIONS.map(r => {
     const roleItems = items.filter(i => i.role === r)
@@ -351,48 +405,22 @@ export function Dashboard({ setScreen }: DashboardProps) {
       </div>
 
       <div className="p-5 space-y-5">
-        {/* Overall Progress — compact horizontal strip */}
-        <Card className="px-5 py-3 overflow-hidden">
-          <div className="flex items-center gap-4 min-w-0">
-            {/* Dial */}
-            <div className="relative w-12 h-12 flex-shrink-0">
-              <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90">
-                <circle cx="40" cy="40" r="32" fill="none" stroke="currentColor" strokeWidth="10" className="text-gray-100" />
-                <circle cx="40" cy="40" r="32" fill="none" stroke={ringColor} strokeWidth="10"
-                  strokeLinecap="round"
-                  strokeDasharray={circ}
-                  strokeDashoffset={circ * (1 - Math.min(pct, 100) / 100)}
-                  style={{ transition: 'stroke-dashoffset .5s ease' }} />
-              </svg>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-gray-900 text-xs font-bold leading-none">{pct}%</span>
-              </div>
+        {/* Readiness: overall percentage plus one labelled bar per department */}
+        <Card className="px-5 py-4">
+          <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-8">
+            <div className="flex items-baseline gap-3 md:block flex-shrink-0">
+              <p className={`text-3xl md:text-4xl font-extrabold leading-none tabular-nums tracking-tight ${pct === 100 ? 'text-emerald-600' : 'text-gray-900'}`}>{pct}%</p>
+              <p className="text-xs text-gray-500 md:mt-1.5">{done} of {total} checks</p>
             </div>
-
-            {/* Overall bar */}
-            <div className="w-48 flex-shrink-0">
-              <div className="flex items-baseline gap-2 mb-1">
-                <span className="text-gray-900 text-sm font-semibold">Overall</span>
-                <span className="text-gray-400 text-xs">{done} of {total}</span>
-              </div>
-              <div className="bg-gray-100 rounded-full h-2">
-                <div className="h-2 rounded-full progress-fill" style={{ width: `${Math.min(pct, 100)}%`, background: ringColor }} />
-              </div>
-            </div>
-
-            {/* Divider */}
-            <div className="hidden md:block w-px h-8 bg-gray-100 flex-shrink-0" />
-
-            {/* Role bars — fill remaining space evenly */}
-            <div className="hidden md:grid grid-cols-6 gap-x-4 gap-y-0 flex-1 min-w-0">
+            <div className="grid grid-cols-3 md:grid-cols-6 gap-x-4 gap-y-3 flex-1 min-w-0">
               {roleStats.map(({ r, done, total, pct: rPct }) => (
                 <div key={r} className="min-w-0">
-                  <div className="flex justify-between items-baseline mb-1">
-                    <span className="text-xs text-gray-500 font-medium">{r}</span>
-                    <span className="text-xs text-gray-400">{done}/{total}</span>
+                  <div className="flex justify-between items-baseline gap-1 mb-1.5">
+                    <span className="text-xs text-gray-900 font-semibold truncate">{r}</span>
+                    <span className="text-xs text-gray-500 tabular-nums">{done}/{total}</span>
                   </div>
-                  <div className="bg-gray-100 rounded-full h-2">
-                    <div className="h-2 rounded-full" style={{ width: `${Math.min(rPct, 100)}%`, background: ROLE_COLORS[r] }} />
+                  <div className="bg-gray-100 rounded-full h-1.5">
+                    <div className="h-1.5 rounded-full progress-fill" style={{ width: `${Math.min(rPct, 100)}%`, background: ROLE_COLORS[r] }} />
                   </div>
                 </div>
               ))}
