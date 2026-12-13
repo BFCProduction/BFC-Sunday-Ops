@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, ChevronRight, Music, Type, Film, Layers } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronRight, Music, Type, Film, Layers } from 'lucide-react'
 import { ensureEventChecklistSeeded, supabase } from '../lib/supabase'
 import { CHECKLIST_ROLE_OPTIONS, ROLE_COLORS } from '../data/checklist'
 import { useSunday } from '../context/SundayContext'
@@ -22,6 +22,8 @@ interface ScheduleItem {
   label: string
   minuteOfDay: number | null
 }
+
+const SCHEDULE_OPEN_KEY = 'sundayops.overview.scheduleOpen'
 
 const FALLBACK_SCHEDULE: ScheduleItem[] = [
   { id: 'meeting',    time: '7:00 AM',  label: 'Production Meeting', minuteOfDay: 7 * 60 },
@@ -182,6 +184,14 @@ export function Dashboard({ setScreen }: DashboardProps) {
   const { sessionToken } = useAuth()
 
   const [items, setItems] = useState<EventChecklistItem[]>([])
+  // Phones only: the Event Schedule card can collapse so the Run of Show sits
+  // near the top. Starts collapsed; the choice is remembered on the device.
+  const [scheduleOpen, setScheduleOpen] = useState(() => {
+    try { return localStorage.getItem(SCHEDULE_OPEN_KEY) === '1' } catch { return false }
+  })
+  useEffect(() => {
+    try { localStorage.setItem(SCHEDULE_OPEN_KEY, scheduleOpen ? '1' : '0') } catch { /* storage unavailable */ }
+  }, [scheduleOpen])
   const [completedIds, setCompletedIds] = useState<string[]>([])
   const [issues, setIssues] = useState<Issue[]>([])
   const [pcoSchedule, setPcoSchedule] = useState<ScheduleItem[]>([])
@@ -315,6 +325,10 @@ export function Dashboard({ setScreen }: DashboardProps) {
 
   const highIssues = issues.filter(i => !i.resolved_at && (i.severity === 'High' || i.severity === 'Critical'))
   const scheduleItems = pcoAuthError ? [] : pcoSchedule.length > 0 ? pcoSchedule : FALLBACK_SCHEDULE
+  // Shown in the collapsed schedule header on phones: the current item, else the next one.
+  const nextScheduleItem = scheduleItems
+    .map(item => ({ ...item, status: getScheduleStatus(item.minuteOfDay, sessionDate, timezone) }))
+    .find(item => item.status !== 'done') ?? null
   const isPcoSchedule = pcoSchedule.length > 0
   const dashboardSubtitle = eventName ?? serviceTypeName
 
@@ -389,12 +403,28 @@ export function Dashboard({ setScreen }: DashboardProps) {
         {/* Schedule (25%) + Run of Show (75%) — stacks on mobile */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
           <Card className={`overflow-hidden ${rosItems.length > 0 ? 'md:col-span-1' : 'md:col-span-4'}`}>
-            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
-              <p className="text-gray-900 text-sm font-semibold">Event Schedule</p>
-              {isPcoSchedule && (
-                <span className="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => setScheduleOpen(open => !open)}
+              aria-expanded={scheduleOpen}
+              className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left md:cursor-default md:border-b md:border-gray-100 ${scheduleOpen ? 'border-b border-gray-100' : ''}`}
+            >
+              <span className="min-w-0 flex items-baseline gap-2">
+                <span className="text-gray-900 text-sm font-semibold flex-shrink-0">Event Schedule</span>
+                {!scheduleOpen && nextScheduleItem && (
+                  <span className="md:hidden text-xs text-gray-500 truncate">
+                    {nextScheduleItem.status === 'active' ? 'Now' : 'Next'}: {nextScheduleItem.time} {nextScheduleItem.label}
+                  </span>
+                )}
+              </span>
+              <span className="flex items-center gap-2 flex-shrink-0">
+                {isPcoSchedule && (
+                  <span className="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
+                )}
+                <ChevronDown className={`md:hidden w-4 h-4 text-gray-400 transition-transform ${scheduleOpen ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+            <div className={`${scheduleOpen ? '' : 'hidden'} md:block`}>
             {pcoAuthError ? (
               <div className="px-4 py-5">
                 <p className="text-sm font-semibold text-gray-800">Planning Center unavailable</p>
@@ -418,6 +448,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
                 </div>
               )
             })}
+            </div>
           </Card>
 
           {rosItems.length > 0 && (

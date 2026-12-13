@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 — Collapsible Event Schedule on phones
+
+- On phones, the Event Schedule card on Event Overview (ROS) collapses to one line so the Run of Show sits near the top. Collapsed, it shows the current or next schedule item ("Now: 9:00 AM 1st Service"). Tap to expand. It starts collapsed, and the choice is remembered on the device. Desktop always shows the full card.
+
 ## 2026-12-13 — Phone fixes: full-page scrolling, compact checklist header
 
 - **Bottom of long pages was unreachable on iPhone** (reported on the ROS page). The app shell used `h-screen` (100vh), which on iOS Safari includes the area behind the browser toolbar, and the 80px bottom padding was shorter than the floating tab bar. The shell now uses `h-dvh` (falls back to `h-screen`), and the main scroll area reserves `112px + safe-area inset` below content on phones (32px on desktop).
