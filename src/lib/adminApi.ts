@@ -355,3 +355,20 @@ export async function requestSummaryEmailAdmin<T>(
 
   return payload as T
 }
+
+/** Save an app-wide setting (admin only). The browser cannot write app_config directly. */
+export async function saveAppConfig(sessionToken: string, key: string, value: string): Promise<void> {
+  const response = await fetch(getFunctionUrl('app-config-admin'), {
+    method: 'POST',
+    headers: {
+      'Authorization':   `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+      'Content-Type':    'application/json',
+      'x-session-token': sessionToken,
+    },
+    body: JSON.stringify({ key, value }),
+  })
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(typeof payload?.error === 'string' ? payload.error : `Request failed with ${response.status}`)
+  }
+}
