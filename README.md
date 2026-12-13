@@ -18,7 +18,7 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 
 ## Current Scope
 
-- Home landing screen with global tool cards, focus event, event timeline, and public "What's New" update feed
+- Home landing screen built around the focus event and the event timeline (current, upcoming, recent). On phones, a small "More" row links to Workbooks, Settings, New event (managers) and Production Support. Release notes ("What's New") live in a Settings tab
 - Event checklist with initials, timestamps, and expandable item notes. On phones the header is a single compact line with a scrolling row of role chips. The whole row is the tap target, the role filter and a "Hide done" toggle are remembered on each device, and an accidental uncheck can be undone
 - Issue log with severity tracking, photo attachments, resolution, and Monday.com follow-up sync
 - Attendance, runtime, loudness, and weather tabs (Weather, loudness averages and loudness history are admin-only; crew see only the entry forms)
@@ -100,7 +100,7 @@ Live now:
 - Runtime fields can also be manual-only by leaving the ProPresenter host blank.
 - Runtime captured-at timestamps display in the configured church timezone, not the device timezone.
 - Runtime field admin controls are inline on the actual runtime list: admins drag the real row to reorder, use the row pencil to edit, and use **Add Runtime** to create a new row in place.
-- Home is the default landing experience. It now works as the app-level hub: Global Tools (equal-height cards with the text top-aligned under each icon), a full-width focus/next event card, event timeline, recent events, and app update notes.
+- Home is the default landing experience: a full-width focus/next event card at the top, then current, upcoming and recent events. Event rows show only the signals that matter (status for today/current, readiness, and active issues). The bottom nav covers the main screens; Home adds a phone-only "More" row for Workbooks, Settings, New event and Production Support. "What's New" release notes are under Settings.
 - Desktop navigation separates the global Home layer from the selected event context, event-scoped workspace screens, and admin/global areas.
 - Mobile navigation includes Home as the event-selection entry point, so event switching no longer depends on a modal as the primary path.
 - Weather location and pull schedule are configured per event in the admin UI.
@@ -624,6 +624,8 @@ Files must follow the BFC filename convention to be picked up by the sync:
 YYYY.MM.DD.S - Description[.ext]   → service-specific  (S=1 → 9am, S=2 → 11am)
 YYYY.MM.DD - Description[.ext]     → all services on that date
 ```
+
+One exception: the standing input list sheet named exactly **Sunday Mornings - IO** has no date in its name. The sync attaches it to the upcoming Sunday (today if it is Sunday, America/Chicago) for both services, and re-syncs it whenever the Drive file has been modified since its last sync.
 
 Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "Run Sheet", or "Other".
 

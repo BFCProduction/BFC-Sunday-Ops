@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 — Phone-first Home, What's New moves to Settings, IO sheet syncs every Sunday
+
+- **Home is about the event, not tools.** Removed the Home header band and the Global Tools cards; the bottom nav already reaches every main screen. The focus event card is now the first thing on the page. On phones a small "More" row at the bottom links to Workbooks, Settings, New event (managers and admins) and Production Support.
+- **Quieter event rows.** Rows show the status pill only for current/today events, plus readiness and active issues; the service type badge and "no issues" signals are gone.
+- **What's New moved to Settings.** Release notes are a new "What's New" tab in Settings, with the link to the full changelog.
+- **"Sunday Mornings - IO" now syncs.** `scripts/sync-production-docs.js` used to skip the standing input list sheet because its name has no date. It now attaches it to the upcoming Sunday (both services) and re-syncs it when the Drive file changes. Files that follow the dated naming convention are unchanged.
+
 ## 2026-12-13 — Collapsible Event Schedule on phones
 
 - On phones, the Event Schedule card on Event Overview (ROS) collapses to one line so the Run of Show sits near the top. Collapsed, it shows the current or next schedule item ("Now: 9:00 AM 1st Service"). Tap to expand. It starts collapsed, and the choice is remembered on the device. Desktop always shows the full card.

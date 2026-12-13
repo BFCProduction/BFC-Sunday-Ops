@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  AlertTriangle, BarChart2, Calendar, CalendarDays, CheckCircle2,
-  ChevronRight, Clock3, ClipboardCheck, ExternalLink, FolderOpen, Home as HomeIcon,
-  Newspaper, Plus, Settings as SettingsIcon, BookOpen,
+  AlertTriangle, BarChart2, Calendar, CalendarDays,
+  ChevronRight, Clock3, ClipboardCheck, ExternalLink, FolderOpen,
+  Plus, Settings as SettingsIcon, BookOpen,
   type LucideIcon,
 } from 'lucide-react'
 import { ensureEventChecklistSeeded, supabase } from '../lib/supabase'
 import { getChurchDateString } from '../lib/churchTime'
-import { changelogUrl, releaseNotes, type ReleaseNote } from '../lib/releaseNotes'
 import { useSunday } from '../context/SundayContext'
 import { useAdmin } from '../context/adminState'
 import { QuickCreateModal } from '../components/layout/QuickCreateModal'
@@ -281,23 +280,8 @@ function IssueSignal({
     )
   }
 
-  if (!loaded) {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-gray-400">
-        <Clock3 className="w-3.5 h-3.5" />
-        Checking issues
-      </span>
-    )
-  }
-
-  if (!stats || stats.active === 0) {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-        <CheckCircle2 className="w-3.5 h-3.5" />
-        No active issues
-      </span>
-    )
-  }
+  // Say nothing while loading or when there's nothing open: only problems need attention.
+  if (!loaded || !stats || stats.active === 0) return null
 
   return (
     <span className={`inline-flex items-center gap-1 text-xs font-semibold ${stats.high > 0 ? 'text-red-700' : 'text-amber-700'}`}>
@@ -358,10 +342,9 @@ function EventRow({
             </span>
             <span>{relativeTiming(session, today)}</span>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <StatusPill status={status} />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {(status === 'current' || status === 'today') && <StatusPill status={status} />}
             <ReadinessPill readiness={readiness} />
-            <EventBadge session={session} />
             <IssueSignal stats={stats} loaded={issueStatsLoaded} hasError={issueStatsError} />
           </div>
           <ChecklistProgress stats={checklistStats} />
@@ -381,87 +364,31 @@ function EmptyState({ label }: { label: string }) {
   )
 }
 
-function GlobalToolCard({
-  title,
-  description,
+function ToolLink({
   icon: Icon,
-  accent,
-  meta,
+  label,
   onClick,
   href,
-  external = false,
 }: {
-  title: string
-  description: string
   icon: LucideIcon
-  accent: string
-  meta?: string
+  label: string
   onClick?: () => void
   href?: string
-  external?: boolean
 }) {
-  const content = (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <div
-          className="flex h-10 w-10 items-center justify-center rounded-lg"
-          style={{ backgroundColor: `${accent}14`, color: accent }}
-        >
-          <Icon className="h-5 w-5" />
-        </div>
-        {external ? (
-          <ExternalLink className="h-4 w-4 text-gray-300 transition-colors group-hover:text-gray-500" />
-        ) : (
-          <ChevronRight className="h-4 w-4 text-gray-300 transition-colors group-hover:text-gray-500" />
-        )}
-      </div>
-      <div className="mt-4">
-        {meta && <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-gray-400">{meta}</p>}
-        <h3 className="text-sm font-bold text-gray-950">{title}</h3>
-        <p className="mt-1 text-sm leading-5 text-gray-500">{description}</p>
-      </div>
-    </>
-  )
-  const className = 'group flex min-h-[158px] w-full flex-col rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md'
-
+  const className = 'inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-semibold text-gray-700 shadow-sm active:bg-gray-100'
   if (href) {
     return (
-      <a
-        href={href}
-        target={external ? '_blank' : undefined}
-        rel={external ? 'noopener noreferrer' : undefined}
-        className={className}
-      >
-        {content}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+        <Icon className="h-4 w-4 text-gray-400" />
+        {label}
       </a>
     )
   }
-
   return (
     <button type="button" onClick={onClick} className={className}>
-      {content}
+      <Icon className="h-4 w-4 text-gray-400" />
+      {label}
     </button>
-  )
-}
-
-function ReleaseNoteCard({ note }: { note: ReleaseNote }) {
-  return (
-    <article className="flex h-full flex-col rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700">{note.label}</span>
-        <span className="text-xs font-semibold text-gray-400">{note.date}</span>
-      </div>
-      <h3 className="mt-4 text-base font-bold text-gray-950">{note.title}</h3>
-      <p className="mt-2 text-sm leading-6 text-gray-600">{note.summary}</p>
-      <ul className="mt-4 space-y-2">
-        {note.points.map(point => (
-          <li key={point} className="flex gap-2 text-sm leading-5 text-gray-600">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600" />
-            <span>{point}</span>
-          </li>
-        ))}
-      </ul>
-    </article>
   )
 }
 
@@ -469,7 +396,7 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
   const {
     activeEventId, timezone, navigateToEvent,
   } = useSunday()
-  const { isAdmin, isManager, sessionToken } = useAdmin()
+  const { isManager, sessionToken } = useAdmin()
   const [issueStats, setIssueStats] = useState<Record<string, IssueStats>>({})
   const [checklistStats, setChecklistStats] = useState<Record<string, ChecklistStats>>({})
   const [issueStatsLoaded, setIssueStatsLoaded] = useState(true)
@@ -631,84 +558,7 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
 
   return (
     <div className="fade-in min-h-full bg-gray-50">
-      <div className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-6 md:px-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-widest text-blue-700">
-                <HomeIcon className="h-3.5 w-3.5" />
-                Sunday Ops
-              </div>
-              <h1 className="mt-3 text-3xl font-bold tracking-normal text-gray-950">Home</h1>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl space-y-8 p-4 md:p-6">
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <SectionLabel>Global Tools</SectionLabel>
-            <span className="text-xs font-medium text-gray-400">App-level navigation</span>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
-            <GlobalToolCard
-              title="Event Timeline"
-              description="Current, upcoming, and recent services with readiness signals."
-              icon={CalendarDays}
-              accent="#2563eb"
-              meta="Events"
-              onClick={() => document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' })}
-            />
-            <GlobalToolCard
-              title="Workbooks"
-              description="Coordinate complex productions with multi-event schedules and room views."
-              icon={BookOpen}
-              accent="#0f766e"
-              meta="Planning"
-              onClick={() => setScreen('workbooks')}
-            />
-            <GlobalToolCard
-              title="Production Support"
-              description="Reference docs and production team support resources."
-              icon={BookOpen}
-              accent="#0f766e"
-              meta="Support"
-              href="https://bfcproduction.github.io/bfc-production-support/"
-              external
-            />
-            <GlobalToolCard
-              title="App Updates"
-              description="Recent Sunday Ops changes in a public, release-note style feed."
-              icon={Newspaper}
-              accent="#ea580c"
-              meta="What's new"
-              onClick={() => document.getElementById('whats-new')?.scrollIntoView({ behavior: 'smooth' })}
-            />
-            {isAdmin && (
-              <GlobalToolCard
-                title="Settings"
-                description="Timezone, reporting, checklist templates, and People & Access."
-                icon={SettingsIcon}
-                accent="#4b5563"
-                meta="Admin"
-                onClick={() => setScreen('settings')}
-              />
-            )}
-            {isManager && (
-              <GlobalToolCard
-                title="Create Event"
-                description="Add a Sunday service, standalone event, or template-backed workflow."
-                icon={Plus}
-                accent="#16a34a"
-                meta="Manager"
-                onClick={() => setShowQuickCreate(true)}
-              />
-            )}
-          </div>
-        </section>
-
+      <div className="mx-auto max-w-7xl space-y-6 p-4 md:space-y-8 md:p-6">
         <section>
           <div>
             <SectionLabel>{currentCount > 0 ? 'Focus Event' : 'Next Event'}</SectionLabel>
@@ -823,26 +673,15 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
           )}
         </section>
 
-        <section id="whats-new" className="scroll-mt-24">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <SectionLabel>What&apos;s New</SectionLabel>
-              <h2 className="mt-2 text-xl font-bold text-gray-950">Recent Sunday Ops updates</h2>
-            </div>
-            <a
-              href={changelogUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-800"
-            >
-              Full changelog
-              <ExternalLink className="h-4 w-4" />
-            </a>
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {releaseNotes.map(note => (
-              <ReleaseNoteCard key={`${note.date}-${note.title}`} note={note} />
-            ))}
+        {/* Phones only: the few app-level places the bottom tab bar can't reach.
+            On desktop the sidebar already links to all of them. */}
+        <section className="md:hidden">
+          <SectionLabel>More</SectionLabel>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <ToolLink icon={BookOpen} label="Workbooks" onClick={() => setScreen('workbooks')} />
+            <ToolLink icon={SettingsIcon} label="Settings" onClick={() => setScreen('settings')} />
+            {isManager && <ToolLink icon={Plus} label="New event" onClick={() => setShowQuickCreate(true)} />}
+            <ToolLink icon={ExternalLink} label="Production Support" href="https://bfcproduction.github.io/bfc-production-support/" />
           </div>
         </section>
       </div>
