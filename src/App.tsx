@@ -265,7 +265,9 @@ function AppMain() {
       timezone, todaySundayDate, isViewingPast,
       navigateToEvent, navigateSunday,
     }}>
-      <div className="h-screen flex flex-col overflow-hidden" style={{ background: '#111827' }}>
+      {/* h-dvh, not h-screen: on iOS Safari 100vh includes the area behind the
+          browser toolbar, which left the bottom of long pages unreachable. */}
+      <div className="h-screen h-dvh flex flex-col overflow-hidden" style={{ background: '#111827' }}>
         <SiteHeader allSessions={allSessions} onGoToDashboard={() => setScreen('home')} onSessionsChange={setAllSessions} />
         <div className="flex flex-1 min-h-0">
           <Sidebar
@@ -275,7 +277,7 @@ function AppMain() {
             allSessions={allSessions}
             onSessionsChange={setAllSessions}
           />
-          <main className="flex-1 min-w-0 overflow-y-auto bg-white" style={{ paddingBottom: '80px' }}>
+          <main className="app-main flex-1 min-w-0 overflow-y-auto overscroll-contain bg-white">
             {screen === 'home'       && <Home allSessions={allSessions} onSessionsChange={setAllSessions} setScreen={setScreen} />}
             {screen === 'dashboard'  && <Dashboard   setScreen={setScreen} />}
             {screen === 'checklist'  && <Checklist />}

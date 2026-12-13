@@ -19,7 +19,7 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 ## Current Scope
 
 - Home landing screen with global tool cards, focus event, event timeline, and public "What's New" update feed
-- Event checklist with initials, timestamps, and expandable item notes. The whole row is the tap target, the role filter and a "Hide done" toggle are remembered on each device, and an accidental uncheck can be undone
+- Event checklist with initials, timestamps, and expandable item notes. On phones the header is a single compact line with a scrolling row of role chips. The whole row is the tap target, the role filter and a "Hide done" toggle are remembered on each device, and an accidental uncheck can be undone
 - Issue log with severity tracking, photo attachments, resolution, and Monday.com follow-up sync
 - Attendance, runtime, loudness, and weather tabs (Weather, loudness averages and loudness history are admin-only; crew see only the entry forms)
 - Admin Settings page: event-based report export, configurable church timezone, checklist template manager, and People & Access admin management

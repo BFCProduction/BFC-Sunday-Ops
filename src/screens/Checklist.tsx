@@ -830,22 +830,27 @@ export function Checklist() {
           </div>
         )}
       </div>
-      <div className="sticky top-0 z-30 bg-white border-b border-gray-200 px-5 pt-4 pb-3">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-gray-900 font-bold text-lg">Event Checklist</h2>
-            </div>
-            <div className="flex items-center gap-2 mt-0.5">
+      {/* Compact on phones: one line of title + count + actions, one
+          scrolling row of role chips, then the progress bar. */}
+      <div className="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 pt-2.5 pb-2 sm:px-5 sm:pt-4 sm:pb-3">
+        <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
+          <div className="min-w-0">
+            <h2 className="text-gray-900 font-bold text-base sm:text-lg leading-tight">
+              <span className="sm:hidden">Checklist</span>
+              <span className="hidden sm:inline">Event Checklist</span>
+            </h2>
+            <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
               <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: serviceTypeColor }} />
-              <p className="text-gray-400 text-xs">
-                {serviceTypeName} · {visDone} of {visRows.length} items completed
+              <p className="text-gray-400 text-xs truncate">
+                <span className="sm:hidden">{visDone}/{visRows.length} done · </span>
+                <span className="hidden sm:inline">{serviceTypeName} · {visDone} of {visRows.length} items completed</span>
+                <span className={`sm:hidden font-semibold ${pct === 100 ? 'text-emerald-600' : ''}`}>{pct}%</span>
                 {lastSyncedAt && <span className="hidden sm:inline"> · Updated {formatClock(lastSyncedAt)}</span>}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className={`text-sm font-bold ${pct === 100 ? 'text-emerald-600' : 'text-gray-400'}`}>{pct}%</span>
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+            <span className={`hidden sm:inline text-sm font-bold ${pct === 100 ? 'text-emerald-600' : 'text-gray-400'}`}>{pct}%</span>
             {!editMode && (
               <button
                 onClick={() => setHideDone(value => !value)}
@@ -878,30 +883,33 @@ export function Checklist() {
                         setSaveTemplateError('')
                         setShowSaveAsTemplate(true)
                       }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      aria-label="Save as template"
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-gray-200"
                     >
                       <BookmarkPlus className="w-3.5 h-3.5" />
-                      Save as Template
+                      <span className="hidden sm:inline">Save as Template</span>
                     </button>
                     <button
                       onClick={() => setShowTemplates(true)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      aria-label="Templates"
+                      className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gray-100 text-gray-600 hover:bg-gray-200"
                     >
                       <LayoutTemplate className="w-3.5 h-3.5" />
-                      Templates
+                      <span className="hidden sm:inline">Templates</span>
                     </button>
                   </>
                 )}
                 <button
                   onClick={() => setEditMode(value => !value)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  aria-label={editMode ? 'Done editing' : 'Edit checklist'}
+                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     editMode
                       ? 'bg-amber-500 text-white hover:bg-amber-600'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
                   <Settings2 className="w-3.5 h-3.5" />
-                  {editMode ? 'Done Editing' : 'Edit'}
+                  {editMode ? 'Done' : <span className="hidden sm:inline">Edit</span>}
                 </button>
               </>
             )}
@@ -909,13 +917,13 @@ export function Checklist() {
         </div>
 
         {hasRoleScopedItems && (
-          <div className="flex flex-wrap gap-1.5 mb-3">
+          <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex flex-nowrap sm:flex-wrap gap-1.5 mb-2 sm:mb-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {ROLES.map(option => {
               const active = role === option
               return (
                 <button key={option} onClick={() => setRole(option as Role)}
                   aria-pressed={active}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"
+                  className="flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"
                   style={active
                     ? { background: option === 'All' ? '#2563eb' : ROLE_COLORS[option], color: '#fff' }
                     : { background: '#f3f4f6', color: '#6b7280' }}>

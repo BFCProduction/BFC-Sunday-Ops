@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 — Phone fixes: full-page scrolling, compact checklist header
+
+- **Bottom of long pages was unreachable on iPhone** (reported on the ROS page). The app shell used `h-screen` (100vh), which on iOS Safari includes the area behind the browser toolbar, and the 80px bottom padding was shorter than the floating tab bar. The shell now uses `h-dvh` (falls back to `h-screen`), and the main scroll area reserves `112px + safe-area inset` below content on phones (32px on desktop).
+- **Checklist header takes far less room on phones.** One line with "Checklist", the done count and percentage, and icon-only Hide done / Refresh / Edit buttons; the role chips sit in a single horizontally scrolling row instead of wrapping onto two lines. Desktop layout is unchanged.
+
 ## 2026-12-13 — Real URLs: refresh and back keep your place
 
 - The current screen and event are now in the URL hash, for example `#/checklist/<event-id>` or `#/overview/<event-id>` (`src/lib/route.ts`). Refreshing, or iOS reloading a background tab, reopens the same screen and event instead of dropping to Home with the focus event.
