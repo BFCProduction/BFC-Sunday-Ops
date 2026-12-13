@@ -7,6 +7,15 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BFC Sunday Ops</title>
+    <script>
+      // Apply the saved appearance before first paint (keep in sync with src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem('sundayops.theme');
+        if (t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

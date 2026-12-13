@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-13 — Dark mode
+
+- **Appearance setting.** Settings → App Settings → Appearance: Light, Dark, or Match device (follows the phone or computer). Saved per device (`localStorage` key `sundayops.theme`); default stays Light. `index.html` applies the choice before the page draws, so there is no white flash.
+- **How it works.** `src/styles/dark.css` re-maps the light Tailwind utilities the app already uses (gray surfaces, text, borders, and the pale status tints) under `html.dark`, driven by `--dark-*` palette tokens at the top of the file. No component needed `dark:` variants. `src/lib/theme.ts` holds the preference logic.
+- Checklist role chips, the role picker in the item editor, and the Event Overview progress ring used hard-coded light colors; they now use classes so they follow the theme. Light mode looks the same as before.
+
+## 2026-12-13 — Issues resolve from Monday.com, reporter name on every issue
+
+- **Done in Monday resolves the issue.** New Edge Function `sync-monday-status` checks the Monday item behind each open issue. When its Status is Done, the issue is marked resolved and shows "Done in Monday.com". It runs every 15 minutes (pg_cron + pg_net) and whenever someone opens the Issue Log. An issue reopened in Sunday Ops stays open while the Monday item remains Done.
+- **Who logged it.** Migration `070` adds `reported_by`, `reporter_name` and `monday_done_at` to `issues`. The app records the signed-in person when an issue is saved, the card shows the name next to the time, and the Monday update now starts with "Logged by: <name>". `push-monday-issue` fills the reporter from the verified session if the app did not.
+- Migration `071` enables `pg_net`, keeps the cron secret in Vault (checked by `check_monday_sync_cron_secret()`, service_role only) and schedules the 15-minute run.
+- Applied and deployed to production on Dec 13, 2026; the first run resolved 24 issues that were already Done in Monday.
+- Tests for the reporter line and the Done-sync rules (`planDoneSync`).
+
+## 2026-12-13 — Event Data saves itself
+
+- **Attendance, Runtimes and Loudness autosave.** Entries save 1.5 seconds after you stop typing, when you leave a field, press Enter, leave the tab or switch events. The Save button stays for the confirming tap ("Saved ✓"), and a status line under it shows "Saved at <time>" or what went wrong. The browser asks before closing the page with an unsaved edit. New hook `src/lib/useAutosave.ts` and `SaveBar` component.
+- **Runtimes write only what changed.** Saving no longer re-stamps every runtime's capture time; the "Saved at" time on a row updates when that row saves.
+- **Fix:** switching to an event with no runtime values used to keep showing the previous event's values; the list now clears.
+
+## 2026-12-13 — Phone-first Home, What's New moves to Settings, IO sheet syncs every Sunday
+
+- **Home is about the event, not tools.** Removed the Home header band and the Global Tools cards; the bottom nav already reaches every main screen. The focus event card is now the first thing on the page. On phones a small "More" row at the bottom links to Workbooks, Settings, New event (managers and admins) and Production Support.
+- **Quieter event rows.** Rows show the status pill only for current/today events, plus readiness and active issues; the service type badge and "no issues" signals are gone.
+- **What's New moved to Settings.** Release notes are a new "What's New" tab in Settings, with the link to the full changelog.
+- **"Sunday Mornings - IO" now syncs.** `scripts/sync-production-docs.js` used to skip the standing input list sheet because its name has no date. It now attaches it to the upcoming Sunday (both services) and re-syncs it when the Drive file changes. Files that follow the dated naming convention are unchanged.
+
 ## 2026-12-13 — Collapsible Event Schedule on phones
 
 - On phones, the Event Schedule card on Event Overview (ROS) collapses to one line so the Run of Show sits near the top. Collapsed, it shows the current or next schedule item ("Now: 9:00 AM 1st Service"). Tap to expand. It starts collapsed, and the choice is remembered on the device. Desktop always shows the full card.

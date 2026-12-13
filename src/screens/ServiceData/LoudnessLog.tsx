@@ -4,6 +4,8 @@ import { useSunday } from '../../context/SundayContext'
 import { useAdmin } from '../../context/adminState'
 import { Card } from '../../components/ui/Card'
 import { generateLoudnessReportHtml } from '../../lib/generateLoudnessReportHtml'
+import { SaveBar } from './SaveBar'
+import { useAutosave } from '../../lib/useAutosave'
 import bfcLogo from '../../assets/BFC_Production_Logo_Hor reverse.png'
 
 // ── Loudness goals by service type ────────────────────────────────────────────
@@ -85,12 +87,13 @@ function NumField({ label, value, onChange, onEnter, goal, accent }: NumFieldPro
       </div>
       <input
         type="number" step="0.1" placeholder="e.g. 85.8" value={value}
+        inputMode="decimal"
         onChange={e => onChange(e.target.value)}
+        onBlur={() => onEnter?.()}
         onKeyDown={e => {
           if (e.key === 'Enter') {
             e.preventDefault()
             e.currentTarget.blur()
-            onEnter?.()
           }
         }}
         className={`w-full rounded-lg px-3 py-2.5 text-sm font-mono border focus:outline-none transition-colors ${
@@ -110,7 +113,7 @@ function NumField({ label, value, onChange, onEnter, goal, accent }: NumFieldPro
 export function LoudnessLog() {
   const {
     activeEventId, serviceTypeSlug, serviceTypeName, serviceTypeColor,
-    sessionDate, eventName,
+    sessionDate, eventName, timezone,
   } = useSunday()
 
   const { isAdmin } = useAdmin()
@@ -120,10 +123,8 @@ export function LoudnessLog() {
   const [laeq,  setLaeq]  = useState('')
   const [maxC,  setMaxC]  = useState('')
   const [lceq,  setLceq]  = useState('')
-  const [saving,   setSaving]   = useState(false)
-  const [saved,    setSaved]    = useState(false)
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
-  const [notice, setNotice] = useState('')
 
   const [history, setHistory] = useState<HistoryRow[]>([])
 
@@ -148,7 +149,6 @@ export function LoudnessLog() {
   // ── Load current readings ─────────────────────────────────────────────────
   useEffect(() => {
     if (!activeEventId) return
-    setMaxA(''); setLaeq(''); setMaxC(''); setLceq('')
     let cancelled = false
 
     async function loadCurrent() {
@@ -163,6 +163,7 @@ export function LoudnessLog() {
         setLaeq(data?.la_eq_15?.toString()      ?? '')
         setMaxC(data?.max_db_c_slow?.toString() ?? '')
         setLceq(data?.lc_eq_15?.toString()      ?? '')
+        setLoadedFor(activeEventId)
       }
     }
 
@@ -173,25 +174,37 @@ export function LoudnessLog() {
   // ── Load history ──────────────────────────────────────────────────────────
   useEffect(() => { void loadHistory() }, [loadHistory])
 
-  // ── Save ──────────────────────────────────────────────────────────────────
-  const submit = async () => {
-    setSaving(true)
-    setNotice('')
+  // ── Save (automatic, plus the Log button) ───────────────────────────────
+  const num = (v: string) => {
+    if (!v) return null
+    const parsed = parseFloat(v)
+    return Number.isFinite(parsed) ? parsed : null
+  }
 
-    try {
-      if (!activeEventId) throw new Error('No active event is selected.')
+  const autosave = useAutosave({
+    recordKey: loadedFor,
+    ready: loadedFor !== null && loadedFor === activeEventId,
+    value: {
+      eventId: loadedFor,
+      maxA, laeq, maxC, lceq,
+      sessionDate,
+      serviceType: toServiceType(serviceTypeSlug),
+      serviceLabel: serviceTypeSlug === 'special' ? (eventName ?? null) : null,
+    },
+    save: async snapshot => {
+      if (!snapshot.eventId) throw new Error('No active event is selected.')
 
       const loudnessPayload = {
-        max_db_a_slow: maxA ? parseFloat(maxA) : null,
-        la_eq_15:      laeq ? parseFloat(laeq) : null,
-        max_db_c_slow: maxC ? parseFloat(maxC) : null,
-        lc_eq_15:      lceq ? parseFloat(lceq) : null,
+        max_db_a_slow: num(snapshot.maxA),
+        la_eq_15:      num(snapshot.laeq),
+        max_db_c_slow: num(snapshot.maxC),
+        lc_eq_15:      num(snapshot.lceq),
       }
 
       const { data: existing, error: existingError } = await supabase
         .from('service_records')
         .select('id')
-        .eq('event_id', activeEventId)
+        .eq('event_id', snapshot.eventId)
         .maybeSingle()
       if (existingError) throw existingError
 
@@ -203,24 +216,19 @@ export function LoudnessLog() {
         if (error) throw error
       } else {
         const { error } = await supabase.from('service_records').insert({
-          event_id:     activeEventId,
-          service_date: sessionDate,
-          service_type: toServiceType(serviceTypeSlug),
-          service_label: serviceTypeSlug === 'special' ? (eventName ?? null) : null,
+          event_id:     snapshot.eventId,
+          service_date: snapshot.sessionDate,
+          service_type: snapshot.serviceType,
+          service_label: snapshot.serviceLabel,
           ...loudnessPayload,
         })
         if (error) throw error
       }
 
-      await loadHistory()
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Loudness readings could not be saved.')
-    } finally {
-      setSaving(false)
-    }
-  }
+      if (isAdmin) void loadHistory()
+    },
+  })
+  const flush = () => { void autosave.flush() }
 
   // ── PDF export ────────────────────────────────────────────────────────────
   const exportPdf = async () => {
@@ -311,10 +319,10 @@ export function LoudnessLog() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <NumField label="Max dB A Slow" value={maxA} onChange={setMaxA} onEnter={submit} accent={serviceTypeColor} />
-            <NumField label="LAeq 15"        value={laeq} onChange={setLaeq} onEnter={submit} goal={laeqGoal} accent={serviceTypeColor} />
-            <NumField label="Max dB C Slow"  value={maxC} onChange={setMaxC} onEnter={submit} accent={serviceTypeColor} />
-            <NumField label="LCeq 15"        value={lceq} onChange={setLceq} onEnter={submit} accent={serviceTypeColor} />
+            <NumField label="Max dB A Slow" value={maxA} onChange={setMaxA} onEnter={flush} accent={serviceTypeColor} />
+            <NumField label="LAeq 15"        value={laeq} onChange={setLaeq} onEnter={flush} goal={laeqGoal} accent={serviceTypeColor} />
+            <NumField label="Max dB C Slow"  value={maxC} onChange={setMaxC} onEnter={flush} accent={serviceTypeColor} />
+            <NumField label="LCeq 15"        value={lceq} onChange={setLceq} onEnter={flush} accent={serviceTypeColor} />
           </div>
 
           {laeqOver && (
@@ -323,18 +331,15 @@ export function LoudnessLog() {
             </div>
           )}
 
-          <button
-            onClick={submit}
-            disabled={saving}
-            className={`w-full py-2.5 rounded-lg font-semibold text-sm transition-all ${
-              saved
-                ? 'bg-emerald-600 text-white'
-                : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95 disabled:opacity-60'
-            }`}
-          >
-            {saving ? 'Saving...' : saved ? 'Saved ✓' : `Log ${serviceTypeName} Readings`}
-          </button>
-          {notice && <p className="text-red-600 text-xs font-medium">{notice}</p>}
+          <SaveBar
+            status={autosave.status}
+            savedAt={autosave.savedAt}
+            error={autosave.error}
+            timezone={timezone}
+            label={`Log ${serviceTypeName} Readings`}
+            onSave={() => { void autosave.saveNow() }}
+            fullWidth
+          />
         </Card>
 
         {/* ── History table (admin only) ───────────────────────────────────── */}

@@ -18,7 +18,8 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 
 ## Current Scope
 
-- Home landing screen with global tool cards, focus event, event timeline, and public "What's New" update feed
+- Home landing screen built around the focus event and the event timeline (current, upcoming, recent). On phones, a small "More" row links to Workbooks, Settings, New event (managers) and Production Support. Release notes ("What's New") live in a Settings tab
+- Dark mode, chosen per device in Settings → Appearance (Light, Dark, Match device). Implemented as one stylesheet (`src/styles/dark.css`) that re-maps the light utilities under `html.dark` using `--dark-*` tokens; when adding a new light gray or tint class, add its dark mapping there
 - Event checklist with initials, timestamps, and expandable item notes. On phones the header is a single compact line with a scrolling row of role chips. The whole row is the tap target, the role filter and a "Hide done" toggle are remembered on each device, and an accidental uncheck can be undone
 - Issue log with severity tracking, photo attachments, resolution, and Monday.com follow-up sync
 - Attendance, runtime, loudness, and weather tabs (Weather, loudness averages and loudness history are admin-only; crew see only the entry forms)
@@ -96,11 +97,13 @@ Live now:
 - When the Monday.com integration is enabled, every new issue—including Low severity—is saved in Sunday Ops first and then mirrored automatically. Operators do not choose whether to create the follow-up.
 - Monday delivery states are visible as pending, syncing, synced, or failed. A signed-in user can retry pending or failed deliveries without creating a second Monday item.
 - The protected Edge Function fetches the canonical issue and photo records server-side; attached photo URLs are included in the Monday item update.
+- Each issue records who logged it (`reported_by`, `reporter_name`). The name shows next to the time on the issue card, and the Monday update starts with "Logged by: <name>".
+- When an issue's Monday item is set to **Done**, Sunday Ops marks the issue resolved ("Done in Monday.com") within 15 minutes, or right away when someone opens the Issue Log. Reopening it in Sunday Ops sticks; it is not re-resolved while the Monday item stays Done.
 - Runtime fields support ProPresenter's native zero-based timer index. `0` is the first clock.
 - Runtime fields can also be manual-only by leaving the ProPresenter host blank.
 - Runtime captured-at timestamps display in the configured church timezone, not the device timezone.
 - Runtime field admin controls are inline on the actual runtime list: admins drag the real row to reorder, use the row pencil to edit, and use **Add Runtime** to create a new row in place.
-- Home is the default landing experience. It now works as the app-level hub: Global Tools (equal-height cards with the text top-aligned under each icon), a full-width focus/next event card, event timeline, recent events, and app update notes.
+- Home is the default landing experience: a full-width focus/next event card at the top, then current, upcoming and recent events. Event rows show only the signals that matter (status for today/current, readiness, and active issues). The bottom nav covers the main screens; Home adds a phone-only "More" row for Workbooks, Settings, New event and Production Support. "What's New" release notes are under Settings.
 - Desktop navigation separates the global Home layer from the selected event context, event-scoped workspace screens, and admin/global areas.
 - Mobile navigation includes Home as the event-selection entry point, so event switching no longer depends on a modal as the primary path.
 - Weather location and pull schedule are configured per event in the admin UI.
@@ -133,7 +136,7 @@ Live now:
 - Settings page sections: **App Settings** (Timezone), **Reporting** (event report export), **Checklist Templates**, and **People & Access** (admin user management).
 - Planning Center auth failures surface as reauth-required states in the plan picker and Dashboard instead of looking like empty schedule data.
 - The login screen has a **"Log in as someone else"** button for shared devices. Normal login is the fast one-tap path (reuses the device's active Planning Center session); the switch-account button calls PCO with the `openid` scope and `prompt=select_account` to force the account chooser so a different user can sign in.
-- Manual service-data entry (Runtimes, Attendance, Loudness) **saves on Enter/Return** — pressing Enter in a field saves immediately and blurs the field for a visible confirmation, so values aren't lost by navigating away without clicking Save.
+- Manual service-data entry (Runtimes, Attendance, Loudness) **autosaves** (`src/lib/useAutosave.ts`): 1.5 s after typing stops, when a field loses focus or Enter is pressed, when leaving the tab, and when switching events (the pending edit goes to the event it was typed for). The Save button stays for a confirming tap and shows "Saved ✓"; a status line reads "Saved at 9:14 AM" or the error with a retry hint. Closing the page with an unsaved edit asks first. Runtimes write only the fields that changed, so ProPresenter captures and other people's entries keep their own values and capture times.
 - ProPresenter relay supports a `countdown_target` on any runtime field. When set, the relay reads ProPresenter's timer `state` (`overran` / `complete` / `stopped`) and computes the true elapsed time rather than storing the raw overrun value. Useful for message timers configured as countdown-with-overrun. Set once in the runtime field admin UI.
 - New `--dump-timers` flag on the relay prints the full raw JSON for every timer on every connected ProPresenter host (useful for debugging and field setup).
 
@@ -625,6 +628,8 @@ YYYY.MM.DD.S - Description[.ext]   → service-specific  (S=1 → 9am, S=2 → 1
 YYYY.MM.DD - Description[.ext]     → all services on that date
 ```
 
+One exception: the standing input list sheet named exactly **Sunday Mornings - IO** has no date in its name. The sync attaches it to the upcoming Sunday (today if it is Sunday, America/Chicago) for both services, and re-syncs it whenever the Drive file has been modified since its last sync.
+
 Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "Run Sheet", or "Other".
 
 ## GitHub Workflows
@@ -645,6 +650,27 @@ Scheduled imports need Node 22+ (`@supabase/supabase-js` requires native WebSock
 When enabled, the Issue Log mirrors every newly created issue to Monday.com through:
 
 - `supabase/functions/push-monday-issue`
+
+and pulls "Done" back from Monday.com through:
+
+- `supabase/functions/sync-monday-status` — reads the Status column of every open issue's Monday item (plus issues already marked Done, to notice an item moving off Done). Done items set `monday_done_at` and, if the issue is still open, `resolved_at`. The decision logic is `planDoneSync` in `push-monday-issue/logic.ts`. Deployed with JWT verification off; it accepts either a valid `x-session-token` (the Issue Log calls it on open) or an `x-cron-secret` that `check_monday_sync_cron_secret()` (service_role only) matches against the Vault secret `monday_sync_cron_secret`. Optional `MONDAY_DONE_STATUS_COLUMN_ID` (default `status`) and `MONDAY_DONE_LABEL` (default `Done`) function secrets.
+
+Migration `071` enables `pg_net`, generates the Vault secret, adds the check function and schedules the job every 15 minutes. The schedule it creates is:
+
+```sql
+select cron.schedule('sync-monday-status', '*/15 * * * *', $$
+  select net.http_post(
+    url := 'https://jrvootvytlzrymwoufzu.supabase.co/functions/v1/sync-monday-status',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'monday_sync_cron_secret')
+    ),
+    body := '{}'::jsonb
+  )
+$$);
+```
+
+Production state as of December 13, 2026: migrations `070` and `071` are applied, `push-monday-issue` v22 and `sync-monday-status` are deployed, and the first run resolved 24 issues whose Monday items were already Done (checked 34 open, linked issues). Cron run history: `select * from cron.job_run_details order by start_time desc` and `net._http_response`.
 
 Setup notes:
 - Set `VITE_ENABLE_MONDAY_PUSH=true` before building the frontend.

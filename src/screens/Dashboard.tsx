@@ -357,7 +357,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
             {/* Dial */}
             <div className="relative w-12 h-12 flex-shrink-0">
               <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90">
-                <circle cx="40" cy="40" r="32" fill="none" stroke="#f3f4f6" strokeWidth="10" />
+                <circle cx="40" cy="40" r="32" fill="none" stroke="currentColor" strokeWidth="10" className="text-gray-100" />
                 <circle cx="40" cy="40" r="32" fill="none" stroke={ringColor} strokeWidth="10"
                   strokeLinecap="round"
                   strokeDasharray={circ}

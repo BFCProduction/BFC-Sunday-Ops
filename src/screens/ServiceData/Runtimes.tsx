@@ -3,6 +3,8 @@ import { Plus, Pencil, Trash2, CheckCircle2, GripVertical } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAdmin } from '../../context/adminState'
 import { useSunday } from '../../context/SundayContext'
+import { SaveBar } from './SaveBar'
+import { useAutosave } from '../../lib/useAutosave'
 import { syncToServiceRecords } from '../../lib/serviceRecords'
 import { RuntimeFieldModal } from '../../components/admin/RuntimeFieldModal'
 import type { RuntimeField } from '../../components/admin/RuntimeFieldModal'
@@ -96,11 +98,11 @@ function RuntimeValueRow({
           placeholder="H:MM:SS"
           value={value}
           onChange={e => onValueChange(e.target.value)}
+          onBlur={() => onSave?.()}
           onKeyDown={e => {
             if (e.key === 'Enter') {
               e.preventDefault()
               e.currentTarget.blur()
-              onSave?.()
             }
           }}
           className="w-28 max-sm:flex-1 max-sm:min-w-[120px] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-blue-500 text-center"
@@ -191,10 +193,8 @@ export function Runtimes() {
   const [allFields, setAllFields] = useState<RuntimeField[]>([])
   const [values, setValues] = useState<Record<number, string>>({})
   const [captured, setCaptured] = useState<Record<number, string>>({})
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [notice, setNotice] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editField, setEditField] = useState<RuntimeField | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<RuntimeField | null>(null)
@@ -225,10 +225,10 @@ export function Runtimes() {
       .from('runtime_values')
       .select('field_id, value, captured_at')
       .eq('event_id', eventId)
-    if (data && data.length > 0) {
-      const vals: Record<number, string> = {}
-      const caps: Record<number, string> = {}
-      data!.forEach((r: RuntimeValue) => {
+    const vals: Record<number, string> = {}
+    const caps: Record<number, string> = {}
+    if (data) {
+      data.forEach((r: RuntimeValue) => {
         vals[r.field_id] = r.value || ''
         if (r.captured_at) {
           caps[r.field_id] = new Date(r.captured_at).toLocaleTimeString('en-US', {
@@ -236,9 +236,10 @@ export function Runtimes() {
           })
         }
       })
-      setValues(vals)
-      setCaptured(caps)
     }
+    setValues(vals)
+    setCaptured(caps)
+    setLoadedFor(eventId)
   }, [eventId, timezone])
 
   useEffect(() => {
@@ -256,27 +257,46 @@ export function Runtimes() {
     }
   }, [loadFields, loadValues])
 
-  const save = async () => {
-    setSaving(true)
-    setNotice('')
-
-    try {
-      if (!eventId) throw new Error('No active event is selected.')
-      const fields = allFields.filter(f => values[f.id] !== undefined)
-      for (const f of fields) {
+  // ── Save (automatic, plus the Save button) ──────────────────────────────
+  // Writes only the runtimes that changed, so ProPresenter captures and
+  // other people's entries keep their own values and times.
+  const autosave = useAutosave({
+    recordKey: loadedFor,
+    ready: loadedFor !== null && loadedFor === eventId,
+    value: { eventId: loadedFor, values },
+    save: async (snapshot, previous) => {
+      if (!snapshot.eventId) throw new Error('No active event is selected.')
+      const targetEventId = snapshot.eventId
+      const changed = allFields.filter(f =>
+        snapshot.values[f.id] !== undefined
+        && (previous === null || (previous.values[f.id] ?? '') !== (snapshot.values[f.id] ?? '')),
+      )
+      const capturedAt = new Date().toISOString()
+      for (const f of changed) {
         const { data: existing, error: findError } = await supabase
           .from('runtime_values')
           .select('id')
-          .eq('event_id', eventId)
+          .eq('event_id', targetEventId)
           .eq('field_id', f.id)
           .maybeSingle()
         if (findError) throw findError
 
-        const payload = { event_id: eventId, field_id: f.id, value: values[f.id] || null, captured_at: new Date().toISOString() }
+        const payload = { event_id: targetEventId, field_id: f.id, value: snapshot.values[f.id] || null, captured_at: capturedAt }
         const result = existing
           ? await supabase.from('runtime_values').update(payload).eq('id', existing.id)
           : await supabase.from('runtime_values').insert(payload)
         if (result.error) throw result.error
+      }
+
+      if (changed.length > 0 && targetEventId === eventId) {
+        const label = new Date(capturedAt).toLocaleTimeString('en-US', {
+          hour: 'numeric', minute: '2-digit', timeZone: timezone,
+        })
+        setCaptured(prev => {
+          const next = { ...prev }
+          changed.forEach(f => { next[f.id] = label })
+          return next
+        })
       }
 
       // Sync tagged fields to service_records
@@ -286,14 +306,14 @@ export function Runtimes() {
         stage_flip_time:  'stage_flip_time_secs',
       }
       const analyticsFields: Record<string, number | null> = {}
-      for (const f of allFields) {
-        if (!f.analytics_key || values[f.id] === undefined) continue
+      for (const f of changed) {
+        if (!f.analytics_key) continue
         const col = colMap[f.analytics_key]
-        if (col) analyticsFields[col] = parseTimeSecs(values[f.id] || '')
+        if (col) analyticsFields[col] = parseTimeSecs(snapshot.values[f.id] || '')
       }
       if (Object.keys(analyticsFields).length > 0) {
         await syncToServiceRecords({
-          eventId,
+          eventId: targetEventId,
           serviceTypeSlug,
           sundayId: null,
           sessionDate,
@@ -301,15 +321,9 @@ export function Runtimes() {
           fields: analyticsFields,
         })
       }
-
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Runtimes could not be saved.')
-    } finally {
-      setSaving(false)
-    }
-  }
+    },
+  })
+  const save = () => { void autosave.flush() }
 
   const deleteField = async (field: RuntimeField) => {
     await supabase.from('runtime_fields').delete().eq('id', field.id)
@@ -429,12 +443,15 @@ export function Runtimes() {
       )}
 
       {allFields.length > 0 && (
-        <button onClick={save} disabled={saving}
-          className={`px-8 py-2.5 rounded-lg font-semibold text-sm transition-all ${saved ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95 disabled:opacity-60'}`}>
-          {saving ? 'Saving...' : saved ? 'Saved' : 'Save Runtimes'}
-        </button>
+        <SaveBar
+          status={autosave.status}
+          savedAt={autosave.savedAt}
+          error={autosave.error}
+          timezone={timezone}
+          label="Save Runtimes"
+          onSave={() => { void autosave.saveNow() }}
+        />
       )}
-      {notice && <p className="text-red-600 text-xs font-medium">{notice}</p>}
 
       {/* Relay script note */}
       {!isAdmin && allFields.length > 0 && (

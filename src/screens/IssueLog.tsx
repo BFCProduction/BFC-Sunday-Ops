@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, ImagePlus, Plus, RefreshCw, Trash2, X, ZoomIn } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { syncIssueToMonday } from '../lib/issues'
+import { syncIssueToMonday, syncMondayDoneStatus } from '../lib/issues'
 import { Card } from '../components/ui/Card'
 import { useAdmin } from '../context/adminState'
 import { useSunday } from '../context/SundayContext'
@@ -202,7 +202,7 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
 // ─── Main component ──────────────────────────────────────────────────────────
 
 export function IssueLog({ sundayId, eventId }: IssueLogProps) {
-  const { isAdmin, sessionToken } = useAdmin()
+  const { isAdmin, sessionToken, user } = useAdmin()
   const { timezone } = useSunday()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -223,6 +223,18 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
   const [retryingIssueId, setRetryingIssueId] = useState<string | null>(null)
 
   // ── Load issues ──────────────────────────────────────────────────────────
+  const [mondayRefresh, setMondayRefresh] = useState(0)
+
+  // Pull "Done" from Monday.com once when the log opens; reload if anything changed.
+  useEffect(() => {
+    if (!MONDAY_PUSH_ENABLED || !sessionToken) return
+    let cancelled = false
+    void syncMondayDoneStatus(sessionToken).then(changed => {
+      if (!cancelled && changed > 0) setMondayRefresh(n => n + 1)
+    })
+    return () => { cancelled = true }
+  }, [sessionToken, eventId, sundayId])
+
   useEffect(() => {
     let cancelled = false
 
@@ -262,7 +274,7 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
 
     void load()
     return () => { cancelled = true }
-  }, [sundayId, eventId])
+  }, [sundayId, eventId, mondayRefresh])
 
   // ── Load photos for all issues ───────────────────────────────────────────
   useEffect(() => {
@@ -372,7 +384,11 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
   }) => {
     setSaving(true)
     const notices: string[] = []
-    const { data, error } = await supabase.from('issues').insert(issue).select().single()
+    const { data, error } = await supabase
+      .from('issues')
+      .insert({ ...issue, reported_by: user?.id ?? null, reporter_name: user?.name ?? null })
+      .select()
+      .single()
     if (error) {
       setSaving(false)
       setNotice(error.message)
@@ -616,10 +632,11 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
                       </button>
                     )}
                   </div>
-                  <span className="text-gray-400 text-[11px]">
+                  <span className="text-gray-400 text-[11px] text-right">
                     {new Date(issue.created_at).toLocaleTimeString('en-US', {
                       hour: 'numeric', minute: '2-digit', timeZone: timezone,
                     })}
+                    {issue.reporter_name && <> · {issue.reporter_name}</>}
                   </span>
                 </div>
                 <p className="text-gray-900 text-sm font-semibold leading-snug">{issue.title || issue.description}</p>
@@ -660,7 +677,8 @@ export function IssueLog({ sundayId, eventId }: IssueLogProps) {
                         </span>
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
                           <CheckCircle2 className="w-3 h-3" />
-                          Resolved {new Date(issue.resolved_at!).toLocaleTimeString('en-US', {
+                          {issue.monday_done_at ? 'Done in Monday.com' : 'Resolved'}{' '}
+                          {new Date(issue.resolved_at!).toLocaleTimeString('en-US', {
                             hour: 'numeric', minute: '2-digit', timeZone: timezone,
                           })}
                         </span>

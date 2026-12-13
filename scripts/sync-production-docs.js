@@ -229,9 +229,24 @@ const sheets = google.sheets({ version: 'v4', auth })
  *   "2026.06.12 - IO"                  ← Google Sheet with tabs per service
  *   "2026.06.12.1 - Run Sheet - V2.pdf"
  */
-function parseFilename(name) {
+function parseFilename(name, now = new Date()) {
   // Strip extension for parsing (Google files often have none)
   const base = name.replace(/\.\w{2,4}$/, '')
+
+  // Standing, undated sheets that are edited every week (the "Sunday
+  // Mornings - IO" input list). They belong to the upcoming Sunday and are
+  // re-synced whenever the file changes; past Sundays keep the snapshot they
+  // had when that Sunday was the upcoming one.
+  if (STANDING_SHEET_PATTERN.test(base.trim())) {
+    return {
+      date:         upcomingSundayDate(now),
+      serviceSlugs: ['sunday-9am', 'sunday-11am'],
+      description:  'IO',
+      docType:      'input_list',
+      allServices:  true,
+      standing:     true,
+    }
+  }
 
   // Try with service number first
   const matchWithService = base.match(/^(\d{4})\.(\d{2})\.(\d{2})\.(\d+)\s*-\s*(.+)$/)
@@ -264,6 +279,35 @@ function parseFilename(name) {
   }
 
   return null
+}
+
+const STANDING_SHEET_PATTERN = /^sunday mornings\s*-\s*io$/i
+const CHURCH_TIME_ZONE = 'America/Chicago'
+
+/** Today's date in church time if it's Sunday, otherwise the next Sunday (YYYY-MM-DD). */
+function upcomingSundayDate(now = new Date()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: CHURCH_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short',
+    }).formatToParts(now).map(p => [p.type, p.value]),
+  )
+  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday)
+  const base = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)))
+  base.setUTCDate(base.getUTCDate() + ((7 - weekday) % 7))
+  return base.toISOString().slice(0, 10)
+}
+
+/** For a standing sheet: true when the event's copy is at least as new as the Drive file. */
+async function standingCopyIsCurrent(eventId, driveFileId, modifiedTime) {
+  const moduleInstanceId = await findOrCreateProductionDocumentsModule(eventId)
+  const { data } = await supabase
+    .from('production_docs')
+    .select('synced_at')
+    .eq('module_instance_id', moduleInstanceId)
+    .eq('gdrive_file_id', driveFileId)
+    .maybeSingle()
+  if (!data?.synced_at || !modifiedTime) return false
+  return new Date(data.synced_at).getTime() >= new Date(modifiedTime).getTime()
 }
 
 function inferDocType(description) {
@@ -641,7 +685,7 @@ async function main() {
       console.log(`  ↪ Shortcut → target ${resolvedFileId} (${resolvedMimeType})`)
     }
 
-    const { date, serviceSlugs, description, docType, allServices } = parsed
+    const { date, serviceSlugs, description, docType, allServices, standing } = parsed
     const serviceLabel = allServices ? 'all services' : serviceSlugs.join(', ')
     console.log(`  date=${date}  service=${serviceLabel}  type=${docType}`)
 
@@ -652,9 +696,17 @@ async function main() {
       skipped++; continue
     }
 
+    // Standing sheets re-sync whenever Drive says they changed; dated files sync once.
+    let isSynced = (eventId) => alreadySynced(eventId, resolvedFileId)
+    if (standing) {
+      const { data: meta } = await drive.files.get({ fileId: resolvedFileId, fields: 'modifiedTime' })
+      isSynced = (eventId) => standingCopyIsCurrent(eventId, resolvedFileId, meta?.modifiedTime)
+      console.log(`  Standing sheet for upcoming Sunday ${date} (modified ${meta?.modifiedTime ?? 'unknown'})`)
+    }
+
     // Check if all target events are already synced
     if (!FORCE) {
-      const allDone = await Promise.all(events.map(e => alreadySynced(e.id, resolvedFileId)))
+      const allDone = await Promise.all(events.map(e => isSynced(e.id)))
       if (allDone.every(Boolean)) {
         console.log(`  ✓ Already synced, skipping (use --force to re-sync)`)
         skipped++; continue
@@ -686,7 +738,7 @@ async function main() {
           for (const { slug, tabTitle, buffer, contentType, ext } of tabExports) {
             const event = events.find(e => e.slug === slug)
             if (!event) { console.log(`  ⚠ No event for tab "${tabTitle}" (${slug})`); continue }
-            if (await alreadySynced(event.id, resolvedFileId) && !FORCE) continue
+            if (await isSynced(event.id) && !FORCE) continue
 
             const storagePath = await uploadToStorage(event.id, resolvedFileId, buffer, contentType, ext)
             await upsertDocRecord(event.id, resolvedFileId, webViewLink, storagePath, docType, `${description} (${tabTitle})`)
@@ -696,7 +748,7 @@ async function main() {
           // Fallback: export whole sheet as one PDF, store for each event
           const downloaded = await downloadFile(resolvedFileId, resolvedMimeType)
           for (const e of events) {
-            if (await alreadySynced(e.id, resolvedFileId) && !FORCE) continue
+            if (await isSynced(e.id) && !FORCE) continue
             const storagePath = await uploadToStorage(e.id, resolvedFileId, downloaded.buffer, downloaded.contentType, downloaded.ext)
             await upsertDocRecord(e.id, resolvedFileId, webViewLink, storagePath, docType, description)
             console.log(`  ✓ Synced (full sheet PDF) → ${e.slug} (${(downloaded.buffer.length / 1024).toFixed(1)} KB)`)
@@ -707,7 +759,7 @@ async function main() {
         const downloaded = await downloadFile(resolvedFileId, resolvedMimeType)
 
         for (const e of events) {
-          if (await alreadySynced(e.id, resolvedFileId) && !FORCE) continue
+          if (await isSynced(e.id) && !FORCE) continue
           const storagePath = await uploadToStorage(e.id, resolvedFileId, downloaded.buffer, downloaded.contentType, downloaded.ext)
           await upsertDocRecord(e.id, resolvedFileId, webViewLink, storagePath, docType, description)
           console.log(`  ✓ Synced → ${e.slug} (${(downloaded.buffer.length / 1024).toFixed(1)} KB)`)

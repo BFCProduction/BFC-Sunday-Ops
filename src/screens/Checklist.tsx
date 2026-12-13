@@ -923,10 +923,10 @@ export function Checklist() {
               return (
                 <button key={option} onClick={() => setRole(option as Role)}
                   aria-pressed={active}
-                  className="flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"
+                  className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${active ? '' : 'bg-gray-100 text-gray-500'}`}
                   style={active
                     ? { background: option === 'All' ? '#2563eb' : ROLE_COLORS[option], color: '#fff' }
-                    : { background: '#f3f4f6', color: '#6b7280' }}>
+                    : undefined}>
                   {option}
                 </button>
               )
