@@ -19,6 +19,7 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 ## Current Scope
 
 - Home landing screen built around the focus event and the event timeline (current, upcoming, recent). On phones, a small "More" row links to Workbooks, Settings, New event (managers) and Production Support. Release notes ("What's New") live in a Settings tab
+- Dark mode, chosen per device in Settings → Appearance (Light, Dark, Match device). Implemented as one stylesheet (`src/styles/dark.css`) that re-maps the light utilities under `html.dark` using `--dark-*` tokens; when adding a new light gray or tint class, add its dark mapping there
 - Event checklist with initials, timestamps, and expandable item notes. On phones the header is a single compact line with a scrolling row of role chips. The whole row is the tap target, the role filter and a "Hide done" toggle are remembered on each device, and an accidental uncheck can be undone
 - Issue log with severity tracking, photo attachments, resolution, and Monday.com follow-up sync
 - Attendance, runtime, loudness, and weather tabs (Weather, loudness averages and loudness history are admin-only; crew see only the entry forms)

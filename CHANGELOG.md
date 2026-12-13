@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Dark mode
+
+- **Appearance setting.** Settings → App Settings → Appearance: Light, Dark, or Match device (follows the phone or computer). Saved per device (`localStorage` key `sundayops.theme`); default stays Light. `index.html` applies the choice before the page draws, so there is no white flash.
+- **How it works.** `src/styles/dark.css` re-maps the light Tailwind utilities the app already uses (gray surfaces, text, borders, and the pale status tints) under `html.dark`, driven by `--dark-*` palette tokens at the top of the file. No component needed `dark:` variants. `src/lib/theme.ts` holds the preference logic.
+- Checklist role chips, the role picker in the item editor, and the Event Overview progress ring used hard-coded light colors; they now use classes so they follow the theme. Light mode looks the same as before.
+
 ## 2026-12-13 — Issues resolve from Monday.com, reporter name on every issue
 
 - **Done in Monday resolves the issue.** New Edge Function `sync-monday-status` checks the Monday item behind each open issue. When its Status is Done, the issue is marked resolved and shows "Done in Monday.com". It runs every 15 minutes (pg_cron + pg_net) and whenever someone opens the Issue Log. An issue reopened in Sunday Ops stays open while the Monday item remains Done.

@@ -111,10 +111,10 @@ export function ItemFormModal({ item, defaultSection, defaultServiceTypeSlug, se
             <div className="flex flex-wrap gap-2">
               {CHECKLIST_ROLE_OPTIONS.map(r => (
                 <button key={r} onClick={() => setRole(r)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold transition-all"
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${role === r ? '' : 'bg-gray-100 text-gray-500'}`}
                   style={role === r
                     ? { background: ROLE_COLORS[r], color: '#fff' }
-                    : { background: '#f3f4f6', color: '#6b7280' }}>
+                    : undefined}>
                   {r}
                 </button>
               ))}
