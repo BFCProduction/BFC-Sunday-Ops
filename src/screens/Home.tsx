@@ -659,7 +659,7 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
               icon={CalendarDays}
               accent="#2563eb"
               meta="Events"
-              href="#events"
+              onClick={() => document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' })}
             />
             <GlobalToolCard
               title="Workbooks"
@@ -684,7 +684,7 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
               icon={Newspaper}
               accent="#ea580c"
               meta="What's new"
-              href="#whats-new"
+              onClick={() => document.getElementById('whats-new')?.scrollIntoView({ behavior: 'smooth' })}
             />
             {isAdmin && (
               <GlobalToolCard

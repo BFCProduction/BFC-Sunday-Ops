@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { AuthProvider }   from './context/AuthContext'
 import { useAuth }        from './context/authState'
 import { triggerPcoSync } from './lib/adminApi'
@@ -21,8 +21,9 @@ import { Settings }       from './screens/Settings'
 import { EventModules } from './screens/EventModules'
 import { Workbooks }      from './screens/Workbooks'
 import type { Session }   from './types'
+import { initialRoute, parseRoute, rememberRoute, routeHash, type Screen } from './lib/route'
 
-export type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks'
+export type { Screen }
 
 // ── Root: provides auth context ───────────────────────────────────────────────
 export default function App() {
@@ -84,7 +85,9 @@ function getActiveFocusSession(sessions: Session[], now = new Date()): Session |
 // ── Main app ──────────────────────────────────────────────────────────────────
 function AppMain() {
   const { sessionToken } = useAuth()
-  const [screen,      setScreen]      = useState<Screen>('home')
+  // Where to open: the URL hash, else a recent route on this device, else Home.
+  const [startRoute] = useState(initialRoute)
+  const [screen,      setScreen]      = useState<Screen>(startRoute.screen)
   const [timezone,    setTimezone]    = useState(CHURCH_TIME_ZONE)
 
   // The operational Sunday date — anchor for "today" and isViewingPast
@@ -128,10 +131,16 @@ function AppMain() {
       setAllSessions(sessions)
 
       const focusSession = getActiveFocusSession(sessions) ?? sessions[0] ?? null
-      setSession(focusSession)
       setTodaySundayDate(focusSession?.date ?? '')
 
-      await refreshIssueCount(focusSession)
+      // A linked or restored event wins over the focus event, if it still exists.
+      const routedSession = startRoute.eventId
+        ? sessions.find(s => s.id === startRoute.eventId) ?? await getEventById(startRoute.eventId)
+        : null
+      const openSession = routedSession ?? focusSession
+      setSession(openSession)
+
+      await refreshIssueCount(openSession)
 
       // Background PCO sync — fire after sessions are loaded so the UI isn't
       // blocked. PCO sync only updates names/pco_plan_id on existing events;
@@ -147,7 +156,31 @@ function AppMain() {
     init()
       .catch(err => { setError((err as Error).message); setLoading(false) })
       .then(() => setLoading(false))
-  }, [sessionToken])
+  }, [sessionToken, startRoute])
+
+  // ── URL sync ────────────────────────────────────────────────────────────────
+  // Every screen or event change becomes a history entry, so the back button
+  // and refresh work. The first sync replaces the entry instead of adding one.
+  const syncedOnceRef = useRef(false)
+  // Event a back/forward navigation is still loading; don't write the URL
+  // until it arrives, or the old event would be pushed as a new entry.
+  const pendingEventIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (loading) return
+    if (pendingEventIdRef.current) {
+      if (pendingEventIdRef.current !== session?.id) return
+      pendingEventIdRef.current = null
+    }
+    const route = { screen, eventId: session?.id ?? null }
+    const hash = routeHash(route)
+    if (window.location.hash !== hash) {
+      const url = window.location.pathname + window.location.search + hash
+      if (syncedOnceRef.current) window.history.pushState(null, '', url)
+      else window.history.replaceState(null, '', url)
+    }
+    syncedOnceRef.current = true
+    rememberRoute(route)
+  }, [loading, screen, session?.id])
 
   // ── Navigation ──────────────────────────────────────────────────────────────
   const navigateToEvent = useCallback(async (eventId: string) => {
@@ -157,6 +190,35 @@ function AppMain() {
     setSession(found)
     void refreshIssueCount(found)
   }, [allSessions])
+
+  // Back/forward buttons and hand-edited URLs.
+  const navigateToEventRef = useRef(navigateToEvent)
+  useEffect(() => { navigateToEventRef.current = navigateToEvent }, [navigateToEvent])
+  const sessionIdRef = useRef<string | null>(null)
+  useEffect(() => { sessionIdRef.current = session?.id ?? null }, [session?.id])
+  useEffect(() => {
+    function applyLocation() {
+      const route = parseRoute(window.location.hash)
+      if (!route) return
+      setScreen(route.screen)
+      if (route.eventId && route.eventId !== sessionIdRef.current) {
+        const targetId = route.eventId
+        pendingEventIdRef.current = targetId
+        // If the event can't be loaded (e.g. deleted), stop waiting for it.
+        void navigateToEventRef.current(targetId).finally(() => {
+          if (pendingEventIdRef.current === targetId && sessionIdRef.current !== targetId) {
+            pendingEventIdRef.current = null
+          }
+        })
+      }
+    }
+    window.addEventListener('popstate', applyLocation)
+    window.addEventListener('hashchange', applyLocation)
+    return () => {
+      window.removeEventListener('popstate', applyLocation)
+      window.removeEventListener('hashchange', applyLocation)
+    }
+  }, [])
 
   const navigateSunday = useCallback(async (date: string) => {
     const found = await getFirstEventForDate(date)
