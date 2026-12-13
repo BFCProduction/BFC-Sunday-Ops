@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Event Data saves itself
+
+- **Attendance, Runtimes and Loudness autosave.** Entries save 1.5 seconds after you stop typing, when you leave a field, press Enter, leave the tab or switch events. The Save button stays for the confirming tap ("Saved ✓"), and a status line under it shows "Saved at <time>" or what went wrong. The browser asks before closing the page with an unsaved edit. New hook `src/lib/useAutosave.ts` and `SaveBar` component.
+- **Runtimes write only what changed.** Saving no longer re-stamps every runtime's capture time; the "Saved at" time on a row updates when that row saves.
+- **Fix:** switching to an event with no runtime values used to keep showing the previous event's values; the list now clears.
+
 ## 2026-12-13 — Phone-first Home, What's New moves to Settings, IO sheet syncs every Sunday
 
 - **Home is about the event, not tools.** Removed the Home header band and the Global Tools cards; the bottom nav already reaches every main screen. The focus event card is now the first thing on the page. On phones a small "More" row at the bottom links to Workbooks, Settings, New event (managers and admins) and Production Support.

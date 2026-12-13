@@ -8,6 +8,8 @@ import {
   useRecentServiceHistory,
 } from './historyData'
 import { ServiceHistoryTable } from './history'
+import { SaveBar } from './SaveBar'
+import { useAutosave } from '../../lib/useAutosave'
 
 function toServiceType(slug: string): string {
   if (slug === 'sunday-9am')  return 'regular_9am'
@@ -18,13 +20,11 @@ function toServiceType(slug: string): string {
 export function Attendance() {
   const {
     activeEventId, serviceTypeName, serviceTypeColor,
-    serviceTypeSlug, sessionDate, eventName,
+    serviceTypeSlug, sessionDate, eventName, timezone,
   } = useSunday()
 
   const [count,  setCount]  = useState('')
-  const [saved,  setSaved]  = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const {
     rows: historyRows,
     loading: historyLoading,
@@ -43,26 +43,35 @@ export function Attendance() {
         .eq('event_id', activeEventId)
         .maybeSingle()
 
-      if (!cancelled) setCount(data?.in_person_attendance?.toString() ?? '')
+      if (!cancelled) {
+        setCount(data?.in_person_attendance?.toString() ?? '')
+        setLoadedFor(activeEventId)
+      }
     }
 
     load()
     return () => { cancelled = true }
   }, [activeEventId])
 
-  // ── Save ──────────────────────────────────────────────────────────────────
-  const submit = async () => {
-    setSaving(true)
-    setNotice('')
-
-    try {
-      if (!activeEventId) throw new Error('No active event is selected.')
-
-      const attendanceCount = count ? parseInt(count, 10) : null
+  // ── Save (automatic, plus the Submit button) ──────────────────────────────
+  const autosave = useAutosave({
+    recordKey: loadedFor,
+    ready: loadedFor !== null && loadedFor === activeEventId,
+    value: {
+      eventId: loadedFor,
+      count,
+      sessionDate,
+      serviceType: toServiceType(serviceTypeSlug),
+      serviceLabel: serviceTypeSlug === 'special' ? (eventName ?? null) : null,
+    },
+    save: async snapshot => {
+      if (!snapshot.eventId) throw new Error('No active event is selected.')
+      const parsed = snapshot.count ? parseInt(snapshot.count, 10) : null
+      const attendanceCount = parsed !== null && Number.isFinite(parsed) ? parsed : null
       const { data: existing, error: existingError } = await supabase
         .from('service_records')
         .select('id')
-        .eq('event_id', activeEventId)
+        .eq('event_id', snapshot.eventId)
         .maybeSingle()
       if (existingError) throw existingError
 
@@ -74,23 +83,16 @@ export function Attendance() {
         if (error) throw error
       } else {
         const { error } = await supabase.from('service_records').insert({
-          event_id:             activeEventId,
-          service_date:         sessionDate,
-          service_type:         toServiceType(serviceTypeSlug),
-          service_label:        serviceTypeSlug === 'special' ? (eventName ?? null) : null,
+          event_id:             snapshot.eventId,
+          service_date:         snapshot.sessionDate,
+          service_type:         snapshot.serviceType,
+          service_label:        snapshot.serviceLabel,
           in_person_attendance: attendanceCount,
         })
         if (error) throw error
       }
-
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Attendance could not be saved.')
-    } finally {
-      setSaving(false)
-    }
-  }
+    },
+  })
 
   return (
     <div className="space-y-4 fade-in">
@@ -103,14 +105,15 @@ export function Attendance() {
           <label className="block text-gray-500 text-xs font-medium mb-1.5">Attendance Count</label>
           <input
             type="number"
+            inputMode="numeric"
             placeholder="e.g. 312"
             value={count}
             onChange={e => setCount(e.target.value)}
+            onBlur={() => { void autosave.flush() }}
             onKeyDown={e => {
               if (e.key === 'Enter') {
                 e.preventDefault()
                 e.currentTarget.blur()
-                submit()
               }
             }}
             className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-blue-500"
@@ -118,18 +121,14 @@ export function Attendance() {
         </div>
       </Card>
 
-      <button
-        onClick={submit}
-        disabled={saving}
-        className={`px-8 py-2.5 rounded-lg font-semibold text-sm transition-all ${
-          saved
-            ? 'bg-emerald-600 text-white'
-            : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95 disabled:opacity-60'
-        }`}
-      >
-        {saving ? 'Saving...' : saved ? 'Saved' : 'Submit Attendance'}
-      </button>
-      {notice && <p className="text-red-600 text-xs font-medium">{notice}</p>}
+      <SaveBar
+        status={autosave.status}
+        savedAt={autosave.savedAt}
+        error={autosave.error}
+        timezone={timezone}
+        label="Submit Attendance"
+        onSave={() => { void autosave.saveNow() }}
+      />
 
       <ServiceHistoryTable
         title="Past 10 Sundays"
