@@ -432,7 +432,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
                 <button
                   type="button"
                   onClick={() => initiatePCOLogin()}
-                  className="mt-3 px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+                  className="mt-3 px-3 py-2 rounded-lg bg-accent text-accent-ink text-xs font-semibold hover:bg-accent-hover"
                 >
                   Sign in again with Planning Center
                 </button>

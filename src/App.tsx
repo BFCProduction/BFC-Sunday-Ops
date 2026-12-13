@@ -40,7 +40,7 @@ function AppShell() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#111827' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--frame)' }}>
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-3" />
           <p className="text-white/40 text-sm">Loading…</p>
@@ -267,7 +267,7 @@ function AppMain() {
     }}>
       {/* h-dvh, not h-screen: on iOS Safari 100vh includes the area behind the
           browser toolbar, which left the bottom of long pages unreachable. */}
-      <div className="h-screen h-dvh flex flex-col overflow-hidden" style={{ background: '#111827' }}>
+      <div className="h-screen h-dvh flex flex-col overflow-hidden" style={{ background: 'var(--frame)' }}>
         <SiteHeader allSessions={allSessions} onGoToDashboard={() => setScreen('home')} onSessionsChange={setAllSessions} />
         <div className="flex flex-1 min-h-0">
           <Sidebar

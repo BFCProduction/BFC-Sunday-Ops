@@ -381,7 +381,7 @@ export function Runtimes() {
           <button
             type="button"
             onClick={openAddRuntime}
-            className="flex items-center gap-1.5 px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 bg-accent text-accent-ink rounded-lg text-xs font-semibold hover:bg-accent-hover transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Runtime
@@ -397,7 +397,7 @@ export function Runtimes() {
             <button
               type="button"
               onClick={openAddRuntime}
-              className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors"
+              className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 bg-accent text-accent-ink rounded-lg text-xs font-semibold hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Runtime

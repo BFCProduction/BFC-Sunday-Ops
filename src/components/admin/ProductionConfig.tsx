@@ -216,7 +216,7 @@ function ListManager({ title, description, icon, addPlaceholder, rows, onAdd, on
         <button
           onClick={() => void run(async () => { await onAdd(newName); setNewName('') })}
           disabled={busy || !newName.trim()}
-          className="flex items-center gap-1.5 px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap">
+          className="flex items-center gap-1.5 px-3 py-2 bg-accent text-accent-ink rounded-lg text-sm font-semibold hover:bg-accent-hover disabled:opacity-50 whitespace-nowrap">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Add
         </button>
       </div>
@@ -361,7 +361,7 @@ function RolesManager({
         </div>
         <button onClick={() => void run(async () => { await createRole(sessionToken, toInput(draft), nextSortOrder(roles)); setDraft(emptyRole) })}
           disabled={busy || !draft.name.trim()}
-          className="flex items-center gap-1.5 px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap">
+          className="flex items-center gap-1.5 px-3 py-2 bg-accent text-accent-ink rounded-lg text-sm font-semibold hover:bg-accent-hover disabled:opacity-50 whitespace-nowrap">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Add
         </button>
       </div>
@@ -644,7 +644,7 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
           <button
             onClick={() => void saveDefaults()}
             disabled={saving || !selectedRoleId}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-40">
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover disabled:opacity-40">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save defaults
           </button>
           <span className="text-xs text-gray-400">Talk cycles Off → Momentary → Latch → Latch/Momentary. Listen cycles Off → Listen → Listen on Talk. Program is on/off.</span>

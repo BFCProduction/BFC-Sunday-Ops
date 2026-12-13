@@ -50,7 +50,7 @@ export function SiteHeader({ allSessions, onGoToDashboard, onSessionsChange }: S
   return (
     <header
       className="site-header flex-shrink-0"
-      style={{ background: '#1a1a1a' }}
+      style={{ background: 'var(--frame)', borderBottom: '1px solid var(--frame-line)' }}
     >
       {/* Main header row */}
       <div className="flex items-center justify-between px-4 md:px-6 h-14">
@@ -84,7 +84,7 @@ export function SiteHeader({ allSessions, onGoToDashboard, onSessionsChange }: S
                   className="w-7 h-7 rounded-full object-cover ring-1 ring-white/10"
                 />
               ) : (
-                <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
+                <div className="w-7 h-7 rounded-full bg-neutral-700 flex items-center justify-center flex-shrink-0">
                   <span className="text-white text-xs font-bold leading-none">
                     {user.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
                   </span>
@@ -95,7 +95,7 @@ export function SiteHeader({ allSessions, onGoToDashboard, onSessionsChange }: S
               <div className="hidden md:flex items-center gap-1.5">
                 <span className="text-gray-300 text-xs">{user.name}</span>
                 {isAdmin && (
-                  <ShieldCheck className="w-3.5 h-3.5 text-blue-400" aria-label="Admin" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-gray-300" aria-label="Admin" />
                 )}
               </div>
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-13 — Clean house, part 1: BFC Production black and white
+
+- **One black frame.** The header, desktop sidebar, phone tab bar, loading screen and login screen now share one black (`--frame`), instead of four slightly different ones. The header gets a hairline under it; the phone tab bar's active dot and the sidebar's hover accents are white instead of blue.
+- **Primary buttons are black and white.** Save, Add, Submit and the other main actions are black with white text in light mode and white with black text in dark mode (`bg-accent` / `text-accent-ink` / `hover:bg-accent-hover`). Blue now mostly means Video; remaining blue selection and link states are next.
+- **Neutral grays.** Tailwind's blue-tinted `gray` is swapped for a true neutral gray (`tailwind.config.js`), and dark mode's palette is neutral black instead of blue-black.
+- **Design tokens.** Semantic colours live as CSS variables: light values in `src/index.css`, dark values at the top of `src/styles/dark.css` (`--frame`, `--page`, `--surface`, `--ink`, `--ink-muted`, `--line`, `--accent`, `--accent-hover`, `--accent-ink`), exposed as Tailwind colours of the same names. The `--dark-*` steps used by the dark remaps now build on them.
+- Design study and mock-ups: Sunday Ops visual directions page (Direction A, "Clean house").
+
 ## 2026-12-13 — Fix "permission denied for table app_config" in Settings
 
 - **Timezone save works again.** Settings saved the church timezone by writing `app_config` straight from the browser, which the database no longer allows ("Failed to save: permission denied for table app_config"). It now saves through a new admin-only Edge Function, `app-config-admin`, which only accepts known keys (`church_timezone`, validated as an IANA zone). The Church Timezone card shows only to admins and its button now reads "Save timezone".

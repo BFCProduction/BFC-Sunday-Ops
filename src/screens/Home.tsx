@@ -333,7 +333,7 @@ function EventRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="min-w-0 truncate text-sm font-bold text-gray-900">{eventTitle(session)}</h3>
-            {selected && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">Selected</span>}
+            {selected && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-ink">Selected</span>}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
             <span className="inline-flex items-center gap-1">

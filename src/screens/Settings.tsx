@@ -299,7 +299,7 @@ export function Settings() {
               <button
                 onClick={saveTimezone}
                 disabled={savingTz || !churchTimezone.trim()}
-                className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 whitespace-nowrap mt-0.5">
+                className="px-5 py-2.5 bg-accent text-accent-ink rounded-lg text-sm font-semibold hover:bg-accent-hover disabled:opacity-60 whitespace-nowrap mt-0.5">
                 {savingTz ? 'Saving…' : 'Save timezone'}
               </button>
             </div>
@@ -485,7 +485,7 @@ export function Settings() {
                           className={`flex-shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors
                             disabled:cursor-not-allowed disabled:opacity-50
                             ${u.access_level === 'admin'
-                              ? 'border-blue-600 bg-blue-600 text-white'
+                              ? 'border-accent bg-accent text-accent-ink'
                               : u.access_level === 'manager'
                                 ? 'border-violet-200 bg-violet-50 text-violet-700'
                                 : 'border-gray-200 bg-gray-100 text-gray-600'
