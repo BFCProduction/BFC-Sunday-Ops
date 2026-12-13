@@ -19,13 +19,12 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 ## Current Scope
 
 - Home landing screen with global tool cards, focus event, event timeline, and public "What's New" update feed
-- Event checklist with initials, timestamps, and expandable item notes
+- Event checklist with initials, timestamps, and expandable item notes. The whole row is the tap target, the role filter and a "Hide done" toggle are remembered on each device, and an accidental uncheck can be undone
 - Issue log with severity tracking, photo attachments, resolution, and Monday.com follow-up sync
-- Attendance, runtime, loudness, weather, and evaluation tabs
-- Anonymous multi-submission post-service evaluation with outcome-based questions and admin-only aggregate response review
+- Attendance, runtime, loudness, and weather tabs (Weather, loudness averages and loudness history are admin-only; crew see only the entry forms)
 - Admin Settings page: event-based report export, configurable church timezone, checklist template manager, and People & Access admin management
 - Admin mode for checklist items, runtime definitions, issue cleanup, and weather settings
-- Event/service report export with logo, KPIs, issues, and evaluation responses
+- Event/service report export with logo, KPIs, attendance, runtimes, issues, checklist exceptions, and weather
 - Event-native service data and analytics path: attendance, runtimes, loudness, weather, stream analytics, and imports sync through event-linked `service_records`
 - ProPresenter relay script for runtime capture
 - **Unified events** — Sunday services and standalone events share one chronological event model, with reusable templates, template seeding at event creation, per-event checklist snapshots, and unified navigation
@@ -37,7 +36,7 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 - **PCO schedule integration** — the dashboard "Today's Schedule" pulls event-specific plan times from the linked Planning Center plan when available
 - **PCO Run of Show** — the dashboard pulls the ordered plan items from the linked PCO plan and displays them as a full-height Run of Show card (no inner scroll; the page scrolls) with computed start times, type icons, song keys, durations, and item descriptions
 - **PCO sync** — updates existing manually-created events with PCO plan metadata (name, date); no longer auto-creates Sunday Ops events
-- **Mobile floating pill nav** — bottom navigation on mobile is a dark floating pill (80% width, centered) with white active state and a blue dot indicator
+- **Mobile floating pill nav** — bottom navigation on mobile is a dark floating pill with white active state and a blue dot indicator. Tabs: Home, ROS (Event Overview with the Run of Show), Modules, Check, Issues, Data
 - **Event and Workbook Modules** — live operational documents owned by exactly one Event or Workbook. Desktop uses owner/module tabs; mobile uses accordions. Managers can add, rename, reorder, archive, restore, and apply PCO-folder defaults without deleting module contents.
 - **Production Documents module** — Event- or Workbook-owned stage plots, input lists, run sheets, and other files; Google Drive auto-sync via a service account + filename convention; signed PDF uploads or Drive/Sheets links for signed-in users; Manager-only deletion; document-type tabs open the active document directly, with a compact selector when a type contains multiple files.
 - **Workbooks** — a scheduling layer above events for multi-event / multi-day productions (conferences, assemblies). Reachable from the sidebar, mobile nav, and Home. Schedule/configuration writes remain gated while every signed-in user can edit live module content and Managers/Admins organize modules. Includes:
@@ -86,7 +85,7 @@ Live now:
 - Checklist blueprint data is seeded into Supabase on first run; live checklist work happens through per-event `event_checklist_items` snapshots.
 - Dashboard checklist counts now come from the live event checklist snapshot for the selected event.
 - Operators can set persistent checklist initials once and reuse them for multiple checkoffs.
-- Checklist items with notes show a chevron indicator; tapping the task label slides the note open inline.
+- Checklist items with notes show a chevron button; tapping the chevron slides the note open inline, and tapping anywhere else on the row checks the item.
 - Checklist section and subsection fields use dropdowns with an "Add new…" option in the item edit modal; free-text fallback is gone.
 - Checklist items can be dragged to reorder within each section in admin mode; order is persisted to `sort_order`.
 - Event checklist completions and event checklist items subscribe to Supabase Realtime (both tables are in the `supabase_realtime` publication as of migration `069`) so the list updates across devices without a page refresh. As a fallback the checklist re-reads when the app returns to the foreground, after a reconnect, and every 60 seconds while visible. A header refresh button and pull-to-refresh on phones/tablets force a re-read. Checking an item someone else already checked keeps their name and time.
@@ -202,8 +201,7 @@ Still pending:
 - **YouTube live relay first live test** — `scripts/fetch-youtube.js` is event-native but not yet verified against a live Sunday stream
 - Historical script burn-down follow-up — see `docs/operational-script-inventory.md` for guarded scripts and remaining archive cleanup.
 - Any downstream reporting beyond manual report export
-- Harden evaluation response privacy at the Supabase/RLS or Edge Function layer if response visibility needs to be enforced beyond the current admin-only UI path.
-- Stream analytics section in Evaluation still reads from the legacy `stream_analytics` table via `sunday_id`.
+- The `evaluations` table and its rows remain in the database after the Evaluation feature was removed from the app (2026-12-13). Drop it with a migration once the data is no longer wanted.
 - Workbook follow-ups: verify crew pay against a real paid production; add payroll review/finalize/lock; confirm the safe no-notify PCO assignment write path; and design the Workbook-wide mobile experience.
 - Intercom-specific follow-up: attach assignments to individually tracked packs after the future equipment/assets layer exists. Current assignments intentionally stop at wired vs wireless.
 

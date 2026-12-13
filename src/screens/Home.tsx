@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle, BarChart2, Calendar, CalendarDays, CheckCircle2,
   ChevronRight, Clock3, ClipboardCheck, ExternalLink, FolderOpen, Home as HomeIcon,
-  Newspaper, Plus, Settings as SettingsIcon, Star, BookOpen,
+  Newspaper, Plus, Settings as SettingsIcon, BookOpen,
   type LucideIcon,
 } from 'lucide-react'
 import { ensureEventChecklistSeeded, supabase } from '../lib/supabase'
@@ -15,7 +15,7 @@ import { Card } from '../components/ui/Card'
 import { SectionLabel } from '../components/ui/SectionLabel'
 import type { Session } from '../types'
 
-type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation' | 'settings' | 'docs' | 'workbooks'
+type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks'
 
 interface HomeProps {
   allSessions: Session[]
@@ -179,20 +179,12 @@ function makeChecklistStats(done: number, total: number): ChecklistStats {
 }
 
 function getReadiness(
-  session: Session,
   status: EventStatus,
   checklist: ChecklistStats | undefined,
   issues: IssueStats | undefined,
-  evaluationCount: number | undefined,
-  now: number,
 ): Readiness {
   if ((issues?.high ?? 0) > 0) {
     return { label: 'Needs attention', className: 'bg-red-50 text-red-700 border-red-200' }
-  }
-
-  const evalExpected = status === 'recent' || status === 'past' || (status === 'today' && startMs(session) < now)
-  if (evalExpected && (evaluationCount ?? 0) === 0) {
-    return { label: 'Needs eval', className: 'bg-amber-50 text-amber-700 border-amber-200' }
   }
 
   if (!checklist || checklist.total === 0) {
@@ -315,50 +307,15 @@ function IssueSignal({
   )
 }
 
-function EvaluationSignal({
-  status,
-  count,
-  now,
-  session,
-}: {
-  status: EventStatus
-  count?: number
-  now: number
-  session: Session
-}) {
-  const evalExpected = status === 'recent' || status === 'past' || (status === 'today' && startMs(session) < now)
-  if ((count ?? 0) > 0) {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-        <Star className="w-3.5 h-3.5" />
-        {count} eval{count === 1 ? '' : 's'}
-      </span>
-    )
-  }
-
-  if (evalExpected) {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
-        <Star className="w-3.5 h-3.5" />
-        Needs eval
-      </span>
-    )
-  }
-
-  return null
-}
-
 function EventRow({
   session,
   status,
   selected,
   stats,
   checklistStats,
-  evaluationCount,
   issueStatsLoaded,
   issueStatsError,
   today,
-  now,
   onOpen,
 }: {
   session: Session
@@ -366,14 +323,12 @@ function EventRow({
   selected: boolean
   stats?: IssueStats
   checklistStats?: ChecklistStats
-  evaluationCount?: number
   issueStatsLoaded: boolean
   issueStatsError: boolean
   today: string
-  now: number
   onOpen: (session: Session) => void
 }) {
-  const readiness = getReadiness(session, status, checklistStats, stats, evaluationCount, now)
+  const readiness = getReadiness(status, checklistStats, stats)
 
   return (
     <button
@@ -408,7 +363,6 @@ function EventRow({
             <ReadinessPill readiness={readiness} />
             <EventBadge session={session} />
             <IssueSignal stats={stats} loaded={issueStatsLoaded} hasError={issueStatsError} />
-            <EvaluationSignal status={status} count={evaluationCount} now={now} session={session} />
           </div>
           <ChecklistProgress stats={checklistStats} />
         </div>
@@ -518,7 +472,6 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
   const { isAdmin, isManager, sessionToken } = useAdmin()
   const [issueStats, setIssueStats] = useState<Record<string, IssueStats>>({})
   const [checklistStats, setChecklistStats] = useState<Record<string, ChecklistStats>>({})
-  const [evaluationCounts, setEvaluationCounts] = useState<Record<string, number>>({})
   const [issueStatsLoaded, setIssueStatsLoaded] = useState(true)
   const [issueStatsError, setIssueStatsError] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -609,7 +562,6 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
         const [
           eventScopedItemRes,
           eventScopedCompletionRes,
-          evaluationRes,
         ] = await Promise.all([
           eventScopedChecklistIds.length > 0
             ? supabase
@@ -623,10 +575,6 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
               .select('event_id, item_id')
               .in('event_id', eventScopedChecklistIds)
             : Promise.resolve({ data: [], error: null }),
-          supabase
-            .from('evaluations')
-            .select('event_id')
-            .in('event_id', ids),
         ])
 
         if (cancelled) return
@@ -634,7 +582,6 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
         for (const result of [
           eventScopedItemRes,
           eventScopedCompletionRes,
-          evaluationRes,
         ]) {
           if (result.error) throw result.error
         }
@@ -656,19 +603,11 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
           )
         }
 
-        const nextEvaluationCounts: Record<string, number> = {}
-        for (const row of (evaluationRes.data ?? []) as Array<{ event_id: string | null }>) {
-          if (!row.event_id) continue
-          nextEvaluationCounts[row.event_id] = (nextEvaluationCounts[row.event_id] ?? 0) + 1
-        }
-
         setChecklistStats(nextChecklistStats)
-        setEvaluationCounts(nextEvaluationCounts)
       } catch (error) {
         if (cancelled) return
         console.warn('Unable to load home event signals:', error)
         setChecklistStats({})
-        setEvaluationCounts({})
       }
     }
 
@@ -686,9 +625,8 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
   const focusStatus = focusEvent ? getStatus(focusEvent, today, now) : null
   const focusChecklistStats = focusEvent ? checklistStats[focusEvent.id] : undefined
   const focusIssueStats = focusEvent ? issueStats[focusEvent.id] : undefined
-  const focusEvaluationCount = focusEvent ? evaluationCounts[focusEvent.id] : undefined
   const focusReadiness = focusEvent && focusStatus
-    ? getReadiness(focusEvent, focusStatus, focusChecklistStats, focusIssueStats, focusEvaluationCount, now)
+    ? getReadiness(focusStatus, focusChecklistStats, focusIssueStats)
     : null
 
   return (
@@ -788,14 +726,6 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
                       <p className="mt-1 text-sm text-gray-500">{eventMeta(focusEvent)} · {relativeTiming(focusEvent, today, now)}</p>
                       <div className="mt-3 flex flex-wrap items-center gap-3">
                         <IssueSignal stats={focusIssueStats} loaded={issueStatsLoaded} hasError={issueStatsError} />
-                        {focusStatus && (
-                          <EvaluationSignal
-                            status={focusStatus}
-                            count={focusEvaluationCount}
-                            now={now}
-                            session={focusEvent}
-                          />
-                        )}
                       </div>
                       <ChecklistProgress stats={focusChecklistStats} />
                     </div>
@@ -811,13 +741,12 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 border-t border-gray-100 md:grid-cols-5">
+                <div className="grid grid-cols-2 border-t border-gray-100 md:grid-cols-4">
                   {[
                     { label: 'Docs',       icon: FolderOpen,     screen: 'docs'       as Screen },
                     { label: 'Checklist',  icon: ClipboardCheck, screen: 'checklist'  as Screen },
                     { label: 'Issues',     icon: AlertTriangle,  screen: 'issues'     as Screen },
                     { label: 'Data',       icon: BarChart2,      screen: 'data'       as Screen },
-                    { label: 'Eval',       icon: Star,           screen: 'evaluation' as Screen },
                   ].map(action => {
                     const Icon = action.icon
                     return (
@@ -855,11 +784,9 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
                   selected={session.id === activeEventId}
                   stats={issueStats[session.id]}
                   checklistStats={checklistStats[session.id]}
-                  evaluationCount={evaluationCounts[session.id]}
                   issueStatsLoaded={issueStatsLoaded}
                   issueStatsError={issueStatsError}
                   today={today}
-                  now={now}
                   onOpen={openEvent}
                 />
               ))}
@@ -884,11 +811,9 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
                   selected={session.id === activeEventId}
                   stats={issueStats[session.id]}
                   checklistStats={checklistStats[session.id]}
-                  evaluationCount={evaluationCounts[session.id]}
                   issueStatsLoaded={issueStatsLoaded}
                   issueStatsError={issueStatsError}
                   today={today}
-                  now={now}
                   onOpen={openEvent}
                 />
               ))}

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef, useMemo, Fragment } from 'react'
-import { CheckCircle2, ChevronDown, ChevronRight, GripVertical, Pencil, Trash2, Plus, Settings2, X, LayoutTemplate, BookmarkPlus, RefreshCw } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ChevronRight, GripVertical, Pencil, Trash2, Plus, Settings2, X, LayoutTemplate, BookmarkPlus, RefreshCw, Eye, EyeOff } from 'lucide-react'
 import {
   DndContext, closestCenter, PointerSensor, KeyboardSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -18,7 +18,27 @@ import { usePullToRefresh, PULL_THRESHOLD } from '../lib/usePullToRefresh'
 import type { EventChecklistItem, EventChecklistCompletion, EventTemplateItem, Role } from '../types'
 
 interface CompletionMap {
-  [itemId: string]: { initials: string; time: string }
+  [itemId: string]: { initials: string; time: string; completedAt: string }
+}
+
+// Per-device checklist preferences, so a crew member's role filter and
+// "hide done" choice survive leaving the screen or reloading the app.
+const ROLE_PREF_KEY = 'sundayops.checklist.role'
+const HIDE_DONE_PREF_KEY = 'sundayops.checklist.hideDone'
+
+function readPref(key: string): string | null {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+
+function writePref(key: string, value: string) {
+  try { localStorage.setItem(key, value) } catch { /* storage unavailable: keep in memory only */ }
+}
+
+interface UndoState {
+  uid: string
+  label: string
+  initials: string
+  completedAt: string
 }
 
 interface Row {
@@ -250,7 +270,17 @@ function SortableRow({
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-start gap-3 px-4 py-2.5 ${isLast ? '' : 'border-b border-gray-50'} ${chk && !editMode ? 'opacity-50' : ''} hover:bg-gray-50/50 transition-colors bg-white`}
+      // Outside edit mode the whole row is the tap target (min 44px tall),
+      // so crew can check items one-handed on a phone.
+      onClick={editMode ? undefined : onToggleCheck}
+      role={editMode ? undefined : 'checkbox'}
+      aria-checked={editMode ? undefined : Boolean(chk)}
+      tabIndex={editMode ? undefined : 0}
+      onKeyDown={editMode ? undefined : event => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); onToggleCheck() }
+      }}
+      className={`flex items-start gap-3 px-4 py-3 min-h-[44px] ${isLast ? '' : 'border-b border-gray-50'} ${chk && !editMode ? 'opacity-50' : ''} ${editMode ? '' : 'cursor-pointer select-none active:bg-gray-100'} hover:bg-gray-50/50 transition-colors bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500`}
     >
       {editMode && (
         <button
@@ -265,26 +295,35 @@ function SortableRow({
       )}
 
       {!editMode && (
-        <button
-          onClick={onToggleCheck}
-          className={`flex-shrink-0 mt-0.5 w-[18px] h-[18px] rounded border-2 flex items-center justify-center transition-all ${
-            chk ? 'bg-emerald-500 border-emerald-500' : 'border-gray-300 hover:border-gray-400'
+        <span
+          aria-hidden="true"
+          className={`flex-shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all ${
+            chk ? 'bg-emerald-500 border-emerald-500' : 'border-gray-300'
           }`}
         >
-          {chk && <CheckCircle2 className="w-3 h-3 text-white" strokeWidth={3} />}
-        </button>
+          {chk && <CheckCircle2 className="w-4 h-4 text-white" strokeWidth={3} />}
+        </span>
       )}
 
       <div className="flex-1 min-w-0">
         {note ? (
-          <button onClick={onToggleNote} className="flex items-start gap-1 text-left w-full group">
-            <span className={`text-sm leading-snug ${chk && !editMode ? 'line-through text-gray-400' : 'text-gray-800'}`}>
+          <div className="flex items-start gap-1 w-full">
+            <span className={`text-sm leading-snug pt-0.5 ${chk && !editMode ? 'line-through text-gray-400' : 'text-gray-800'}`}>
               {text}
             </span>
-            <ChevronRight className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-gray-300 group-hover:text-gray-400 transition-transform duration-200 ${expandedNote ? 'rotate-90' : ''}`} />
-          </button>
+            {/* Separate target so opening a note never checks the item. */}
+            <button
+              type="button"
+              onClick={event => { event.stopPropagation(); onToggleNote() }}
+              aria-label={expandedNote ? 'Hide note' : 'Show note'}
+              aria-expanded={expandedNote}
+              className="-my-2 -mr-1 p-2 flex-shrink-0 rounded-lg text-gray-300 hover:text-gray-500 hover:bg-gray-100"
+            >
+              <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${expandedNote ? 'rotate-90' : ''}`} />
+            </button>
+          </div>
         ) : (
-          <p className={`text-sm leading-snug ${chk && !editMode ? 'line-through text-gray-400' : 'text-gray-800'}`}>
+          <p className={`text-sm leading-snug pt-0.5 ${chk && !editMode ? 'line-through text-gray-400' : 'text-gray-800'}`}>
             {text}
           </p>
         )}
@@ -338,7 +377,16 @@ export function Checklist() {
 
   const [eventItems, setEventItems] = useState<EventChecklistItem[]>([])
   const [eventCompletions, setEventCompletions] = useState<CompletionMap>({})
-  const [role, setRole] = useState<Role>('All')
+  const [role, setRole] = useState<Role>(() => {
+    const saved = readPref(ROLE_PREF_KEY)
+    return saved && (ROLES as readonly string[]).includes(saved) ? saved as Role : 'All'
+  })
+  const [hideDone, setHideDone] = useState(() => readPref(HIDE_DONE_PREF_KEY) === '1')
+  const [undo, setUndo] = useState<UndoState | null>(null)
+  const undoTimerRef = useRef<number | null>(null)
+  useEffect(() => { writePref(ROLE_PREF_KEY, role) }, [role])
+  useEffect(() => { writePref(HIDE_DONE_PREF_KEY, hideDone ? '1' : '0') }, [hideDone])
+  useEffect(() => () => { if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current) }, [])
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({})
@@ -396,7 +444,7 @@ export function Checklist() {
     if (seq !== completionsSeqRef.current || curEventId !== activeEventIdRef.current) return
     const map: CompletionMap = {}
     for (const c of (data || []) as EventChecklistCompletion[]) {
-      map[c.item_id] = { initials: c.initials, time: formatClock(new Date(c.completed_at)) }
+      map[c.item_id] = { initials: c.initials, time: formatClock(new Date(c.completed_at)), completedAt: c.completed_at }
     }
     setEventCompletions(map)
   }, [setEventCompletions])
@@ -595,7 +643,8 @@ export function Checklist() {
   const toggleItem = async (uid: string) => {
     const eventId = activeEventIdRef.current
     if (!eventId) return
-    const wasChecked = Boolean(eventCompletions[uid])
+    const previous = eventCompletions[uid]
+    const wasChecked = Boolean(previous)
 
     // Optimistic update, then reconcile with the server below.
     if (wasChecked) {
@@ -603,7 +652,7 @@ export function Checklist() {
     } else {
       const checkedBy = user?.name ?? 'Unknown'
       const now = new Date()
-      setEventCompletions(prev => ({ ...prev, [uid]: { initials: checkedBy, time: formatClock(now) } }))
+      setEventCompletions(prev => ({ ...prev, [uid]: { initials: checkedBy, time: formatClock(now), completedAt: now.toISOString() } }))
     }
 
     let error: { message: string } | null
@@ -621,6 +670,15 @@ export function Checklist() {
     }
     if (error) setSyncError('That change did not save. Check your connection and try again.')
 
+    // An uncheck is easy to do by accident with a whole-row tap target, so
+    // offer a short undo that restores the original name and time.
+    if (wasChecked && !error && previous) {
+      const label = eventItems.find(item => item.id === uid)?.label ?? 'Item'
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current)
+      setUndo({ uid, label, initials: previous.initials, completedAt: previous.completedAt })
+      undoTimerRef.current = window.setTimeout(() => setUndo(null), 6000)
+    }
+
     // Show the server's truth (e.g. who actually checked it first).
     try {
       await refreshEventCompletions()
@@ -628,6 +686,25 @@ export function Checklist() {
     } catch {
       setSyncError('Could not reach the server. Showing the last loaded checklist.')
     }
+  }
+
+  const undoUncheck = async () => {
+    const eventId = activeEventIdRef.current
+    const pending = undo
+    if (!eventId || !pending) return
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current)
+    setUndo(null)
+    setEventCompletions(prev => ({
+      ...prev,
+      [pending.uid]: { initials: pending.initials, time: formatClock(new Date(pending.completedAt)), completedAt: pending.completedAt },
+    }))
+    const { error } = await supabase.from('event_checklist_completions')
+      .upsert(
+        { event_id: eventId, item_id: pending.uid, initials: pending.initials, completed_at: pending.completedAt },
+        { onConflict: 'event_id,item_id', ignoreDuplicates: true },
+      )
+    if (error) setSyncError('That change did not save. Check your connection and try again.')
+    try { await refreshEventCompletions() } catch { /* polling will catch up */ }
   }
 
   const deleteEventItem = async (item: EventChecklistItem) => {
@@ -769,6 +846,19 @@ export function Checklist() {
           </div>
           <div className="flex items-center gap-3">
             <span className={`text-sm font-bold ${pct === 100 ? 'text-emerald-600' : 'text-gray-400'}`}>{pct}%</span>
+            {!editMode && (
+              <button
+                onClick={() => setHideDone(value => !value)}
+                aria-pressed={hideDone}
+                title={hideDone ? 'Show checked items' : 'Hide checked items'}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  hideDone ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {hideDone ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">{hideDone ? 'Done hidden' : 'Hide done'}</span>
+              </button>
+            )}
             <button
               onClick={() => { void refreshAll({ showSpinner: true }) }}
               disabled={refreshing}
@@ -824,7 +914,8 @@ export function Checklist() {
               const active = role === option
               return (
                 <button key={option} onClick={() => setRole(option as Role)}
-                  className="px-3 py-1 rounded-full text-xs font-semibold transition-all"
+                  aria-pressed={active}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all"
                   style={active
                     ? { background: option === 'All' ? '#2563eb' : ROLE_COLORS[option], color: '#fff' }
                     : { background: '#f3f4f6', color: '#6b7280' }}>
@@ -857,14 +948,6 @@ export function Checklist() {
           </div>
         )}
 
-        {!editMode && visDone < visRows.length && visRows.length > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 flex items-center gap-2">
-            <span className="text-amber-500 text-sm flex-shrink-0">!</span>
-            <p className="text-amber-700 text-xs font-medium">
-              {visRows.length - visDone} item{visRows.length - visDone !== 1 ? 's' : ''} remaining before event starts
-            </p>
-          </div>
-        )}
 
         {displaySections.length === 0 && (
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-6 text-center">
@@ -893,6 +976,9 @@ export function Checklist() {
             {displaySections.map(({ section, rows: sectionRows }) => {
               const secDone = sectionRows.filter(row => eventCompletions[row.uid]).length
               const isOpen = expanded[section] !== false
+              const shownRows = hideDone && !editMode
+                ? sectionRows.filter(row => !eventCompletions[row.uid])
+                : sectionRows
 
               return (
                 <div key={section} className="xl:inline-block xl:w-full xl:break-inside-avoid xl:mb-3">
@@ -917,18 +1003,21 @@ export function Checklist() {
 
                     {isOpen && (
                       <div className="border-t border-gray-100">
+                        {shownRows.length === 0 && sectionRows.length > 0 && (
+                          <p className="px-4 py-3 text-xs font-medium text-emerald-600">All done in this section.</p>
+                        )}
                         <DndContext
                           sensors={sensors}
                           collisionDetection={closestCenter}
                           onDragEnd={event => handleDragEnd(event, section)}
                         >
                           <SortableContext
-                            items={sectionRows.map(row => row.uid)}
+                            items={shownRows.map(row => row.uid)}
                             strategy={verticalListSortingStrategy}
                           >
-                            {sectionRows.map((row, idx) => {
+                            {shownRows.map((row, idx) => {
                               const chk = getChk(row.uid)
-                              const prevSubsection = idx > 0 ? sectionRows[idx - 1].subsection : null
+                              const prevSubsection = idx > 0 ? shownRows[idx - 1].subsection : null
                               const showSubsection = row.subsection && row.subsection !== prevSubsection
 
                               return (
@@ -944,7 +1033,7 @@ export function Checklist() {
                                     note={row.note}
                                     role={row.role}
                                     editMode={editMode}
-                                    isLast={idx === sectionRows.length - 1}
+                                    isLast={idx === shownRows.length - 1}
                                     chk={chk}
                                     expandedNote={!!expandedNotes[row.uid]}
                                     onToggleNote={() => setExpandedNotes(prev => ({ ...prev, [row.uid]: !prev[row.uid] }))}
@@ -986,6 +1075,21 @@ export function Checklist() {
           </div>
         )}
       </div>
+
+      {undo && (
+        <div
+          role="status"
+          className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-50 flex items-center gap-3 rounded-xl bg-gray-900 text-white pl-4 pr-2 py-2 shadow-lg max-w-[calc(100%-24px)]"
+        >
+          <p className="text-sm truncate">Unchecked “{undo.label}”</p>
+          <button
+            onClick={() => { void undoUncheck() }}
+            className="flex-shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-blue-300 hover:bg-white/10"
+          >
+            Undo
+          </button>
+        </div>
+      )}
 
       {showEventItemForm && activeEventId && (
         <EventItemFormModal

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Home, LayoutDashboard, ClipboardCheck, AlertTriangle,
-  BarChart2, Star, Calendar, Radio, BookOpen, ExternalLink,
+  BarChart2, Calendar, Radio, BookOpen, ExternalLink,
   Settings, ChevronLeft, ChevronRight, RotateCcw,
   CalendarDays, ChevronDown, Plus, FolderOpen, List,
 } from 'lucide-react'
@@ -15,7 +15,7 @@ import { loadAllSessions } from '../../lib/supabase'
 import { useSunday } from '../../context/SundayContext'
 import type { Session } from '../../types'
 
-type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'evaluation' | 'settings' | 'docs' | 'workbooks'
+type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks'
 
 interface SidebarProps {
   active: Screen
@@ -31,7 +31,6 @@ const eventNavItems = [
   { id: 'checklist'   as Screen, label: 'Checklist',       icon: ClipboardCheck  },
   { id: 'issues'      as Screen, label: 'Issue Log',       icon: AlertTriangle   },
   { id: 'data'        as Screen, label: 'Event Data',      icon: BarChart2       },
-  { id: 'evaluation'  as Screen, label: 'Evaluation',      icon: Star            },
 ]
 
 function eventNavTitle(session: Session) {

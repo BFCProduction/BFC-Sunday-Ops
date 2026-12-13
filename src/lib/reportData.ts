@@ -67,16 +67,6 @@ interface CompletionRow {
   item_id: string | number
 }
 
-interface EvaluationRow {
-  submitted_at: string
-  service_feel: string | null
-  broken_moment: boolean | null
-  broken_moment_detail: string | null
-  went_well: string | null
-  needed_attention: string | null
-  area_notes: string | null
-}
-
 interface WeatherRow {
   temp_f: number | null
   condition: string | null
@@ -115,15 +105,6 @@ export interface ReportData {
   }>
   checklistTotalItems: number
   checklistCompletedCount: number
-  evaluations: Array<{
-    submitted_at: string
-    service_feel: string | null
-    broken_moment: boolean | null
-    broken_moment_detail: string | null
-    went_well: string | null
-    needed_attention: string | null
-    area_notes: string | null
-  }>
   weather: {
     temp_f: number | null
     condition: string | null
@@ -281,17 +262,6 @@ async function loadIssues(event: ReportEvent): Promise<IssueRow[]> {
   return sortIssues((data || []) as IssueRow[])
 }
 
-async function loadEvaluations(event: ReportEvent): Promise<EvaluationRow[]> {
-  const { data, error } = await supabase
-    .from('evaluations')
-    .select('*')
-    .eq('event_id', event.id)
-    .order('submitted_at', { ascending: true })
-
-  if (error) throw error
-  return (data || []) as EvaluationRow[]
-}
-
 async function loadRuntimeData(event: ReportEvent): Promise<Array<{ label: string; value: string | null }>> {
   const [{ data: fields, error: fieldsError }, { data: eventValues, error: eventValuesError }] = await Promise.all([
     supabase
@@ -357,14 +327,12 @@ async function buildReportData(event: ReportEvent): Promise<ReportData> {
     runtimes,
     issues,
     checklist,
-    evaluations,
     weatherResult,
   ] = await Promise.all([
     loadScopedSingle<AttendanceRow>('attendance', event),
     loadRuntimeData(event),
     loadIssues(event),
     loadChecklistData(event),
-    loadEvaluations(event),
     loadScopedSingle<WeatherRow>('weather', event),
   ])
 
@@ -384,7 +352,6 @@ async function buildReportData(event: ReportEvent): Promise<ReportData> {
     checklistExceptions: checklistSummary.exceptions,
     checklistTotalItems: checklist.items.length,
     checklistCompletedCount: checklistSummary.completedCount,
-    evaluations,
     weather: weatherResult.data
       ? {
           temp_f: weatherResult.data.temp_f,
