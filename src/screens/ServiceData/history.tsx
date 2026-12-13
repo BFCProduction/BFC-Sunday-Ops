@@ -27,7 +27,7 @@ export function ServiceHistoryTable({
         <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
         <div>
           <p className="text-gray-900 text-sm font-semibold">{title}</p>
-          <p className="text-gray-400 text-[11px]">{subtitle}</p>
+          <p className="text-gray-400 text-xs">{subtitle}</p>
         </div>
       </div>
 
@@ -36,11 +36,11 @@ export function ServiceHistoryTable({
           <table className="w-full" style={{ minWidth }}>
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
-                <th className="px-4 py-2 text-gray-400 text-[10px] font-semibold text-left whitespace-nowrap">Date</th>
+                <th className="px-4 py-2 text-gray-400 text-xs font-semibold text-left whitespace-nowrap">Date</th>
                 {columns.map(column => (
                   <th
                     key={column.key}
-                    className={`px-3 py-2 text-gray-400 text-[10px] font-semibold whitespace-nowrap ${
+                    className={`px-3 py-2 text-gray-400 text-xs font-semibold whitespace-nowrap ${
                       column.align === 'right' ? 'text-right' : 'text-left'
                     }`}
                   >

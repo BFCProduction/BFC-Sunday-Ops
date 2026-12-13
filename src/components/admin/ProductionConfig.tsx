@@ -86,7 +86,7 @@ function SortableConfigRow({
       ref={setNodeRef}
       style={style}
       className={`flex items-center gap-2 rounded-lg border border-gray-100 bg-gray-50 p-2 ${wrap ? 'flex-wrap' : ''} ${
-        isDragging ? 'relative z-10 border-blue-200 shadow-lg ring-2 ring-blue-100' : ''
+        isDragging ? 'relative z-10 border-gray-300 shadow-lg ring-2 ring-gray-300' : ''
       }`}
     >
       {showHandle && (
@@ -152,7 +152,7 @@ function ListManager({ title, description, icon, addPlaceholder, rows, onAdd, on
 
       {rows.length > 0 ? (
         <>
-          {onReorder && <p className="mb-2 text-[11px] text-gray-400">Drag the handle to set the order used throughout workbooks.</p>}
+          {onReorder && <p className="mb-2 text-xs text-gray-400">Drag the handle to set the order used throughout workbooks.</p>}
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={rows.map(row => row.id)} strategy={verticalListSortingStrategy}>
               <div className="space-y-2">
@@ -171,7 +171,7 @@ function ListManager({ title, description, icon, addPlaceholder, rows, onAdd, on
                           value={editName}
                           onChange={e => setEditName(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter' && editName.trim()) { void run(async () => { await onRename(row.id, editName); setEditingId(null) }) } }}
-                          className="flex-1 bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-900 focus:outline-none focus:border-blue-500"
+                          className="flex-1 bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-900 focus:outline-none focus:border-accent"
                         />
                         <button onClick={() => void run(async () => { await onRename(row.id, editName); setEditingId(null) })}
                           disabled={busy || !editName.trim()}
@@ -186,7 +186,7 @@ function ListManager({ title, description, icon, addPlaceholder, rows, onAdd, on
                       <>
                         <span className="flex-1 text-sm text-gray-800">{row.name}</span>
                         <button onClick={() => { setEditingId(row.id); setEditName(row.name) }}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50" aria-label={`Edit ${row.name}`}>
+                          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100" aria-label={`Edit ${row.name}`}>
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button onClick={() => void run(() => onDelete(row.id))} disabled={busy}
@@ -211,7 +211,7 @@ function ListManager({ title, description, icon, addPlaceholder, rows, onAdd, on
           onChange={e => setNewName(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && newName.trim()) { void run(async () => { await onAdd(newName); setNewName('') }) } }}
           placeholder={addPlaceholder}
-          className="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-500"
+          className="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-accent"
         />
         <button
           onClick={() => void run(async () => { await onAdd(newName); setNewName('') })}
@@ -276,14 +276,14 @@ function RolesManager({
 
   return (
     <Card className="p-5 mb-3">
-      <p className="text-gray-900 text-sm font-semibold flex items-center gap-2 mb-1"><Users className="w-4 h-4 text-blue-600" />Roles</p>
+      <p className="text-gray-900 text-sm font-semibold flex items-center gap-2 mb-1"><Users className="w-4 h-4 text-gray-900" />Roles</p>
       <p className="text-gray-400 text-xs mb-4 leading-relaxed">
         Crew roles, their department, and their hourly rate. Rates and pay are admin-only and are not shown to volunteers.
       </p>
 
       {roles.length > 0 ? (
         <>
-          <p className="mb-2 text-[11px] text-gray-400">Drag the handle to set the order used throughout workbooks.</p>
+          <p className="mb-2 text-xs text-gray-400">Drag the handle to set the order used throughout workbooks.</p>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={roles.map(role => role.id)} strategy={verticalListSortingStrategy}>
               <div className="space-y-2">
@@ -298,16 +298,16 @@ function RolesManager({
                     {editingId === role.id ? (
                       <>
                         <input value={editDraft.name} onChange={e => setEditDraft({ ...editDraft, name: e.target.value })}
-                          className="flex-1 min-w-[120px] bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500" placeholder="Role name" />
+                          className="flex-1 min-w-[120px] bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-accent" placeholder="Role name" />
                         <select value={editDraft.departmentId} onChange={e => setEditDraft({ ...editDraft, departmentId: e.target.value })}
-                          className="bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-blue-500">
+                          className="bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-accent">
                           <option value="">No department</option>
                           {departments.map(dep => <option key={dep.id} value={dep.id}>{dep.name}</option>)}
                         </select>
                         <div className="flex items-center gap-1">
                           <span className="text-gray-400 text-sm">$</span>
                           <input type="number" step="0.01" min="0" value={editDraft.hourlyRate} onChange={e => setEditDraft({ ...editDraft, hourlyRate: e.target.value })}
-                            className="w-20 bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-mono focus:outline-none focus:border-blue-500" />
+                            className="w-20 bg-white border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-mono focus:outline-none focus:border-accent" />
                           <span className="text-gray-400 text-xs">/hr</span>
                         </div>
                         <button onClick={() => void run(async () => { await updateRole(sessionToken, role, toInput(editDraft)); setEditingId(null) })}
@@ -322,11 +322,11 @@ function RolesManager({
                       <>
                         <span className="flex-1 min-w-[120px] text-sm text-gray-800">{role.name}</span>
                         {departmentName(role.department_id) && (
-                          <span className="text-[11px] bg-blue-50 text-blue-700 rounded-full px-2 py-0.5">{departmentName(role.department_id)}</span>
+                          <span className="text-xs bg-gray-100 text-gray-900 rounded-full px-2 py-0.5">{departmentName(role.department_id)}</span>
                         )}
                         <span className="text-sm font-mono text-gray-600">${role.hourly_rate.toFixed(2)}/hr</span>
                         <button onClick={() => { setEditingId(role.id); setEditDraft({ name: role.name, hourlyRate: String(role.hourly_rate), departmentId: role.department_id ?? '' }) }}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50" aria-label={`Edit ${role.name}`}>
+                          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100" aria-label={`Edit ${role.name}`}>
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button onClick={() => void run(() => deleteRole(sessionToken, role.id))} disabled={busy}
@@ -347,16 +347,16 @@ function RolesManager({
 
       <div className="flex gap-2 mt-3 flex-wrap items-center">
         <input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder="Role name, e.g. A1"
-          className="flex-1 min-w-[140px] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm placeholder-gray-400 focus:outline-none focus:border-blue-500" />
+          className="flex-1 min-w-[140px] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm placeholder-gray-400 focus:outline-none focus:border-accent" />
         <select value={draft.departmentId} onChange={e => setDraft({ ...draft, departmentId: e.target.value })}
-          className="bg-gray-50 border border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-blue-500">
+          className="bg-gray-50 border border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-accent">
           <option value="">No department</option>
           {departments.map(dep => <option key={dep.id} value={dep.id}>{dep.name}</option>)}
         </select>
         <div className="flex items-center gap-1">
           <span className="text-gray-400 text-sm">$</span>
           <input type="number" step="0.01" min="0" value={draft.hourlyRate} onChange={e => setDraft({ ...draft, hourlyRate: e.target.value })}
-            className="w-20 bg-gray-50 border border-gray-200 rounded-lg px-2 py-2 text-sm font-mono focus:outline-none focus:border-blue-500" />
+            className="w-20 bg-gray-50 border border-gray-200 rounded-lg px-2 py-2 text-sm font-mono focus:outline-none focus:border-accent" />
           <span className="text-gray-400 text-xs">/hr</span>
         </div>
         <button onClick={() => void run(async () => { await createRole(sessionToken, toInput(draft), nextSortOrder(roles)); setDraft(emptyRole) })}
@@ -486,7 +486,7 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
   return (
     <Card className="mb-3 p-5">
       <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-900">
-        <RadioTower className="h-4 w-4 text-blue-600" /> Intercom
+        <RadioTower className="h-4 w-4 text-gray-900" /> Intercom
       </p>
       <p className="mb-5 text-xs leading-relaxed text-gray-400">
         Set available pack counts, the reusable master channel list, and role starting defaults.
@@ -507,12 +507,12 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
                     value={capacityDrafts[pack.key] ?? '0'}
                     onChange={event => setCapacityDrafts(current => ({ ...current, [pack.key]: event.target.value }))}
                     onKeyDown={event => { if (event.key === 'Enter') void saveCapacity(pack.key) }}
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-mono focus:border-accent focus:outline-none"
                   />
                   <button
                     onClick={() => void saveCapacity(pack.key)}
                     disabled={saving}
-                    className="rounded-lg border border-gray-200 bg-white p-2 text-gray-500 hover:text-blue-600 disabled:opacity-40"
+                    className="rounded-lg border border-gray-200 bg-white p-2 text-gray-500 hover:text-gray-900 disabled:opacity-40"
                     aria-label={`Save ${pack.label} pack availability`}>
                     <Save className="h-4 w-4" />
                   </button>
@@ -527,7 +527,7 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
           <ListManager
             title="Channels"
             description="These become the starting columns for new event grids. Removing one here does not erase an existing event column."
-            icon={<RadioTower className="h-4 w-4 text-blue-600" />}
+            icon={<RadioTower className="h-4 w-4 text-gray-900" />}
             addPlaceholder="Add a channel, e.g. Security"
             rows={config.masterChannels}
             onAdd={async name => { await createIntercomChannel(name, config.masterChannels.length); await reload() }}
@@ -544,7 +544,7 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
             <select
               value={selectedRoleId}
               onChange={event => setSelectedRoleId(event.target.value)}
-              className="w-full max-w-sm rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+              className="w-full max-w-sm rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none">
               <option value="">Choose a role</option>
               {roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
             </select>
@@ -555,7 +555,7 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
               value={packType ?? ''}
               onChange={event => setPackType((event.target.value || null) as IntercomPackTypeKey | null)}
               disabled={!selectedRoleId}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-50">
+              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none disabled:bg-gray-50">
               <option value="">No intercom</option>
               {config.packTypes.map(pack => <option key={pack.key} value={pack.key}>{pack.label}</option>)}
             </select>
@@ -585,7 +585,7 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
                       : 'border-gray-200 bg-white text-gray-500'
                   }`}>
                   <span className="block text-xs font-semibold">{channel.name}</span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide">
+                  <span className="mt-0.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide">
                     <span className={`flex h-3.5 w-3.5 items-center justify-center rounded border ${state.program_enabled ? 'border-amber-600 bg-amber-600 text-white' : 'border-gray-300'}`}>
                       {state.program_enabled && <Check className="h-2.5 w-2.5" />}
                     </span>
@@ -609,7 +609,7 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
                         program_enabled: false,
                       },
                     }))}
-                    className={`flex w-full items-center justify-between rounded border px-2 py-1 text-[10px] font-bold disabled:opacity-40 ${
+                    className={`flex w-full items-center justify-between rounded border px-2 py-1 text-xs font-bold disabled:opacity-40 ${
                       state.talk_mode === 'momentary' ? 'border-blue-300 bg-blue-50 text-blue-800'
                         : state.talk_mode === 'latch' ? 'border-violet-300 bg-violet-50 text-violet-800'
                           : state.talk_mode === 'latch_momentary' ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
@@ -628,7 +628,7 @@ function IntercomConfigManager({ roles }: { roles: CrewRole[] }) {
                         program_enabled: false,
                       },
                     }))}
-                    className={`flex w-full items-center justify-between rounded border px-2 py-1 text-[10px] font-bold disabled:opacity-40 ${
+                    className={`flex w-full items-center justify-between rounded border px-2 py-1 text-xs font-bold disabled:opacity-40 ${
                       state.listen_mode === 'listen' ? 'border-cyan-300 bg-cyan-50 text-cyan-800'
                         : state.listen_mode === 'listen_on_talk' ? 'border-orange-300 bg-orange-50 text-orange-800'
                           : 'border-gray-200 text-gray-400'
@@ -763,7 +763,7 @@ export function ProductionConfig() {
             onClick={() => setActiveTab(tab.id)}
             className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
               activeTab === tab.id
-                ? 'bg-white text-blue-700 shadow-sm'
+                ? 'bg-white text-gray-900 shadow-sm'
                 : 'text-gray-500 hover:bg-white/70 hover:text-gray-800'
             }`}
           >
@@ -776,7 +776,7 @@ export function ProductionConfig() {
         <ListManager
           title="Locations"
           description="Rooms and venues used across workbooks and events. Referenced when scheduling."
-          icon={<MapPin className="w-4 h-4 text-blue-600" />}
+          icon={<MapPin className="w-4 h-4 text-gray-900" />}
           addPlaceholder="Add a location, e.g. Sanctuary"
           rows={locations}
           onAdd={async name => { await createLocation(name, nextSortOrder(locations)); await reloadLocations() }}
@@ -789,7 +789,7 @@ export function ProductionConfig() {
         <ListManager
           title="Departments"
           description="Production departments used to tag schedule items and (later) crew."
-          icon={<Users className="w-4 h-4 text-blue-600" />}
+          icon={<Users className="w-4 h-4 text-gray-900" />}
           addPlaceholder="Add a department, e.g. Audio"
           rows={departments}
           onAdd={async name => { await createDepartment(name, nextSortOrder(departments)); await reloadDepartments() }}
@@ -802,7 +802,7 @@ export function ProductionConfig() {
         <ListManager
           title="Schedule item types"
           description="The kinds of activity you can put on a schedule (call, rehearsal, meal, …). Add your own; each new type gets a default icon you can refine later."
-          icon={<Tag className="w-4 h-4 text-blue-600" />}
+          icon={<Tag className="w-4 h-4 text-gray-900" />}
           addPlaceholder="Add a type, e.g. Soundcheck"
           rows={types.map(t => ({ id: t.id, name: t.label }))}
           onAdd={async label => { await createScheduleItemType(label, nextSortOrder(types)); await reloadTypes() }}

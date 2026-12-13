@@ -72,7 +72,7 @@ export function WorkbookPrintModal({
       <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <div>
-            <p className="flex items-center gap-2 text-base font-bold text-gray-900"><Printer className="h-4 w-4 text-blue-600" /> Print workbook</p>
+            <p className="flex items-center gap-2 text-base font-bold text-gray-900"><Printer className="h-4 w-4 text-gray-900" /> Print workbook</p>
             <p className="mt-0.5 text-xs text-gray-500">Choose which pages to include in this PDF/print packet.</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600" aria-label="Close">
@@ -94,7 +94,7 @@ export function WorkbookPrintModal({
             return (
               <label key={option.id} className={`flex gap-3 rounded-xl border p-3 ${
                 !enabled ? 'cursor-not-allowed border-gray-100 bg-gray-50 opacity-50'
-                  : checked ? 'cursor-pointer border-blue-300 bg-blue-50' : 'cursor-pointer border-gray-200 bg-white hover:border-gray-300'
+                  : checked ? 'cursor-pointer border-accent bg-gray-100' : 'cursor-pointer border-gray-200 bg-white hover:border-gray-300'
               }`}>
                 <input
                   type="checkbox"
@@ -103,7 +103,7 @@ export function WorkbookPrintModal({
                   onChange={() => setSelected(current => checked ? current.filter(item => item !== option.id) : [...current, option.id])}
                   className="mt-1"
                 />
-                <Icon className={`mt-0.5 h-4 w-4 flex-shrink-0 ${checked ? 'text-blue-600' : 'text-gray-400'}`} />
+                <Icon className={`mt-0.5 h-4 w-4 flex-shrink-0 ${checked ? 'text-gray-900' : 'text-gray-400'}`} />
                 <span>
                   <span className="block text-sm font-semibold text-gray-900">{option.label}</span>
                   <span className="mt-0.5 block text-xs text-gray-500">

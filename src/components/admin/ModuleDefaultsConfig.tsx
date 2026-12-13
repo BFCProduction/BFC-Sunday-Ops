@@ -116,7 +116,7 @@ export function ModuleDefaultsConfig({ sessionToken }: { sessionToken: string })
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-            <FolderOpen className="h-4 w-4 text-blue-600" /> Default Event Modules
+            <FolderOpen className="h-4 w-4 text-gray-900" /> Default Event Modules
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-gray-400">
             Choose the modules automatically added when an event is created from a Planning Center service type in each folder.
@@ -154,7 +154,7 @@ export function ModuleDefaultsConfig({ sessionToken }: { sessionToken: string })
                   <div>
                     <p className="text-sm font-semibold text-gray-900">{folder.name}</p>
                     {serviceTypes.length > 0 && (
-                      <p className="mt-0.5 text-[11px] text-gray-400">
+                      <p className="mt-0.5 text-xs text-gray-400">
                         {serviceTypes.map(serviceType => serviceType.name).join(' · ')}
                       </p>
                     )}
@@ -177,7 +177,7 @@ export function ModuleDefaultsConfig({ sessionToken }: { sessionToken: string })
                         key={definition.key}
                         className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                           checked
-                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            ? 'border-accent bg-gray-100 text-gray-900'
                             : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                         }`}
                       >
@@ -185,7 +185,7 @@ export function ModuleDefaultsConfig({ sessionToken }: { sessionToken: string })
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggle(folder.pco_folder_id, definition.key)}
-                          className="h-3.5 w-3.5 rounded border-gray-300 text-blue-600"
+                          className="h-3.5 w-3.5 rounded border-gray-300 text-gray-900"
                         />
                         {definition.label}
                       </label>

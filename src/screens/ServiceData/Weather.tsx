@@ -173,14 +173,14 @@ export function Weather() {
                 },
               ].map(w => (
                 <div key={w.l}>
-                  <p className="text-gray-400 text-[10px]">{w.l}</p>
+                  <p className="text-gray-400 text-xs">{w.l}</p>
                   <p className="text-gray-700 text-sm font-semibold">{w.v}</p>
                 </div>
               ))}
             </div>
           </>
         ) : loading ? (
-          <div className="py-8"><div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" /></div>
+          <div className="py-8"><div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto" /></div>
         ) : (
           <div className="py-6">
             <Cloud className="w-12 h-12 text-gray-200 mx-auto mb-4" />
@@ -229,7 +229,7 @@ export function Weather() {
                 value={locationLabel}
                 onChange={e => setLocationLabel(e.target.value)}
                 placeholder="Bethany, OK"
-                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-accent"
               />
             </div>
             <div>
@@ -239,7 +239,7 @@ export function Weather() {
                 onChange={e => setZipCode(e.target.value)}
                 placeholder="73008"
                 inputMode="numeric"
-                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-accent"
               />
             </div>
             <div>
@@ -247,7 +247,7 @@ export function Weather() {
               <select
                 value={pullDay}
                 onChange={e => setPullDay(parseInt(e.target.value, 10))}
-                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
               >
                 {DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
               </select>
@@ -258,7 +258,7 @@ export function Weather() {
                 type="time"
                 value={pullTime}
                 onChange={e => setPullTime(e.target.value)}
-                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
               />
             </div>
             <div className="md:col-span-2 flex items-center gap-3">
@@ -273,7 +273,7 @@ export function Weather() {
             </div>
           </div>
         ) : (
-          <p className="text-gray-400 text-[10px] mt-3">
+          <p className="text-gray-400 text-xs mt-3">
             Weather values appear here after this event's scheduled import succeeds. An admin can manage the event location and pull schedule here.
           </p>
         )}

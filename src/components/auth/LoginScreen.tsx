@@ -101,10 +101,10 @@ export function LoginScreen({ onLogin, onSwitchAccount, error }: Props) {
           {releaseNotes.slice(0, 2).map(note => (
             <article key={`${note.date}-${note.title}`} className="rounded-xl bg-white/[0.06] p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white/80">
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white/80">
                   {note.label}
                 </span>
-                <span className="text-[11px] font-semibold text-white/40">{note.date}</span>
+                <span className="text-xs font-semibold text-white/40">{note.date}</span>
               </div>
               <h2 className="mt-2 text-sm font-bold leading-5 text-white">{note.title}</h2>
               <p className="mt-1 text-xs leading-5 text-white/55">{note.summary}</p>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Clean house, part 2: no more blue highlights, bigger small text
+
+- **Selection and focus are black and white.** Selected rows, chips, tabs and cards, focused inputs, links and icon-button hovers used blue tints; they now use neutral grays with a black (white in dark) outline or text. The checklist's "All" chip, the Event Overview progress ring and bar while in progress, the Home readiness bar and the "now" dot on the Event Schedule follow the accent too.
+- **Blue is kept only where it means something:** the Video department colour, the 9am service colour, intercom momentary vs latching, workbook schedule blocks (event vs other), and spreadsheet cell selection in the Input List.
+- **Nothing smaller than 11px.** Every 8 to 11px label (about 160 of them: badges, chips, tab labels, timestamps) is now 12px; the issue count on the phone tab bar is 11px.
+
 ## 2026-12-13 — Clean house, part 1: BFC Production black and white
 
 - **One black frame.** The header, desktop sidebar, phone tab bar, loading screen and login screen now share one black (`--frame`), instead of four slightly different ones. The header gets a hairline under it; the phone tab bar's active dot and the sidebar's hover accents are white instead of blue.

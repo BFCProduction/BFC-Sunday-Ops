@@ -91,7 +91,7 @@ export function ScheduleTimeGrid({ columns, items }: { columns: TimeGridColumn[]
           {/* Hour gutter + gridlines */}
           {hourMarks.map(minute => (
             <div key={minute} className="absolute left-0 right-0" style={{ top: (minute - windowStart) * PX_PER_MIN }}>
-              <div className="absolute left-0 text-[10px] font-mono text-gray-300" style={{ top: -6, width: GUTTER - 6, textAlign: 'right' }}>
+              <div className="absolute left-0 text-xs font-mono text-gray-300" style={{ top: -6, width: GUTTER - 6, textAlign: 'right' }}>
                 {hourLabel(minute)}
               </div>
               <div className="border-t border-gray-100" style={{ marginLeft: GUTTER }} />
@@ -121,12 +121,12 @@ export function ScheduleTimeGrid({ columns, items }: { columns: TimeGridColumn[]
                         className={`absolute overflow-hidden rounded-md border px-1.5 py-1 ${tone}`}
                         style={{ top: top + 1, height: blockHeight - 2, left: `calc(${lane * widthPct}% + 2px)`, width: `calc(${widthPct}% - 4px)` }}
                       >
-                        <p className="truncate text-[11px] font-semibold leading-tight">
+                        <p className="truncate text-xs font-semibold leading-tight">
                           {conflict && <AlertTriangle className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden="true" />}
                           {item.kind === 'event' && !conflict && <Lock className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden="true" />}
                           {item.title}
                         </p>
-                        <p className="truncate font-mono text-[10px] opacity-80">{item.timeLabel}</p>
+                        <p className="truncate font-mono text-xs opacity-80">{item.timeLabel}</p>
                       </div>
                     )
                   })}

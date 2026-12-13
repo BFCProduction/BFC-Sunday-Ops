@@ -84,7 +84,7 @@ interface AssignmentDraft {
   department: string
 }
 
-const FIELD_CLASS = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500'
+const FIELD_CLASS = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent'
 
 /** Day-N label: Day 1 = the workbook's earliest event date; the day before is Day 0, then Day -1. */
 function daysBetween(from: string, to: string) {
@@ -389,7 +389,7 @@ function ScheduleItemEditor({
   }
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-blue-100 bg-blue-50/30 p-4 shadow-sm">
+    <form onSubmit={submit} className="rounded-xl border border-gray-200 bg-gray-50 p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-bold text-gray-900">{existing ? 'Edit Schedule Item' : 'Add Schedule Item'}</p>
         <button type="button" onClick={onCancel} className="rounded p-1 text-gray-400 hover:bg-white hover:text-gray-600">
@@ -411,16 +411,16 @@ function ScheduleItemEditor({
           {linkedEvents.map(linkedEvent => <option key={linkedEvent.id} value={linkedEvent.id}>{linkedEvent.name}</option>)}
         </select>
       </div>
-      <p className="mt-2 text-[11px] text-gray-400">
+      <p className="mt-2 text-xs text-gray-400">
         <span className="font-semibold text-gray-500">Belongs to:</span> leave as <span className="font-medium">Whole production</span> for load-in, meals, and general crew calls; pick a specific event for that event&apos;s calls, rehearsals, and soundchecks.
       </p>
       <div className="mt-3 grid gap-3 lg:grid-cols-4">
         <div>
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-500">End Time</label>
+          <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500">End Time</label>
           <input className={FIELD_CLASS} type="time" value={endTime} onChange={event => setEndTime(event.target.value)} />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-500">Type</label>
+          <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500">Type</label>
           {addingType ? (
             <div className="flex gap-1">
               <input
@@ -446,9 +446,9 @@ function ScheduleItemEditor({
           )}
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-500">Departments</label>
+          <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500">Departments</label>
           {departmentOptions.length === 0 ? (
-            <p className="text-[11px] text-gray-400 pt-1.5">Add departments in Settings → Production Config.</p>
+            <p className="text-xs text-gray-400 pt-1.5">Add departments in Settings → Production Config.</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {departmentOptions.map(department => {
@@ -458,7 +458,7 @@ function ScheduleItemEditor({
                     type="button"
                     key={department.id}
                     onClick={() => toggleDepartment(department.name)}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium ${on ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'}`}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-medium ${on ? 'border-accent bg-gray-100 text-gray-900' : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'}`}
                   >
                     {department.name}
                   </button>
@@ -468,17 +468,17 @@ function ScheduleItemEditor({
           )}
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-500">Tags</label>
+          <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500">Tags</label>
           <input className={FIELD_CLASS} value={tags} onChange={event => setTags(event.target.value)} placeholder="Call Time, Rigging" />
         </div>
       </div>
       <div className="mt-4">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-gray-500">Assignments</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Assignments</p>
           <button
             type="button"
             onClick={() => setAssignments(current => [...current, { personName: '', role: '', department: '' }])}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-gray-900 hover:text-gray-900"
           >
             <Plus className="h-3.5 w-3.5" /> Add assignment
           </button>
@@ -507,7 +507,7 @@ function ScheduleItemEditor({
         )}
       </div>
       <div className="mt-3">
-        <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-gray-500">Notes</label>
+        <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500">Notes</label>
         <textarea className={`${FIELD_CLASS} min-h-16`} value={notes} onChange={event => setNotes(event.target.value)} />
       </div>
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
@@ -576,7 +576,7 @@ function PcoTimeMetaModal({
           </button>
         </div>
         <div className="space-y-4 p-5">
-          <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
+          <p className="rounded-lg bg-gray-100 px-3 py-2 text-xs text-gray-900">
             This time comes from Planning Center and stays read-only. You&apos;re only setting where it happens and which departments own it in this workbook.
           </p>
           <div>
@@ -599,7 +599,7 @@ function PcoTimeMetaModal({
                       type="button"
                       key={department.id}
                       onClick={() => setSelectedDepartments(current => on ? current.filter(name => name !== department.name) : [...current, department.name])}
-                      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${on ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'}`}
+                      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${on ? 'border-accent bg-gray-100 text-gray-900' : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'}`}
                     >
                       {department.name}
                     </button>
@@ -641,12 +641,12 @@ function ScheduleRow({
   editable: boolean
 }) {
   return (
-    <div className={`grid gap-3 border-b border-gray-100 px-4 py-3 last:border-0 md:grid-cols-[152px_minmax(220px,1fr)_190px_auto] ${row.kind === 'event' ? 'bg-blue-50/35' : 'bg-white'}`}>
+    <div className={`grid gap-3 border-b border-gray-100 px-4 py-3 last:border-0 md:grid-cols-[152px_minmax(220px,1fr)_190px_auto] ${row.kind === 'event' ? 'bg-gray-50' : 'bg-white'}`}>
       <p className="text-sm font-semibold text-gray-700">{timeRange(row.startTime, row.endTime)}</p>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <p className={`text-sm font-bold ${row.kind === 'event' ? 'text-blue-800' : 'text-gray-950'}`}>{row.title}</p>
-          {row.kind === 'event' && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-700">Event</span>}
+          <p className={`text-sm font-bold ${row.kind === 'event' ? 'text-gray-900' : 'text-gray-950'}`}>{row.title}</p>
+          {row.kind === 'event' && <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-bold uppercase text-gray-900">Event</span>}
         </div>
         <div className="mt-1 flex flex-wrap gap-2 text-xs text-gray-500">
           {locationName && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{locationName}</span>}
@@ -669,7 +669,7 @@ function ScheduleRow({
           </button>
         )}
         {row.kind === 'event' && row.eventId && !row.pcoTimeId && (
-          <button onClick={() => onOpenEvent(row.eventId!)} className="rounded-lg px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">
+          <button onClick={() => onOpenEvent(row.eventId!)} className="rounded-lg px-2 py-1 text-xs font-semibold text-gray-900 hover:bg-gray-200">
             Open
           </button>
         )}
@@ -1250,7 +1250,7 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
   }
 
   if (loading) {
-    return <div className="flex h-64 items-center justify-center"><div className="h-7 w-7 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" /></div>
+    return <div className="flex h-64 items-center justify-center"><div className="h-7 w-7 animate-spin rounded-full border-2 border-accent border-t-transparent" /></div>
   }
 
   return (
@@ -1320,7 +1320,7 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
                           <BookOpen className="h-5 w-5" />
                         </span>
-                        <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${statusClass}`}>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${statusClass}`}>
                           {statusLabel}
                         </span>
                       </div>
@@ -1364,7 +1364,7 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
                   <h2 className="text-xl font-bold text-gray-950">{activeWorkbook.name}</h2>
                   <p className="mt-1 text-sm text-gray-500">{rangeLabel(activeWorkbook)}{activeWorkbook.venue ? ` | ${activeWorkbook.venue}` : ''}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">{linkedEvents.length} event{linkedEvents.length === 1 ? '' : 's'}</span>
+                    <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-900">{linkedEvents.length} event{linkedEvents.length === 1 ? '' : 's'}</span>
                     <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">{usedLocationIds.size} room{usedLocationIds.size === 1 ? '' : 's'}</span>
                     <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">{items.length} schedule item{items.length === 1 ? '' : 's'}</span>
                     <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">{supplies.length} suppl{supplies.length === 1 ? 'y' : 'ies'}</span>
@@ -1467,11 +1467,11 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
                 )}
 
                 {workspaceLoading ? (
-                  <Card className="flex h-40 items-center justify-center"><div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" /></Card>
+                  <Card className="flex h-40 items-center justify-center"><div className="h-6 w-6 animate-spin rounded-full border-2 border-accent border-t-transparent" /></Card>
                 ) : view === 'detail' || view === 'mine' ? (
                   <Card className="overflow-hidden">
                     {view === 'mine' && (
-                      <div className="border-b border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                      <div className="border-b border-gray-200 bg-gray-100 px-4 py-3 text-sm text-gray-900">
                         Showing assignments for <span className="font-bold">{user?.name ?? 'your account'}</span>. Choose Detail Schedule to see the full production plan.
                       </div>
                     )}
@@ -1481,7 +1481,7 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
                       <div key={date}>
                         <div className="flex items-center gap-2.5 bg-gray-800 px-4 py-2 text-sm font-semibold text-white">
                           {dayLabel(date, anchorDate) !== null && (
-                            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold">Day {dayLabel(date, anchorDate)}</span>
+                            <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold">Day {dayLabel(date, anchorDate)}</span>
                           )}
                           {formatLongDate(date)}
                         </div>
@@ -1515,8 +1515,8 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
                   }
                   return (
                     <div className="space-y-4">
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-400">
-                        <span className="inline-flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-sm border border-blue-300 bg-blue-50" /> PCO event (read-only)</span>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
+                        <span className="inline-flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-sm border border-gray-300 bg-gray-100" /> PCO event (read-only)</span>
                         <span className="inline-flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-sm border border-teal-300 bg-teal-50" /> Workbook item</span>
                         <span className="inline-flex items-center gap-1 text-red-500"><AlertTriangle className="h-3 w-3" /> Overlap in a column = conflict</span>
                         {untimedCount > 0 && <span>{untimedCount} untimed item{untimedCount === 1 ? '' : 's'} not shown</span>}
@@ -1545,7 +1545,7 @@ export function Workbooks({ allSessions, onSessionsChange, setScreen }: Props) {
                         return (
                           <Card key={date} className="overflow-hidden">
                             <div className="flex items-center gap-2.5 bg-gray-800 px-4 py-2 text-sm font-semibold text-white">
-                              {dayNum !== null && <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold">Day {dayNum}</span>}
+                              {dayNum !== null && <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold">Day {dayNum}</span>}
                               {formatLongDate(date)}
                             </div>
                             <div className="p-3">

@@ -162,7 +162,7 @@ function AddDocModal({ moduleId, sessionToken, defaultDocType, onAdded, onClose 
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="e.g. Stage Plot, Band Input List…"
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
@@ -171,7 +171,7 @@ function AddDocModal({ moduleId, sessionToken, defaultDocType, onAdded, onClose 
             <select
               value={docType}
               onChange={e => setDocType(e.target.value as DocTypeId)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-accent"
             >
               {DOC_TYPES.map(t => (
                 <option key={t.id} value={t.id}>{t.label}</option>
@@ -212,7 +212,7 @@ function AddDocModal({ moduleId, sessionToken, defaultDocType, onAdded, onClose 
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="w-full border-2 border-dashed border-gray-200 rounded-lg px-3 py-4 text-sm text-gray-500 hover:border-blue-300 hover:text-blue-600 transition-colors text-center"
+                className="w-full border-2 border-dashed border-gray-200 rounded-lg px-3 py-4 text-sm text-gray-500 hover:border-gray-300 hover:text-gray-900 transition-colors text-center"
               >
                 {file ? file.name : 'Click to choose a PDF'}
               </button>
@@ -224,9 +224,9 @@ function AddDocModal({ moduleId, sessionToken, defaultDocType, onAdded, onClose 
                 value={linkUrl}
                 onChange={e => setLinkUrl(e.target.value)}
                 placeholder="https://docs.google.com/…"
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-accent"
               />
-              <p className="text-[11px] text-gray-400 mt-1">
+              <p className="text-xs text-gray-400 mt-1">
                 For Sheets: the file must be shared so it's viewable in the app. PDFs will open in Drive.
               </p>
             </div>
@@ -305,7 +305,7 @@ function DocumentViewer({ doc, moduleId, sessionToken, canManage, onDelete }: Do
         <div className="flex-1 flex items-center gap-2 min-w-0">
           <span className="text-sm font-medium text-gray-900 truncate">{doc.title}</span>
           {doc.source === 'drive_sync' && (
-            <span className="flex-shrink-0 text-[10px] font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full">
+            <span className="flex-shrink-0 text-xs font-medium text-gray-900 bg-gray-100 px-1.5 py-0.5 rounded-full">
               synced
             </span>
           )}
@@ -319,7 +319,7 @@ function DocumentViewer({ doc, moduleId, sessionToken, canManage, onDelete }: Do
               target="_blank"
               rel="noopener noreferrer"
               title="Open in Google Drive"
-              className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
@@ -331,7 +331,7 @@ function DocumentViewer({ doc, moduleId, sessionToken, canManage, onDelete }: Do
               target="_blank"
               rel="noopener noreferrer"
               title="Open PDF"
-              className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
@@ -343,13 +343,13 @@ function DocumentViewer({ doc, moduleId, sessionToken, canManage, onDelete }: Do
                 <button
                   onClick={handleDelete}
                   disabled={deleting}
-                  className="text-[11px] font-semibold text-red-600 hover:text-red-700 px-1.5 py-0.5 rounded transition-colors"
+                  className="text-xs font-semibold text-red-600 hover:text-red-700 px-1.5 py-0.5 rounded transition-colors"
                 >
                   {deleting ? '…' : 'Delete'}
                 </button>
                 <button
                   onClick={() => setConfirmDel(false)}
-                  className="text-[11px] text-gray-400 hover:text-gray-600 px-1.5 py-0.5 rounded transition-colors"
+                  className="text-xs text-gray-400 hover:text-gray-600 px-1.5 py-0.5 rounded transition-colors"
                 >
                   Cancel
                 </button>
@@ -390,7 +390,7 @@ function DocumentViewer({ doc, moduleId, sessionToken, canManage, onDelete }: Do
       {!viewUrl && (
         <div className="px-4 py-6 text-center text-sm text-gray-400 border-t border-gray-100">
           No viewable URL —{' '}
-          <a href={doc.gdrive_url ?? '#'} className="text-blue-500 underline" target="_blank" rel="noopener noreferrer">
+          <a href={doc.gdrive_url ?? '#'} className="text-gray-900 underline" target="_blank" rel="noopener noreferrer">
             open in Drive
           </a>
         </div>
@@ -470,7 +470,7 @@ export function ProductionDocumentsModule({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+        <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
@@ -488,7 +488,7 @@ export function ProductionDocumentsModule({
             <h2 className="text-gray-900 font-bold text-lg">{module.title?.trim() || 'Production Documents'}</h2>
             {contextLabel && <p className="text-sm text-gray-500">{contextLabel}</p>}
             {lastSynced && (
-              <p className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1">
+              <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1">
                 <RefreshCw className="w-3 h-3" />
                 Last synced {new Date(lastSynced).toLocaleString('en-US', {
                   month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
@@ -523,8 +523,8 @@ export function ProductionDocumentsModule({
                 >
                   {t.label}
                   {count > 0 && (
-                    <span className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none ${
-                      isActive ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-500'
+                    <span className={`text-xs font-bold rounded-full px-1.5 py-0.5 leading-none ${
+                      isActive ? 'bg-accent text-accent-ink' : 'bg-gray-200 text-gray-500'
                     }`}>
                       {count}
                     </span>
@@ -543,7 +543,7 @@ export function ProductionDocumentsModule({
             <p className="text-sm text-gray-400">
               No {DOC_TYPES.find(t => t.id === activeTab)?.label.toLowerCase()} attached yet
             </p>
-            <p className="text-[11px] text-gray-300 mt-1">
+            <p className="text-xs text-gray-300 mt-1">
               Drive sync runs hourly · signed-in users can add files manually above
             </p>
           </div>
@@ -561,7 +561,7 @@ export function ProductionDocumentsModule({
                     ...prev,
                     [activeTab]: event.target.value,
                   }))}
-                  className="min-w-0 max-w-md flex-1 border border-gray-200 rounded-lg bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="min-w-0 max-w-md flex-1 border border-gray-200 rounded-lg bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-accent"
                 >
                   {activeDocs.map(doc => (
                     <option key={doc.id} value={doc.id}>{doc.title}</option>

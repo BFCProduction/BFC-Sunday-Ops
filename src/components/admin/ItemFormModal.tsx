@@ -101,7 +101,7 @@ export function ItemFormModal({ item, defaultSection, defaultServiceTypeSlug, se
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Task *</label>
             <textarea
               rows={2}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500 resize-none"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent resize-none"
               value={task} onChange={e => setTask(e.target.value)} placeholder="Task description"
             />
           </div>
@@ -127,7 +127,7 @@ export function ItemFormModal({ item, defaultSection, defaultServiceTypeSlug, se
               <div className="space-y-1.5">
                 <input
                   autoFocus
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                   value={newSectionText}
                   onChange={e => setNewSectionText(e.target.value)}
                   placeholder="New section name"
@@ -135,14 +135,14 @@ export function ItemFormModal({ item, defaultSection, defaultServiceTypeSlug, se
                 {sectionOptions.length > 0 && (
                   <button
                     onClick={() => { setAddingSection(false); setSection(sectionOptions[0]) }}
-                    className="text-xs text-blue-600 hover:underline">
+                    className="text-xs text-gray-900 hover:underline">
                     ← Choose existing
                   </button>
                 )}
               </div>
             ) : (
               <select
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                 value={section}
                 onChange={e => handleSectionChange(e.target.value)}>
                 {sectionOptions.map(s => <option key={s} value={s}>{s}</option>)}
@@ -160,20 +160,20 @@ export function ItemFormModal({ item, defaultSection, defaultServiceTypeSlug, se
               <div className="space-y-1.5">
                 <input
                   autoFocus
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                   value={newSubsectionText}
                   onChange={e => setNewSubsectionText(e.target.value)}
                   placeholder="New subsection name"
                 />
                 <button
                   onClick={() => { setAddingSubsection(false); setSubsection('') }}
-                  className="text-xs text-blue-600 hover:underline">
+                  className="text-xs text-gray-900 hover:underline">
                   ← Choose existing
                 </button>
               </div>
             ) : (
               <select
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
                 value={subsection}
                 onChange={e => handleSubsectionChange(e.target.value)}>
                 <option value="">(None)</option>
@@ -190,7 +190,7 @@ export function ItemFormModal({ item, defaultSection, defaultServiceTypeSlug, se
             </label>
             <textarea
               rows={2}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-blue-500 resize-none"
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent resize-none"
               value={note} onChange={e => setNote(e.target.value)} placeholder="Additional context shown below the task"
             />
           </div>

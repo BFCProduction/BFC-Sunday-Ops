@@ -114,7 +114,7 @@ function statusLabel(status: EventStatus) {
 
 function statusClasses(status: EventStatus) {
   if (status === 'current') return 'bg-emerald-50 text-emerald-700 border-emerald-200'
-  if (status === 'today') return 'bg-blue-50 text-blue-700 border-blue-200'
+  if (status === 'today') return 'bg-gray-100 text-gray-900 border-gray-300'
   if (status === 'upcoming') return 'bg-gray-50 text-gray-700 border-gray-200'
   if (status === 'recent') return 'bg-amber-50 text-amber-700 border-amber-200'
   return 'bg-gray-50 text-gray-500 border-gray-200'
@@ -198,7 +198,7 @@ function getReadiness(
   }
 
   if (checklist.done > 0) {
-    return { label: 'In progress', className: 'bg-blue-50 text-blue-700 border-blue-200' }
+    return { label: 'In progress', className: 'bg-gray-100 text-gray-900 border-gray-300' }
   }
 
   return status === 'current' || status === 'today'
@@ -210,7 +210,7 @@ function EventBadge({ session }: { session: Session }) {
   const isEventScoped = usesEventScopedChecklist(session)
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold"
+      className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold"
       style={{ backgroundColor: `${session.serviceTypeColor}18`, color: session.serviceTypeColor }}
     >
       {isEventScoped ? <CalendarDays className="w-3 h-3" /> : <Calendar className="w-3 h-3" />}
@@ -221,7 +221,7 @@ function EventBadge({ session }: { session: Session }) {
 
 function StatusPill({ status }: { status: EventStatus }) {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-1 text-[11px] font-semibold ${statusClasses(status)}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-1 text-xs font-semibold ${statusClasses(status)}`}>
       {statusLabel(status)}
     </span>
   )
@@ -229,7 +229,7 @@ function StatusPill({ status }: { status: EventStatus }) {
 
 function ReadinessPill({ readiness }: { readiness: Readiness }) {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-1 text-[11px] font-semibold ${readiness.className}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-1 text-xs font-semibold ${readiness.className}`}>
       {readiness.label}
     </span>
   )
@@ -244,7 +244,7 @@ function ChecklistProgress({ stats }: { stats?: ChecklistStats }) {
     )
   }
 
-  const barColor = stats.pct === 100 ? '#10b981' : stats.pct > 0 ? '#2563eb' : '#d1d5db'
+  const barColor = stats.pct === 100 ? '#10b981' : stats.pct > 0 ? 'var(--ink)' : '#d1d5db'
 
   return (
     <div className="mt-3">
@@ -318,8 +318,8 @@ function EventRow({
     <button
       type="button"
       onClick={() => onOpen(session)}
-      className={`w-full rounded-lg border bg-white p-4 text-left shadow-sm transition-all hover:border-blue-200 hover:bg-blue-50/40 active:scale-[0.99] ${
-        selected ? 'border-blue-300 ring-2 ring-blue-100' : 'border-gray-200'
+      className={`w-full rounded-lg border bg-white p-4 text-left shadow-sm transition-all hover:border-gray-300 hover:bg-gray-50 active:scale-[0.99] ${
+        selected ? 'border-accent ring-1 ring-accent' : 'border-gray-200'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -333,7 +333,7 @@ function EventRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="min-w-0 truncate text-sm font-bold text-gray-900">{eventTitle(session)}</h3>
-            {selected && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-ink">Selected</span>}
+            {selected && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-ink">Selected</span>}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
             <span className="inline-flex items-center gap-1">
@@ -604,7 +604,7 @@ export function Home({ allSessions, onSessionsChange, setScreen }: HomeProps) {
                         key={action.label}
                         type="button"
                         onClick={() => openEvent(focusEvent, action.screen)}
-                        className="flex items-center gap-2 border-r border-gray-100 px-4 py-3 text-left text-sm font-semibold text-gray-700 transition-colors last:border-r-0 hover:bg-blue-50 hover:text-blue-700"
+                        className="flex items-center gap-2 border-r border-gray-100 px-4 py-3 text-left text-sm font-semibold text-gray-700 transition-colors last:border-r-0 hover:bg-gray-100 hover:text-gray-900"
                       >
                         <Icon className="h-4 w-4 flex-shrink-0" />
                         <span className="truncate">{action.label}</span>

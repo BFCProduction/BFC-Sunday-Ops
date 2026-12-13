@@ -100,7 +100,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
             ? <CalendarDays className="w-3.5 h-3.5" style={{ color: serviceTypeColor }} />
             : <Calendar className="w-3.5 h-3.5 text-gray-600" />
           }
-          <p className="text-gray-600 text-[10px] font-semibold uppercase tracking-widest">
+          <p className="text-gray-600 text-xs font-semibold uppercase tracking-widest">
             {isViewingPast ? 'Past Event' : 'Selected Event'}
           </p>
         </div>
@@ -126,7 +126,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
               {displayLabel}
             </p>
             {isNamedEvent && (
-              <p className="text-gray-500 text-[10px] mt-0.5">{dateFormatted}</p>
+              <p className="text-gray-500 text-xs mt-0.5">{dateFormatted}</p>
             )}
             <ChevronDown className="w-3 h-3 text-gray-600 group-hover:text-gray-300 mx-auto mt-0.5 transition-colors" />
           </button>
@@ -146,23 +146,23 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
         <div className="flex gap-2 mt-2 flex-wrap">
           {isNamedEvent ? (
             <span
-              className="text-[10px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1"
+              className="text-xs font-medium px-2 py-0.5 rounded-full flex items-center gap-1"
               style={{ backgroundColor: `${serviceTypeColor}25`, color: serviceTypeColor }}
             >
               <CalendarDays className="w-2.5 h-2.5" />
               Event
             </span>
           ) : isViewingPast ? (
-            <span className="bg-amber-900/40 text-amber-400 text-[10px] font-medium px-2 py-0.5 rounded-full">
+            <span className="bg-amber-900/40 text-amber-400 text-xs font-medium px-2 py-0.5 rounded-full">
               Historical View
             </span>
           ) : phase ? (
-            <span className={`flex items-center gap-1.5 ${phase.bg} ${phase.text} text-[10px] font-medium px-2 py-0.5 rounded-full`}>
+            <span className={`flex items-center gap-1.5 ${phase.bg} ${phase.text} text-xs font-medium px-2 py-0.5 rounded-full`}>
               {phase.pulse && <Radio className="w-2.5 h-2.5" />}
               {phase.label}
             </span>
           ) : (
-            <span className="bg-gray-800 text-gray-500 text-[10px] font-medium px-2 py-0.5 rounded-full">
+            <span className="bg-gray-800 text-gray-500 text-xs font-medium px-2 py-0.5 rounded-full">
               9:00 · 11:00
             </span>
           )}
@@ -172,7 +172,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
         {isViewingPast && (
           <button
             onClick={() => navigateSunday(todaySundayDate)}
-            className="mt-2.5 flex items-center gap-1.5 text-[10px] font-semibold text-gray-300 hover:text-white transition-colors"
+            className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-gray-300 hover:text-white transition-colors"
           >
             <RotateCcw className="w-3 h-3" />
             Back to Today
@@ -180,7 +180,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
         )}
 
         <div className="flex items-center justify-between mt-2">
-          <p className="text-gray-700 text-[10px]">
+          <p className="text-gray-700 text-xs">
             {allSessions.length} event{allSessions.length !== 1 ? 's' : ''}
             {' · '}
             <button onClick={() => setShowPicker(true)} className="text-gray-500 hover:text-gray-300 underline transition-colors">
@@ -190,7 +190,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
           {isManager && (
             <button
               onClick={() => setShowQuickCreate(true)}
-              className="flex items-center gap-1 text-[10px] font-semibold text-gray-500 hover:text-white hover:bg-white/[0.08] px-2 py-0.5 rounded transition-all"
+              className="flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-white hover:bg-white/[0.08] px-2 py-0.5 rounded transition-all"
               title="Create new event"
             >
               <Plus className="w-3 h-3" />
@@ -204,7 +204,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
       <nav className="flex-1 px-3 py-3 space-y-0.5 flex flex-col">
         {!isHome && (
           <>
-            <p className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-gray-700">
+            <p className="px-3 pb-2 pt-1 text-xs font-bold uppercase tracking-widest text-gray-700">
               Event Workspace
             </p>
             {eventNavItems.filter(item => item.id !== 'data' || includeInAnalytics).map(item => {
@@ -218,7 +218,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
                   <Icon className="w-[18px] h-[18px] flex-shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
                   <span className="flex-1 leading-tight">{item.label}</span>
                   {item.id === 'issues' && issueCount > 0 && (
-                    <span className="bg-red-600 text-white text-[9px] font-bold rounded-full px-1.5 py-0.5 pulse">
+                    <span className="bg-red-600 text-white text-xs font-bold rounded-full px-1.5 py-0.5 pulse">
                       {issueCount}
                     </span>
                   )}
@@ -229,7 +229,7 @@ export function Sidebar({ active, setActive, issueCount, allSessions, onSessions
         )}
 
         <div className={`${isHome ? 'pt-1' : 'mt-auto pt-4 border-t border-white/[0.05]'} space-y-0.5`}>
-          <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-gray-700">
+          <p className="px-3 pb-2 text-xs font-bold uppercase tracking-widest text-gray-700">
             {isHome ? 'Global Tools' : 'Global'}
           </p>
           {isHome && isManager && (

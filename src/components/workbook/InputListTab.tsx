@@ -996,7 +996,7 @@ export function InputListTab({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-              <TableProperties className="h-4 w-4 text-blue-600" />
+              <TableProperties className="h-4 w-4 text-gray-900" />
               {moduleTitle?.trim() || 'Input List'}
             </p>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-gray-500">
@@ -1007,14 +1007,14 @@ export function InputListTab({
             </p>
           </div>
           <label className="min-w-[200px]">
-            <span className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+            <span className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-gray-400">
               <MapPin className="h-3.5 w-3.5" />
               Room
             </span>
             <select
               value={locationId}
               onChange={event => setLocationId(event.target.value)}
-              className="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent"
             >
               {orderedLocations.map(location => (
                 <option key={location.id} value={location.id}>{location.name}</option>
@@ -1023,17 +1023,17 @@ export function InputListTab({
           </label>
         </div>
         {eventLocationIds.length > 0 && selectedLocation && eventLocationIds.includes(selectedLocation.id) && (
-          <p className="mt-2.5 text-[11px] font-medium text-blue-600">
+          <p className="mt-2.5 text-xs font-medium text-gray-900">
             {selectedLocation.name} is assigned to this module's Event or Workbook context.
           </p>
         )}
         {usedConnectionTypes.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-gray-100 pt-2.5">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+            <span className="text-xs font-bold uppercase tracking-widest text-gray-400">
               Connection colors
             </span>
             {usedConnectionTypes.map(option => (
-              <span key={option.key} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-600">
+              <span key={option.key} className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600">
                 <span className={`h-3 w-3 rounded-sm border ${CONNECTION_TYPE_STYLES[option.key].swatch}`} />
                 {option.label}
               </span>
@@ -1053,19 +1053,19 @@ export function InputListTab({
       )}
 
       {selectedCellCount > 1 && !selectionNotice && (
-        <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2 text-xs font-medium text-blue-700">
+        <div className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2 text-xs font-medium text-gray-900">
           {selectedCellCount} cells selected · Copy with {navigator.platform.includes('Mac') ? '⌘C' : 'Ctrl+C'}, paste with {navigator.platform.includes('Mac') ? '⌘V' : 'Ctrl+V'}, or press Delete.
         </div>
       )}
 
       {undoAction && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm text-blue-800">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-300 bg-gray-100 px-3.5 py-2 text-sm text-gray-900">
           <span>{undoAction.label}.</span>
           <button
             type="button"
             onClick={() => void undoLastAction()}
             disabled={bulkSaving}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-gray-900 hover:bg-gray-200 disabled:opacity-50"
           >
             {bulkSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
             Undo
@@ -1146,7 +1146,7 @@ export function InputListTab({
                           {visibleColumns.map(column => (
                             <th
                               key={column.id}
-                              className="border-b border-r border-gray-200 px-2 py-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-400 last:border-r-0"
+                              className="border-b border-r border-gray-200 px-2 py-1.5 text-xs font-bold uppercase tracking-widest text-gray-400 last:border-r-0"
                             >
                               {column.name}
                             </th>
@@ -1232,7 +1232,7 @@ export function InputListTab({
                                 >
                                   {column.value_source === 'room' || !editable ? (
                                     <span className={`flex min-h-7 items-center gap-1.5 whitespace-nowrap px-1.5 py-1 text-[13px] leading-5 ${value ? 'text-gray-800' : 'text-gray-300'}`}>
-                                      {cellLink && <Link2 className="h-3.5 w-3.5 shrink-0 text-blue-500" />}
+                                      {cellLink && <Link2 className="h-3.5 w-3.5 shrink-0 text-gray-900" />}
                                       {value || '—'}
                                     </span>
                                   ) : (
@@ -1271,21 +1271,21 @@ export function InputListTab({
                                           if (nextInput) nextInput.focus()
                                           else event.currentTarget.blur()
                                         }}
-                                        className={`h-7 w-full rounded-md border border-transparent bg-transparent px-1.5 pr-6 text-[13px] leading-5 outline-none hover:border-gray-200 hover:bg-white/70 focus:border-blue-500 focus:bg-white focus:ring-1 focus:ring-blue-500 ${cellLink ? 'cursor-default font-medium text-blue-800' : 'text-gray-900'}`}
+                                        className={`h-7 w-full rounded-md border border-transparent bg-transparent px-1.5 pr-6 text-[13px] leading-5 outline-none hover:border-gray-200 hover:bg-white/70 focus:border-accent focus:bg-white focus:ring-1 focus:ring-accent ${cellLink ? 'cursor-default font-medium text-gray-900' : 'text-gray-900'}`}
                                       />
                                       {cellLink ? (
                                         <button
                                           type="button"
                                           onMouseDown={event => event.preventDefault()}
                                           onClick={() => openLinkEditor(row.id, column.id)}
-                                          className="absolute right-1.5 top-1.5 rounded p-0.5 text-blue-500 hover:bg-blue-50 hover:text-blue-700"
+                                          className="absolute right-1.5 top-1.5 rounded p-0.5 text-gray-900 hover:bg-gray-100 hover:text-gray-900"
                                           aria-label={`Edit link for ${inputListRowLabel(row, section.columns)} ${column.name}`}
                                         >
                                           <Link2 className="h-3.5 w-3.5" />
                                         </button>
                                       ) : (
                                         <>
-                                          {savingKey === key && <Loader2 className="absolute right-2 top-2 h-3.5 w-3.5 animate-spin text-blue-500" />}
+                                          {savingKey === key && <Loader2 className="absolute right-2 top-2 h-3.5 w-3.5 animate-spin text-gray-900" />}
                                           {savedKey === key && <Check className="absolute right-2 top-2 h-3.5 w-3.5 text-emerald-600" />}
                                         </>
                                       )}
@@ -1320,7 +1320,7 @@ export function InputListTab({
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-gray-950/45 p-4" role="dialog" aria-modal="true" aria-labelledby="input-list-link-title">
           <div className="flex max-h-[min(720px,calc(100vh-2rem))] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex items-start gap-3 border-b border-gray-100 px-5 py-4">
-              <div className="rounded-xl bg-blue-50 p-2 text-blue-600"><Link2 className="h-5 w-5" /></div>
+              <div className="rounded-xl bg-gray-100 p-2 text-gray-900"><Link2 className="h-5 w-5" /></div>
               <div className="min-w-0 flex-1">
                 <h2 id="input-list-link-title" className="text-base font-bold text-gray-900">Link this cell</h2>
                 <p className="mt-0.5 text-xs text-gray-500">
@@ -1345,7 +1345,7 @@ export function InputListTab({
                   onChange={event => setLinkEditor(current => current ? { ...current, query: event.target.value } : current)}
                   onKeyDown={event => { if (event.key === 'Escape') setLinkEditor(null) }}
                   placeholder="Search a row, column, or current value…"
-                  className="w-full rounded-xl border border-gray-200 py-2 pl-9 pr-3 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-gray-200 py-2 pl-9 pr-3 text-sm text-gray-900 outline-none focus:border-accent focus:ring-2 focus:ring-gray-300"
                 />
               </label>
 
@@ -1357,7 +1357,7 @@ export function InputListTab({
                       key={option.key}
                       type="button"
                       onClick={() => setLinkEditor(current => current ? { ...current, selectedSourceKey: option.key } : current)}
-                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${isSelected ? 'bg-blue-50 ring-1 ring-blue-200' : 'hover:bg-gray-50'}`}
+                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${isSelected ? 'bg-gray-100 ring-1 ring-accent' : 'hover:bg-gray-50'}`}
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-bold text-gray-800">
@@ -1367,7 +1367,7 @@ export function InputListTab({
                           {option.value || 'Currently empty'}
                         </span>
                       </span>
-                      {isSelected && <Check className="h-4 w-4 shrink-0 text-blue-600" />}
+                      {isSelected && <Check className="h-4 w-4 shrink-0 text-gray-900" />}
                     </button>
                   )
                 })}
@@ -1415,7 +1415,7 @@ export function InputListTab({
         <div className="fixed inset-0 z-[85] flex items-center justify-center bg-gray-950/45 p-4" role="dialog" aria-modal="true" aria-labelledby="input-list-fill-title">
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
             <div className="flex items-start gap-3">
-              <div className="rounded-xl bg-blue-50 p-2 text-blue-600"><Link2 className="h-5 w-5" /></div>
+              <div className="rounded-xl bg-gray-100 p-2 text-gray-900"><Link2 className="h-5 w-5" /></div>
               <div>
                 <h2 id="input-list-fill-title" className="text-base font-bold text-gray-900">Fill location-wide links?</h2>
                 <p className="mt-1 text-sm leading-relaxed text-gray-600">

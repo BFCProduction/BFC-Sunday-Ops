@@ -84,7 +84,7 @@ function listenModeLabel(mode: IntercomListenMode | null) {
 function avatar(name: string, isOpen: boolean) {
   const initials = isOpen ? '?' : name.split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase()
   return (
-    <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+    <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
       isOpen ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
     }`}>
       {initials}
@@ -241,7 +241,7 @@ export function IntercomGrid({ moduleId, contextLabel, users, roles, crew, initi
                 ? 'Assign packs, talk-button behavior, and independent listen behavior. Program is an on/off audio feed. Role defaults are copied once and remain editable here.'
                 : 'Review each event crew member’s intercom pack and channel assignments.'}
             </p>
-            <p className="mt-1 text-[11px] font-medium text-gray-400">{contextLabel}</p>
+            <p className="mt-1 text-xs font-medium text-gray-400">{contextLabel}</p>
           </div>
         </div>
 
@@ -296,7 +296,7 @@ export function IntercomGrid({ moduleId, contextLabel, users, roles, crew, initi
                 <col style={{ width: GRID_TOTAL_WIDTH }} />
               </colgroup>
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-100 text-[11px] font-bold uppercase tracking-wide text-gray-500">
+                <tr className="border-b border-gray-200 bg-gray-100 text-xs font-bold uppercase tracking-wide text-gray-500">
                   <th className="sticky left-0 z-20 w-12 border-r border-gray-200 bg-gray-100 px-2 py-3 text-center">#</th>
                   <th className="sticky left-12 z-20 w-48 border-r border-gray-200 bg-gray-100 px-3 py-3 text-left">Crew member</th>
                   <th className="sticky left-60 z-20 w-48 border-r border-gray-200 bg-gray-100 px-3 py-3 text-left">Role</th>
@@ -305,11 +305,11 @@ export function IntercomGrid({ moduleId, contextLabel, users, roles, crew, initi
                     <th key={channel.id} className="border-r border-gray-200 px-2 py-2 text-center">
                       <div className="flex min-w-0 items-center justify-center gap-1 overflow-hidden">
                         <span className="min-w-0 truncate normal-case tracking-normal text-gray-700">{channel.name}</span>
-                        {channel.is_program && <span className="rounded bg-amber-100 px-1 py-0.5 text-[8px] tracking-normal text-amber-700">Feed</span>}
+                        {channel.is_program && <span className="rounded bg-amber-100 px-1 py-0.5 text-xs tracking-normal text-amber-700">Feed</span>}
                         {!editable ? null : confirmDelete === channel.id ? (
                           <button
                             onClick={() => void removeChannel(channel.id)}
-                            className="flex-shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                            className="flex-shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
                             Remove?
                           </button>
                         ) : (
@@ -340,7 +340,7 @@ export function IntercomGrid({ moduleId, contextLabel, users, roles, crew, initi
                           {avatar(identity.name, identity.isOpen)}
                           <span className="font-semibold text-gray-900">
                             {identity.name}
-                            {identity.isOpen && <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-700">Open</span>}
+                            {identity.isOpen && <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-bold uppercase text-amber-700">Open</span>}
                           </span>
                         </div>
                       </td>
@@ -416,7 +416,7 @@ export function IntercomGrid({ moduleId, contextLabel, users, roles, crew, initi
                                         talk_mode: nextTalkMode(state.talk_mode),
                                         program_enabled: false,
                                       })}
-                                      className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-[10px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${talkModeClass(state.talk_mode)}`}
+                                      className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${talkModeClass(state.talk_mode)}`}
                                       aria-label={`${identity.name}, ${channel.name} talk: ${state.talk_mode ?? 'off'}`}>
                                       <span>Talk</span><span>{savingKey === key ? '…' : talkModeLabel(state.talk_mode)}</span>
                                     </button>
@@ -428,17 +428,17 @@ export function IntercomGrid({ moduleId, contextLabel, users, roles, crew, initi
                                         listen_mode: nextListenMode(state.listen_mode),
                                         program_enabled: false,
                                       })}
-                                      className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-[10px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${listenModeClass(state.listen_mode)}`}
+                                      className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${listenModeClass(state.listen_mode)}`}
                                       aria-label={`${identity.name}, ${channel.name} listen: ${state.listen_mode ?? 'off'}`}>
                                       <span>Listen</span><span>{savingKey === key ? '…' : listenModeLabel(state.listen_mode)}</span>
                                     </button>
                                   </>
                                 ) : (
                                   <>
-                                    <span className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-[10px] font-bold ${talkModeClass(state.talk_mode)}`}>
+                                    <span className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-xs font-bold ${talkModeClass(state.talk_mode)}`}>
                                       <span>Talk</span><span>{talkModeLabel(state.talk_mode)}</span>
                                     </span>
-                                    <span className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-[10px] font-bold ${listenModeClass(state.listen_mode)}`}>
+                                    <span className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-xs font-bold ${listenModeClass(state.listen_mode)}`}>
                                       <span>Listen</span><span>{listenModeLabel(state.listen_mode)}</span>
                                     </span>
                                   </>

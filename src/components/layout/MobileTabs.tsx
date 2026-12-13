@@ -45,7 +45,7 @@ export function MobileTabs({ active, setActive, issueCount, includeInAnalytics =
                 className={`w-5 h-5 ${isActive ? 'text-white' : 'text-gray-500'}`}
                 strokeWidth={isActive ? 2.2 : 1.8}
               />
-              <span className={`text-[10px] font-medium mt-0.5 ${isActive ? 'text-white' : 'text-gray-500'}`}>
+              <span className={`text-xs font-medium mt-0.5 ${isActive ? 'text-white' : 'text-gray-500'}`}>
                 {tab.label}
               </span>
               {isActive && (
@@ -53,7 +53,7 @@ export function MobileTabs({ active, setActive, issueCount, includeInAnalytics =
               )}
               {!isActive && <span className="mt-0.5 w-1 h-1" />}
               {tab.id === 'issues' && issueCount > 0 && (
-                <span className="absolute top-0.5 right-1.5 bg-red-600 text-white text-[8px] font-bold rounded-full px-1 pulse">
+                <span className="absolute top-0.5 right-1.5 bg-red-600 text-white text-[11px] font-bold rounded-full px-1 pulse">
                   {issueCount}
                 </span>
               )}
