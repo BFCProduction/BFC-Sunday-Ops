@@ -8,6 +8,11 @@
 - **Design tokens.** Semantic colours live as CSS variables: light values in `src/index.css`, dark values at the top of `src/styles/dark.css` (`--frame`, `--page`, `--surface`, `--ink`, `--ink-muted`, `--line`, `--accent`, `--accent-hover`, `--accent-ink`), exposed as Tailwind colours of the same names. The `--dark-*` steps used by the dark remaps now build on them.
 - Design study and mock-ups: Sunday Ops visual directions page (Direction A, "Clean house").
 
+## 2026-12-13 — Fix "permission denied for table app_config" in Settings
+
+- **Timezone save works again.** Settings saved the church timezone by writing `app_config` straight from the browser, which the database no longer allows ("Failed to save: permission denied for table app_config"). It now saves through a new admin-only Edge Function, `app-config-admin`, which only accepts known keys (`church_timezone`, validated as an IANA zone). The Church Timezone card shows only to admins and its button now reads "Save timezone".
+- **Appearance is clearer.** The card now says a tap applies right away and there is nothing to save, so the Save button below it doesn't look like it belongs to Appearance.
+
 ## 2026-12-13 — Dark mode
 
 - **Appearance setting.** Settings → App Settings → Appearance: Light, Dark, or Match device (follows the phone or computer). Saved per device (`localStorage` key `sundayops.theme`); default stays Light. `index.html` applies the choice before the page draws, so there is no white flash.

@@ -284,6 +284,9 @@ Functions:
 - `publish_workbook_schedule(workbook_id, published_by, snapshot)` — retained only for historical/service-role compatibility; anonymous and authenticated execution is revoked
 - `save_module_input_list_values_bulk(module_instance_id, cells)` / `save_input_list_cell_links_bulk(location_id, cells)` — service-role-only bulk saves reached through the verified module content API
 
+Edge Functions (settings):
+- `app-config-admin` — admin-only writes to `app_config` (browser has no write grant). Accepts `{ key, value }` for whitelisted keys; currently `church_timezone` (IANA zone).
+
 Edge Functions (workbook):
 - `workbook-pay` — Admin-only; verifies the Sunday Ops session through the shared authorization helper and computes workbook pay from protected financial tables.
 - `pco-workbook-crew` — admin-only; mirrors non-declined assignments from the **Production** team on every attached event's linked PCO plan into that Event's active Crew module while preserving local call/release, pay, role, and ordering overrides.

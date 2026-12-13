@@ -6,11 +6,11 @@ import { Card } from '../components/ui/Card'
 import { ProductionConfig } from '../components/admin/ProductionConfig'
 import { ModuleDefaultsConfig } from '../components/admin/ModuleDefaultsConfig'
 import { useAdmin } from '../context/adminState'
-import { fetchAppUsers, setUserAccessLevel, type AppUser } from '../lib/adminApi'
+import { fetchAppUsers, saveAppConfig, setUserAccessLevel, type AppUser } from '../lib/adminApi'
 import { useSunday } from '../context/SundayContext'
 import { fetchEventReportData } from '../lib/reportData'
 import { generateReportHtml } from '../lib/generateReportHtml'
-import { loadAllSessions, supabase } from '../lib/supabase'
+import { loadAllSessions } from '../lib/supabase'
 import type { Session } from '../types'
 import type { AppAccessLevel } from '../types'
 import bfcLogo from '../assets/BFC_Production_Logo_Hor reverse.png'
@@ -145,12 +145,15 @@ export function Settings() {
     if (!churchTimezone.trim()) return
     setSavingTz(true)
     setTzNotice('')
-    const { error } = await supabase
-      .from('app_config')
-      .upsert({ key: 'church_timezone', value: churchTimezone.trim(), updated_at: new Date().toISOString() })
-    setSavingTz(false)
-    if (error) { setTzNotice('Failed to save: ' + error.message); return }
-    setTzNotice('Saved — reload the page for changes to take effect.')
+    try {
+      if (!sessionToken) throw new Error('Sign in again to change this setting.')
+      await saveAppConfig(sessionToken, 'church_timezone', churchTimezone.trim())
+      setTzNotice('Saved — reload the page for changes to take effect.')
+    } catch (err) {
+      setTzNotice('Failed to save: ' + (err instanceof Error ? err.message : 'unknown error'))
+    } finally {
+      setSavingTz(false)
+    }
   }
 
   const formatEventDate = (dateStr: string) =>
@@ -223,8 +226,8 @@ export function Settings() {
 
           <AppearanceCard />
 
-          {/* Timezone */}
-          <Card className="p-5 mb-3">
+          {/* Timezone (admins only; saved through the app-config-admin function) */}
+          {isAdmin && <Card className="p-5 mb-3">
             <p className="text-gray-900 text-sm font-semibold flex items-center gap-2 mb-1">
               <Globe className="w-4 h-4 text-blue-600" />
               Church Timezone
@@ -297,7 +300,7 @@ export function Settings() {
                 onClick={saveTimezone}
                 disabled={savingTz || !churchTimezone.trim()}
                 className="px-5 py-2.5 bg-accent text-accent-ink rounded-lg text-sm font-semibold hover:bg-accent-hover disabled:opacity-60 whitespace-nowrap mt-0.5">
-                {savingTz ? 'Saving…' : 'Save'}
+                {savingTz ? 'Saving…' : 'Save timezone'}
               </button>
             </div>
             {tzNotice && (
@@ -305,7 +308,7 @@ export function Settings() {
                 {tzNotice}
               </p>
             )}
-          </Card>
+          </Card>}
 
         </div>}
 
@@ -524,7 +527,8 @@ function AppearanceCard() {
         Appearance
       </p>
       <p className="text-gray-400 text-xs mb-4 leading-relaxed">
-        Saved on this device only. "Match device" follows your phone or computer&apos;s light/dark setting.
+        Changes right away when you tap; there&apos;s nothing to save. It applies to this device only, and
+        &quot;Match device&quot; follows your phone or computer&apos;s light/dark setting.
       </p>
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Appearance">
         {THEME_OPTIONS.map(option => {
