@@ -2,23 +2,24 @@
 /**
  * BFC Sunday Ops — YouTube OAuth Setup
  *
- * One-time script to get a YouTube refresh token for the fetch-youtube importer.
- * Run this once, save the refresh token to .env.local and Supabase secrets, then
- * this script is no longer needed.
+ * One-time script to get a YouTube refresh token for scripts/fetch-youtube.js,
+ * which reads last Sunday's view counts every Monday. Run it again only if the
+ * Monday job says the token was revoked or expired.
  *
- * Prerequisites:
- *   1. YouTube Analytics API enabled in Google Cloud Console
- *   2. YouTube Data API v3 enabled in Google Cloud Console
- *   3. OAuth consent screen configured with these scopes:
+ * Prerequisites (Google Cloud project that already holds the Sheets service account):
+ *   1. YouTube Data API v3 enabled
+ *   2. OAuth consent screen (Google Auth Platform) set up with the scope
  *        https://www.googleapis.com/auth/youtube.readonly
- *        https://www.googleapis.com/auth/yt-analytics.readonly
- *   4. OAuth 2.0 client created (type: Desktop app)
- *      → Download the JSON or copy the Client ID and Client Secret
+ *      Publishing status must be "In production" (or user type Internal):
+ *      in "Testing", Google expires refresh tokens after 7 days.
+ *   3. OAuth client of type "Desktop app"; copy its Client ID and Client Secret
  *
  * Usage:
  *   YOUTUBE_CLIENT_ID=... YOUTUBE_CLIENT_SECRET=... node scripts/youtube-auth.js
  *
- * Or add YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET to .env.local first.
+ * Sign in as a manager of the Bethany Naz channel and pick that channel when
+ * Google asks which account or channel to use. Then save YOUTUBE_CLIENT_ID,
+ * YOUTUBE_CLIENT_SECRET and YOUTUBE_REFRESH_TOKEN as GitHub Actions secrets.
  */
 
 import { existsSync, readFileSync } from 'fs'
@@ -50,7 +51,6 @@ if (!CLIENT_ID || !CLIENT_SECRET) {
 const REDIRECT_URI = 'http://localhost:9876/oauth2callback'
 const SCOPES = [
   'https://www.googleapis.com/auth/youtube.readonly',
-  'https://www.googleapis.com/auth/yt-analytics.readonly',
 ].join(' ')
 
 const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
@@ -111,11 +111,11 @@ const server = createServer(async (req, res) => {
   res.end('<h2>Success! You can close this tab.</h2><p>Check your terminal for the refresh token.</p>')
 
   console.log('\n✓ Authorization successful!\n')
-  console.log('Add these to .env.local and to Supabase project secrets:\n')
+  console.log('Save these as GitHub Actions secrets (repo Settings > Secrets and variables > Actions):\n')
   console.log(`YOUTUBE_CLIENT_ID=${CLIENT_ID}`)
   console.log(`YOUTUBE_CLIENT_SECRET=${CLIENT_SECRET}`)
   console.log(`YOUTUBE_REFRESH_TOKEN=${tokens.refresh_token}`)
-  console.log('\nKeep the refresh token secret — it grants read access to your YouTube channel analytics.')
+  console.log('\nKeep the refresh token secret — it grants read-only access to the YouTube channel.')
 
   server.close()
 })

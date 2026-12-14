@@ -3,9 +3,11 @@ name: Attendance Sheet Sync
 # Copies recent 9am/11am Sundays from Sunday Ops into the "Stream Analytics
 # Master" sheet: adds missing Attendance rows, fills empty cells, and refreshes
 # the "Sunday Ops" tab. See scripts/sync-attendance-sheet.js.
+# On Mondays it first reads last Sunday's YouTube views (scripts/fetch-youtube.js),
+# so the views in the sheet are always the 8 AM Monday count.
 on:
   schedule:
-    # Monday 8:00 AM CST / 9:00 AM CDT: add last Sunday's rows.
+    # Monday 8:00 AM CST / 9:00 AM CDT: read YouTube views, add last Sunday's rows.
     - cron: '0 14 * * 1'
     # Thursday 8:00 AM CST / 9:00 AM CDT: sync again, and fail (GitHub emails
     # the failure) if any Sunday in the window is still missing numbers.
@@ -16,6 +18,11 @@ on:
         description: 'Sync Sundays on or after this date (YYYY-MM-DD). Blank = last 28 days.'
         required: false
         type: string
+      youtube:
+        description: 'Read YouTube views for last Sunday first (uses the current count, not the Monday 8 AM one).'
+        required: false
+        type: boolean
+        default: false
       dry_run:
         description: 'Print what would change without writing to the sheet.'
         required: false
@@ -36,7 +43,29 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      # Monday only: Thursday's count would be later than the 8 AM Monday cutoff.
+      - name: Read last Sunday's YouTube views
+        if: github.event.schedule == '0 14 * * 1' || inputs.youtube
+        run: |
+          if [ -z "$YOUTUBE_REFRESH_TOKEN" ]; then
+            echo "::warning::YouTube is not connected yet (YOUTUBE_REFRESH_TOKEN secret missing); YouTube views stay hand-entered."
+            exit 0
+          fi
+          ARGS=()
+          if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
+          node scripts/fetch-youtube.js "${ARGS[@]}"
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+
+      # Runs even if the YouTube step failed, so the rest of the data still
+      # lands; the failed step still fails the job, and GitHub emails it.
       - name: Sync Sunday Ops to the attendance sheet
+        if: ${{ !cancelled() }}
         run: |
           ARGS=()
           if [ -n "$SINCE" ]; then ARGS+=(--since "$SINCE"); fi

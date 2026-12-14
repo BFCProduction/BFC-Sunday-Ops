@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 — YouTube views fill themselves in
+
+- **YouTube views no longer need typing.** `scripts/fetch-youtube.js` was a Sunday-morning live relay that nothing ran, it pointed at a personal channel instead of @BethanyNaz, and it saved peak concurrent viewers rather than views. It is now a one-shot import: it reads the total view count of last Sunday's 9am and 11am streams (the same number shown in YouTube Studio) and saves it to `service_records.youtube_unique_viewers`, the column that has always held the sheet's "YouTube views".
+- **Same cutoff every week.** It runs in `attendance-sheet-sync.yml` on Monday at 8 AM CT, right before the sheet sync, which now also fills the Attendance tab's YouTube views cell when it is empty. Typed values in the sheet still win, and a value already in Sunday Ops is kept unless `--overwrite` is passed. Thursday's run does not read YouTube, so a late count never replaces the Monday one.
+- **Matching.** Streams are matched by title, then description ("Traditional" = 9am, "Contemporary" = 11am; specials such as "Sing Joy" carry the service in the description), then start time. Rules and tests: `scripts/lib/youtube-views.js`, `tests/youtubeViews.test.ts`.
+- **Setup.** Needs a one-time YouTube sign-in by a channel manager (`scripts/youtube-auth.js`, now asking only for `youtube.readonly`) and three GitHub secrets; until then the step warns and skips. A revoked token or a token for the wrong channel fails the job so GitHub emails it, while the sheet sync still runs.
+- `scripts/lib/resi-import.js` now exports its event-resolve and `service_records` upsert helpers so both importers write the same way.
+
 ## 2026-12-14 — Fix attendance sheet sync header check
 
 - The sync refused to write because it expected the Sunday Ops tab's first header to read exactly "Key"; the sheet says "Key (date|service)". It now accepts any header starting with "Key".
