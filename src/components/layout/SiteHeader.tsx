@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { LogOut, Radio, ShieldCheck, ChevronLeft, ChevronRight, Calendar, CalendarDays } from 'lucide-react'
+import { LogOut, Radio, ShieldCheck, ChevronLeft, ChevronRight, Calendar, CalendarDays, Moon, Sun } from 'lucide-react'
 import bfcLogo from '../../assets/BFC_Production_Logo_Hor reverse.png'
 import { getServicePhase, type ServicePhase } from '../../lib/serviceStatus'
 import { useSunday } from '../../context/SundayContext'
 import { useAuth }   from '../../context/authState'
 import { deleteEventAsAdmin } from '../../lib/adminApi'
 import { loadAllSessions } from '../../lib/supabase'
+import { isDarkActive, toggleTheme } from '../../lib/theme'
 import { SessionPicker } from './SessionPicker'
 import type { Session } from '../../types'
 
@@ -25,6 +26,7 @@ export function SiteHeader({ allSessions, onGoToDashboard, onSessionsChange }: S
 
   const [phase, setPhase] = useState<ServicePhase | null>(() => getServicePhase(new Date(), timezone))
   const [showPicker, setShowPicker] = useState(false)
+  const [dark, setDark] = useState(() => isDarkActive())
 
   useEffect(() => {
     const id = setInterval(() => setPhase(getServicePhase(new Date(), timezone)), 60_000)
@@ -73,6 +75,18 @@ export function SiteHeader({ allSessions, onGoToDashboard, onSessionsChange }: S
               <span className={`${phase.text} text-xs font-medium`}>{phase.label}</span>
             </div>
           )}
+
+          {/* Light/dark toggle: every user, saved per device */}
+          <button
+            type="button"
+            onClick={() => setDark(toggleTheme() === 'dark')}
+            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={dark}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.08] transition-colors"
+          >
+            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
 
           {user && (
             <div className="flex items-center gap-2.5">
