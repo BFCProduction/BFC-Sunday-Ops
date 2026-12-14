@@ -1,0 +1,53 @@
+name: Attendance Sheet Sync
+
+# Copies recent 9am/11am Sundays from Sunday Ops into the "Stream Analytics
+# Master" sheet: adds missing Attendance rows, fills empty cells, and refreshes
+# the "Sunday Ops" tab. See scripts/sync-attendance-sheet.js.
+on:
+  schedule:
+    # Monday 8:00 AM CST / 9:00 AM CDT: add last Sunday's rows.
+    - cron: '0 14 * * 1'
+    # Thursday 8:00 AM CST / 9:00 AM CDT: sync again, and fail (GitHub emails
+    # the failure) if any Sunday in the window is still missing numbers.
+    - cron: '0 14 * * 4'
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Sync Sundays on or after this date (YYYY-MM-DD). Blank = last 28 days.'
+        required: false
+        type: string
+      dry_run:
+        description: 'Print what would change without writing to the sheet.'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Sync Sunday Ops to the attendance sheet
+        run: |
+          ARGS=()
+          if [ -n "$SINCE" ]; then ARGS+=(--since "$SINCE"); fi
+          if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
+          if [ "$SCHEDULE" = "0 14 * * 4" ]; then ARGS+=(--fail-on-gaps); fi
+          node scripts/sync-attendance-sheet.js "${ARGS[@]}"
+        env:
+          SINCE: ${{ inputs.since }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          SCHEDULE: ${{ github.event.schedule }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY }}

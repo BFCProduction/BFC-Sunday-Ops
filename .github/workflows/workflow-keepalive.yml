@@ -24,7 +24,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          for wf in weather-import.yml sunday-analytics.yml docs-sync.yml workflow-keepalive.yml; do
+          for wf in weather-import.yml sunday-analytics.yml docs-sync.yml attendance-sheet-sync.yml workflow-keepalive.yml; do
             gh api -X PUT "repos/$REPO/actions/workflows/$wf/enable"
             echo "enabled $wf"
           done

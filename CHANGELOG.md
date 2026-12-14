@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 — Sunday Ops now feeds the attendance Google Sheet
+
+- **New Sundays show up on their own.** `attendance-sheet-sync.yml` runs Monday and Thursday mornings and runs `scripts/sync-attendance-sheet.js`. For 9am and 11am services in the last 28 days it adds any missing row to the sheet's Attendance tab and fills empty In person, Church Online views and unique viewers, Avg watch time and Run time cells from Sunday Ops. Typed values are never overwritten; YouTube views stay hand-entered. Dec 13 was missing because nothing did this before.
+- **"Sunday Ops" tab kept current.** The same run writes plan title, run and message times, flip time and loudness for those services into the sheet's Sunday Ops tab, which the Attendance plan-title and loudness columns read. Older rows are left alone so past corrections stick.
+- **Notification.** The Thursday run fails, and GitHub emails the failure, when a recent Sunday is still missing In person, Church Online unique viewers, YouTube views or Run time. Any sync error fails the job too, and the job checks the sheet's header row before writing.
+- Google service-account token code for the new script lives in `scripts/lib/google-sheets-auth.js`. The monthly keepalive now covers the new workflow.
+
 ## 2026-12-14 — Dark mode toggle in the top bar, for everyone
 
 - **One tap, top right.** A moon button (sun while dark) now sits in the top bar next to the service status, for every user and role. Before, the only way in was Settings → Appearance, and Settings is only in the sidebar for admins. Still saved per device (`localStorage` key `sundayops.theme`); default stays Light.
