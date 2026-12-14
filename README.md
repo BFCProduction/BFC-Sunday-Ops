@@ -174,7 +174,7 @@ Live now:
   - All operational screens (issues, attendance, runtimes, loudness, weather, evaluations) work for events using the same `event_id` column pattern. `event_id` FKs on all operational tables now correctly reference `events(id)`.
   - Template manager in Settings → Checklist Templates (admin only).
 
-- **Analytics screen removed (2026-12-12).** The Dashboard and Data Explorer screens are gone. The attendance Google Sheet ("Stream Analytics Master") is the master record and dashboard for attendance, stream, runtime and loudness data; Sunday Ops stays the place service data is entered. The `analytics_records` view remains because the Event Data history tabs and Loudness Log read from it.
+- **Analytics screen removed (2026-12-12).** The Dashboard and Data Explorer screens are gone. The attendance Google Sheet ("Stream Analytics Master") is the master record and dashboard for attendance, stream, runtime and loudness data; Sunday Ops stays the place service data is entered, and `attendance-sheet-sync.yml` copies it into the sheet twice a week (see **Attendance Sheet Sync**). The `analytics_records` view remains because the Event Data history tabs and Loudness Log read from it.
 
 - **Manual event creation** (`src/components/layout/QuickCreateModal.tsx`):
   - All events are created in Sunday Ops via the "New Event" modal: event type, name, date, time, optional PCO plan link, optional checklist template, notes.
@@ -646,9 +646,22 @@ Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "R
 - `weather-import.yml`: runs every 5 minutes **on Sundays only** and imports weather once the configured day/time has passed
 - `weather-backfill.yml`: manual only; fills missing weather in `weather` and `service_records` from Open-Meteo's archive
 - `docs-sync.yml`: runs every hour and syncs production docs from the Google Drive `01 Sunday Mornings` folder into Supabase Storage; exits cleanly if there is nothing new
+- `attendance-sheet-sync.yml`: Monday and Thursday 14:00 UTC (8 AM CST); runs `scripts/sync-attendance-sheet.js` to copy recent Sundays into the attendance Google Sheet (see **Attendance Sheet Sync**). The Thursday run fails when a Sunday in the window is still missing numbers, so GitHub emails a failure notice. A manual run accepts `since` (YYYY-MM-DD) and `dry_run`.
 - `workflow-keepalive.yml`: monthly; re-enables the scheduled workflows so GitHub's 60-day inactivity rule cannot silently turn them off
 
 Scheduled imports need Node 22+ (`@supabase/supabase-js` requires native WebSocket); all workflows use Node 24.
+
+## Attendance Sheet Sync
+
+The "Stream Analytics Master" Google Sheet is the attendance record and dashboard; Sunday Ops is where the numbers are entered. `scripts/sync-attendance-sheet.js` connects them for 9am (Traditional) and 11am (Contemporary) services from the last 28 days:
+
+- **"Sunday Ops" tab** (app-owned, one row per service, key `yyyy-mm-dd|9` or `|11`): plan title, run time, message run time, flip time, LAeq/LCeq 15, max dB A/C slow and event ID are written from `service_records`. New keys are appended; rows older than the window are never touched, so hand corrections to past Sundays stay. The Attendance tab's columns Z–AG look these up by key.
+- **"Attendance" tab** (hand-kept): adds a row for any service in the window that has none yet (matched on date and service; a `Combined` row counts for either), then fills only **empty** cells in In person, Church Online views, Church Online unique viewers, Avg watch time (whole minutes, rounded down) and Run time. It never overwrites a typed value, never writes the formula columns K–P, and leaves YouTube views for hand entry.
+- **Gaps**: every run lists services missing In person, Church Online unique viewers, YouTube views or Run time in the job summary; with `--fail-on-gaps` (the Thursday run) the job fails so GitHub sends a notification. Errors, including a changed header row, also fail the job before anything is written.
+- Specials, Christmas Eve and Easter 8:00 services are not synced; keep adding those with the sheet's Submit row.
+- Event names Sunday Ops generates when no PCO plan is linked ("Sunday 11:00 AM · …") are not treated as plan titles.
+
+Run locally with `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` and the Google service-account variables set: `node scripts/sync-attendance-sheet.js --dry-run` first, then without `--dry-run`. `--since YYYY-MM-DD` or `--days N` changes the window.
 
 ## Monday.com Push
 
