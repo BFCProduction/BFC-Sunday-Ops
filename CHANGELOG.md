@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 — Dark mode toggle in the top bar, for everyone
+
+- **One tap, top right.** A moon button (sun while dark) now sits in the top bar next to the service status, for every user and role. Before, the only way in was Settings → Appearance, and Settings is only in the sidebar for admins. Still saved per device (`localStorage` key `sundayops.theme`); default stays Light.
+- **Appearance card removed from Settings.** The toggle is the one control now; App Settings has a one-line pointer to it. Light/dark is a straight flip, so there is no "Match device" option any more: anyone who had chosen it keeps following their device until they tap the toggle, which then saves an explicit light or dark (`toggleTheme()` in `src/lib/theme.ts`).
+
 ## 2026-12-13 — Clean house, part 3: readiness row and a live Run of Show
 
 - **Run of Show knows what is happening now.** During the service window (30 minutes before the first item to 15 minutes after the last), the item whose planned time contains the current time is highlighted with a black bar, a large countdown and a progress bar; finished items dim and strike through; the next item's time turns bold; a red "Live" marker shows in the header and the live item scrolls into view when it changes. Items with no length run until the next item starts. It is an estimate from PCO's planned times, not PCO Live's actual position, and the card says so. Logic in `src/lib/rosNow.ts`, with Deno tests in `tests/rosNow.test.ts` (`npm test` now runs them).

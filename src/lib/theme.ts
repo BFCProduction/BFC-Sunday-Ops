@@ -42,3 +42,18 @@ export function watchSystemTheme() {
   media?.addEventListener('change', onChange)
   return () => media?.removeEventListener('change', onChange)
 }
+
+/** True when the page is currently showing the dark theme. */
+export function isDarkActive() {
+  return document.documentElement.classList.contains('dark')
+}
+
+/**
+ * Flip between light and dark from what is on screen now. A saved "Match device"
+ * choice (from the old Settings card) becomes an explicit light or dark.
+ */
+export function toggleTheme(): ThemePreference {
+  const next: ThemePreference = isDarkActive() ? 'light' : 'dark'
+  setThemePreference(next)
+  return next
+}

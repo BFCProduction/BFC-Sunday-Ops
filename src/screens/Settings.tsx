@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, CheckCircle2, ExternalLink, FileDown, Globe, Loader2, Monitor, Moon, Newspaper, Settings as SettingsIcon, Sun, Users } from 'lucide-react'
-import { readThemePreference, setThemePreference, type ThemePreference } from '../lib/theme'
+import { BookOpen, CheckCircle2, ExternalLink, FileDown, Globe, Loader2, Newspaper, Settings as SettingsIcon, Users } from 'lucide-react'
 import { changelogUrl, releaseNotes } from '../lib/releaseNotes'
 import { Card } from '../components/ui/Card'
 import { ProductionConfig } from '../components/admin/ProductionConfig'
@@ -224,7 +223,9 @@ export function Settings() {
         {activeSettingsTab === 'app' && <div>
           <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3">App Settings</p>
 
-          <AppearanceCard />
+          <p className="text-gray-500 text-xs mb-3 leading-relaxed">
+            Light or dark mode: tap the moon/sun button at the top right of the screen. It applies to this device only.
+          </p>
 
           {/* Timezone (admins only; saved through the app-config-admin function) */}
           {isAdmin && <Card className="p-5 mb-3">
@@ -505,54 +506,5 @@ export function Settings() {
 
       </div>
     </div>
-  )
-}
-
-const THEME_OPTIONS: Array<{ id: ThemePreference, label: string, icon: typeof Sun }> = [
-  { id: 'light', label: 'Light', icon: Sun },
-  { id: 'dark', label: 'Dark', icon: Moon },
-  { id: 'system', label: 'Match device', icon: Monitor },
-]
-
-function AppearanceCard() {
-  const [theme, setTheme] = useState<ThemePreference>(() => readThemePreference())
-  const choose = (next: ThemePreference) => {
-    setTheme(next)
-    setThemePreference(next)
-  }
-  return (
-    <Card className="p-5 mb-3">
-      <p className="text-gray-900 text-sm font-semibold flex items-center gap-2 mb-1">
-        <Moon className="w-4 h-4 text-gray-900" />
-        Appearance
-      </p>
-      <p className="text-gray-400 text-xs mb-4 leading-relaxed">
-        Changes right away when you tap; there&apos;s nothing to save. It applies to this device only, and
-        &quot;Match device&quot; follows your phone or computer&apos;s light/dark setting.
-      </p>
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Appearance">
-        {THEME_OPTIONS.map(option => {
-          const Icon = option.icon
-          const active = theme === option.id
-          return (
-            <button
-              key={option.id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => choose(option.id)}
-              className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
-                active
-                  ? 'border-accent bg-gray-100 text-gray-900'
-                  : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
-    </Card>
   )
 }
