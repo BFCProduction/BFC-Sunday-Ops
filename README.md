@@ -145,7 +145,7 @@ Live now:
 - RESI analytics importer (`scripts/fetch-resi.js`) — logs in via Playwright, downloads the session CSV for the target Sunday, saves the CSV/debug screenshot as workflow artifacts, records an `import_runs` status row, computes per-service stats, and writes to `service_records` / `analytics_records` through Supabase. Supports `--now`, `--date`, and `--dry-run` flags. Manual CSV fallback: `node scripts/import-resi-csv.js --date YYYY-MM-DD --file path/to.csv`.
 - Operational scripts are inventoried by trust status in `docs/operational-script-inventory.md`.
 
-- **YouTube live relay** (`scripts/fetch-youtube.js`) — runs during the Sunday service window (7:30 AM–1:30 PM CT). Polls BFC's YouTube channel for active live streams created by RESI via `search.list?eventType=live`, tracks `concurrentViewers` every 60 seconds, resolves the matching Sunday Ops event, and writes `youtube_unique_viewers` to the event-linked `service_records` row when each stream ends. If no matching event exists, it logs the mismatch and does not write a date-only row. For historical data use `scripts/import-youtube-history.js` in preview mode first.
+- **YouTube views import** (`scripts/fetch-youtube.js`) — every Monday at 8 AM CT, reads the total view count of last Sunday's 9am and 11am streams on the BFC channel and saves it to `service_records.youtube_unique_viewers`, which the attendance sheet sync copies into the sheet's YouTube views column. See **YouTube Views Import**.
 
 - **Historical issue/evaluation review** (`scripts/review-session-assignments.js`) — exports ambiguous Sunday-level issues and evaluations with candidate events, high-confidence suggestions, and blank `assigned_event_id` cells for manual review. Apply mode updates `event_id` only from a reviewed CSV; delete mode removes reviewed rows left unassigned. Session 15 cleanup confirmed 0 Sunday-level issue/evaluation rows remain.
 
@@ -204,7 +204,7 @@ Live now:
 - **Historical checklist PDF extraction** (`scripts/extract-checklist-runtimes.js`) — one-shot script that scans 242 PDFs from the local Google Drive archive (Jun 2021–Mar 2026), extracts service runtime, message runtime, and stage flip time from each, and upserts into `service_records`. 465 rows backfilled.
 
 Still pending:
-- **YouTube live relay first live test** — `scripts/fetch-youtube.js` is event-native but not yet verified against a live Sunday stream
+- **YouTube views import first run** — needs the one-time YouTube sign-in (see **YouTube Views Import**) before the Monday job can read views
 - Historical script burn-down follow-up — see `docs/operational-script-inventory.md` for guarded scripts and remaining archive cleanup.
 - Any downstream reporting beyond manual report export
 - The `evaluations` table and its rows remain in the database after the Evaluation feature was removed from the app (2026-12-13). Drop it with a migration once the data is no longer wanted.
@@ -513,30 +513,28 @@ To copy event weather from the `weather` table into matching event-linked `servi
 node scripts/sync-weather-to-service-records.js
 ```
 
-## YouTube Live Relay
+## YouTube Views Import
 
-Run on Sunday morning before the first service. The script polls until all expected streams have ended or the service window closes (1:30 PM CT).
+`scripts/fetch-youtube.js` reads the total **view count** of last Sunday's 9am and 11am streams on the BFC YouTube channel (@BethanyNaz, `UCxk8TjnzoxEwpc3ZIvdp-5w`) and saves it to `service_records.youtube_unique_viewers`. Despite its name, that column has always held the sheet's "YouTube views". The attendance sheet sync then copies it into the Attendance tab's YouTube views cell if that cell is empty.
 
-```bash
-node --env-file=.env.local scripts/fetch-youtube.js
-```
-
-Useful flags:
+It runs inside `attendance-sheet-sync.yml` on **Monday at 8 AM CT**, just before the sheet sync, so every week is read at the same cutoff (views keep climbing all week). It does not run on Thursday.
 
 ```bash
-node --env-file=.env.local scripts/fetch-youtube.js --dry-run          # poll and log, no DB writes
-node --env-file=.env.local scripts/fetch-youtube.js --date 2026-04-27  # target a specific Sunday
+node --env-file=.env.local scripts/fetch-youtube.js --dry-run            # last Sunday, print only
+node --env-file=.env.local scripts/fetch-youtube.js                      # last Sunday
+node --env-file=.env.local scripts/fetch-youtube.js --date 2026-12-13    # one Sunday
+node --env-file=.env.local scripts/fetch-youtube.js --since 2026-11-01   # every Sunday since
+node --env-file=.env.local scripts/fetch-youtube.js --overwrite          # replace values already saved
 ```
 
-Notes:
-- Must be run during the service window (7:30 AM–1:30 PM CT); will exit with a message if run outside that window (allows starting up to 30 minutes early).
-- RESI-created live streams are visible via `search.list?eventType=live` while active but are not accessible after they end. For historical data use `scripts/import-youtube-history.js`.
-- Streams are matched to events by actual start time: 8:45–10:15 CT → Sunday 9am event, 10:15–12:30 CT → Sunday 11am event, 7:45–8:45 CT → special 8am event when one exists.
-- Peak `concurrentViewers` is written to `service_records.youtube_unique_viewers` by `event_id` when each stream ends.
-- If no matching event exists, the relay logs the missing event and skips the write.
-- Ctrl-C flushes any in-progress streams before exiting.
+How it works:
+- RESI streams to the channel and the streams stay there (set to Private after the week). The channel owner's token sees private videos, so the script lists the channel's uploads playlist and reads `statistics.viewCount` and `liveStreamingDetails.actualStartTime`.
+- Each stream is matched to a service by its title, then its description ("Traditional" = 9am, "Contemporary" = 11am; specials like "Sing Joy" keep the service name in the description), then its start time (8:45–10:15 CT = 9am, 10:15–12:30 CT = 11am). If a service has two streams (a restart), their views are added and the log says so. The matching rules live in `scripts/lib/youtube-views.js` (tests in `tests/youtubeViews.test.ts`).
+- A service that already has YouTube views in Sunday Ops is left alone unless `--overwrite` is passed. Values typed in the sheet always win, because the sheet sync only fills empty cells.
+- The job summary lists what was saved, kept, or not found. A failed sign-in or a token for the wrong channel fails the job (GitHub emails it); the sheet sync still runs.
+- Until the YouTube secrets exist, the step prints a warning and skips, and YouTube views stay hand-entered.
 
-Required env:
+Required env (GitHub Actions secrets for the workflow):
 ```
 YOUTUBE_CLIENT_ID
 YOUTUBE_CLIENT_SECRET
@@ -545,7 +543,17 @@ SUPABASE_URL
 SUPABASE_SERVICE_KEY
 ```
 
-To set up OAuth credentials for the first time, run `scripts/youtube-auth.js` once and follow the prompts.
+### One-time YouTube sign-in
+
+YouTube does not give view data to a service account, so a channel manager signs in once:
+
+1. In Google Cloud (the project that holds the Sheets service account), enable **YouTube Data API v3**.
+2. Under **Google Auth Platform**, set up the consent screen with the scope `https://www.googleapis.com/auth/youtube.readonly`, and set publishing status to **In production** (in "Testing", Google expires the token after 7 days).
+3. Create an OAuth client of type **Desktop app** and copy its client ID and secret.
+4. Run `YOUTUBE_CLIENT_ID=... YOUTUBE_CLIENT_SECRET=... node scripts/youtube-auth.js`, open the printed link, sign in, and **choose the Bethany Naz channel** when asked.
+5. Save the three printed values as repository secrets `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`.
+
+The script refuses a token for any channel other than `YOUTUBE_CHANNEL_ID` (default @BethanyNaz).
 
 ### Historical YouTube import
 
@@ -646,7 +654,7 @@ Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "R
 - `weather-import.yml`: runs every 5 minutes **on Sundays only** and imports weather once the configured day/time has passed
 - `weather-backfill.yml`: manual only; fills missing weather in `weather` and `service_records` from Open-Meteo's archive
 - `docs-sync.yml`: runs every hour and syncs production docs from the Google Drive `01 Sunday Mornings` folder into Supabase Storage; exits cleanly if there is nothing new
-- `attendance-sheet-sync.yml`: Monday and Thursday 14:00 UTC (8 AM CST); runs `scripts/sync-attendance-sheet.js` to copy recent Sundays into the attendance Google Sheet (see **Attendance Sheet Sync**). The Thursday run fails when a Sunday in the window is still missing numbers, so GitHub emails a failure notice. A manual run accepts `since` (YYYY-MM-DD) and `dry_run`.
+- `attendance-sheet-sync.yml`: Monday and Thursday 14:00 UTC (8 AM CST); runs `scripts/sync-attendance-sheet.js` to copy recent Sundays into the attendance Google Sheet (see **Attendance Sheet Sync**). The Monday run first runs `scripts/fetch-youtube.js` for last Sunday's YouTube views (see **YouTube Views Import**). The Thursday run fails when a Sunday in the window is still missing numbers, so GitHub emails a failure notice. A manual run accepts `since` (YYYY-MM-DD), `youtube` (read YouTube views first, at the current count) and `dry_run`.
 - `workflow-keepalive.yml`: monthly; re-enables the scheduled workflows so GitHub's 60-day inactivity rule cannot silently turn them off
 
 Scheduled imports need Node 22+ (`@supabase/supabase-js` requires native WebSocket); all workflows use Node 24.
@@ -656,7 +664,7 @@ Scheduled imports need Node 22+ (`@supabase/supabase-js` requires native WebSock
 The "Stream Analytics Master" Google Sheet is the attendance record and dashboard; Sunday Ops is where the numbers are entered. `scripts/sync-attendance-sheet.js` connects them for 9am (Traditional) and 11am (Contemporary) services from the last 28 days:
 
 - **"Sunday Ops" tab** (app-owned, one row per service, key `yyyy-mm-dd|9` or `|11`): plan title, run time, message run time, flip time, LAeq/LCeq 15, max dB A/C slow and event ID are written from `service_records`. New keys are appended; rows older than the window are never touched, so hand corrections to past Sundays stay. The Attendance tab's columns Z–AG look these up by key.
-- **"Attendance" tab** (hand-kept): adds a row for any service in the window that has none yet (matched on date and service; a `Combined` row counts for either), then fills only **empty** cells in In person, Church Online views, Church Online unique viewers, Avg watch time (whole minutes, rounded down) and Run time. It never overwrites a typed value, never writes the formula columns K–P, and leaves YouTube views for hand entry.
+- **"Attendance" tab** (hand-kept): adds a row for any service in the window that has none yet (matched on date and service; a `Combined` row counts for either), then fills only **empty** cells in In person, Church Online views, Church Online unique viewers, Avg watch time (whole minutes, rounded down), YouTube views (from the Monday YouTube import) and Run time. It never overwrites a typed value and never writes the formula columns K–P.
 - **Gaps**: every run lists services missing In person, Church Online unique viewers, YouTube views or Run time in the job summary; with `--fail-on-gaps` (the Thursday run) the job fails so GitHub sends a notification. Errors, including a changed header row (Attendance row 8, or the Sunday Ops tab's `Key…` and `Sunday Ops event ID` headers), also fail the job before anything is written.
 - Specials, Christmas Eve and Easter 8:00 services are not synced; keep adding those with the sheet's Submit row.
 - Event names Sunday Ops generates when no PCO plan is linked ("Sunday 11:00 AM · …") are not treated as plan titles.

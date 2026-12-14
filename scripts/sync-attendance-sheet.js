@@ -12,9 +12,9 @@
  *      so hand corrections to past Sundays stay put.
  *   2. "Attendance" tab (hand-kept): adds a row for any 9am/11am service in the
  *      window that has no row yet (date + service), and fills only EMPTY cells
- *      in In person, Church Online views/unique viewers, Avg watch time and
- *      Run time. It never overwrites a typed value and never writes the formula
- *      columns (K–P) or YouTube views (typed by hand).
+ *      in In person, Church Online views/unique viewers, Avg watch time,
+ *      YouTube views (from scripts/fetch-youtube.js) and Run time. It never
+ *      overwrites a typed value and never writes the formula columns (K–P).
  *
  * After syncing it checks the window's Attendance rows for missing In person,
  * Church Online unique viewers, YouTube views and Run time. With
@@ -159,7 +159,7 @@ const colIndex = letter => letter.split('').reduce((acc, ch) => acc * 26 + ch.ch
 async function loadServiceRecords(supabase, since, through) {
   const { data: records, error } = await supabase
     .from('service_records')
-    .select('service_date, service_type, event_id, in_person_attendance, church_online_views, church_online_unique_viewers, church_online_avg_watch_time_secs, service_run_time_secs, message_run_time_secs, stage_flip_time_secs, la_eq_15, lc_eq_15, max_db_a_slow, max_db_c_slow')
+    .select('service_date, service_type, event_id, in_person_attendance, church_online_views, church_online_unique_viewers, church_online_avg_watch_time_secs, youtube_unique_viewers, service_run_time_secs, message_run_time_secs, stage_flip_time_secs, la_eq_15, lc_eq_15, max_db_a_slow, max_db_c_slow')
     .in('service_type', Object.keys(SERVICES))
     .gte('service_date', since)
     .lte('service_date', through)
@@ -202,6 +202,8 @@ export function attendanceValues(r) {
     G: r.church_online_unique_viewers,
     // The sheet has always stored whole minutes, rounded down.
     H: r.church_online_avg_watch_time_secs == null ? null : Math.floor(r.church_online_avg_watch_time_secs / 60),
+    // youtube_unique_viewers holds YouTube *views* (scripts/fetch-youtube.js).
+    I: r.youtube_unique_viewers,
     Q: r.service_run_time_secs ? secsToDayFraction(r.service_run_time_secs) : null,
   }
 }
@@ -299,7 +301,7 @@ async function main() {
   let nextRowIndex = lastDataIndex + 1
   for (const { r, svc, serial, values } of newRows) {
     const rowNum = FIRST_DATA_ROW + nextRowIndex
-    const aToJ = [serial, svc.startFraction, svc.service, '', values.E ?? '', values.F ?? '', values.G ?? '', values.H ?? '', '', '']
+    const aToJ = [serial, svc.startFraction, svc.service, '', values.E ?? '', values.F ?? '', values.G ?? '', values.H ?? '', values.I ?? '', '']
     valueUpdates.push({ range: `${ATTENDANCE_TAB}!A${rowNum}:J${rowNum}`, values: [aToJ] })
     if (values.Q != null) valueUpdates.push({ range: `${ATTENDANCE_TAB}!Q${rowNum}`, values: [[values.Q]] })
     // Copy formats from the row above so dates and times display like the rest.

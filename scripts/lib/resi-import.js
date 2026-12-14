@@ -172,7 +172,7 @@ export async function getOrCreateSunday(supabase, dateString) {
   return data
 }
 
-async function loadServiceTypeMap(supabase) {
+export async function loadServiceTypeMap(supabase) {
   const { data, error } = await supabase
     .from('service_types')
     .select('id, slug')
@@ -182,7 +182,7 @@ async function loadServiceTypeMap(supabase) {
   return Object.fromEntries((data ?? []).map(row => [row.slug, row.id]))
 }
 
-async function resolveEventIdForService(supabase, targetDate, serviceTypeId, sundayId, expectedTime) {
+export async function resolveEventIdForService(supabase, targetDate, serviceTypeId, sundayId, expectedTime) {
   if (!serviceTypeId) return null
 
   const { data, error } = await supabase
@@ -210,7 +210,7 @@ async function resolveEventIdForService(supabase, targetDate, serviceTypeId, sun
   return events.length === 1 ? events[0].id : null
 }
 
-async function upsertServiceRecord(supabase, dateString, serviceType, sundayId, eventId, fields) {
+export async function upsertServiceRecord(supabase, dateString, serviceType, sundayId, eventId, fields) {
   if (eventId) {
     const { data: existing, error: findError } = await supabase
       .from('service_records')

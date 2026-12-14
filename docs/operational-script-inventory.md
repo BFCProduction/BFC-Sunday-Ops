@@ -11,7 +11,7 @@ writes, and what should be modernized next.
 | --- | --- | --- | --- | --- |
 | `scripts/fetch-weather.js` | `.github/workflows/weather-import.yml` every 5 minutes on Sunday, or manual `--now` | Event-scoped `weather`, event-linked `service_records`, `import_runs` | Active, event-native | Monitor first scheduled run after migration `041` |
 | `scripts/fetch-resi.js` | `.github/workflows/sunday-analytics.yml`, manual date/dry-run flags | `resi_events`, `stream_analytics`, event-linked `service_records`, `import_runs`, CSV/screenshot artifacts | Active, event-aware with manual CSV fallback | Watch for RESI UI selector breakage |
-| `scripts/fetch-youtube.js` | Manual Sunday relay | Event-linked `service_records.youtube_unique_viewers` | Active, event-native, not yet live-verified | Run during a live Sunday stream and confirm YouTube stream detection |
+| `scripts/fetch-youtube.js` | `.github/workflows/attendance-sheet-sync.yml` Monday 8 AM CT, manual `--date`/`--since`/`--dry-run` | Event-linked `service_records.youtube_unique_viewers` (YouTube total views; fills empty only unless `--overwrite`) | Active, needs one-time YouTube sign-in | Confirm the first Monday run after the secrets are added |
 | `scripts/sync-production-docs.js` | `.github/workflows/docs-sync.yml`, manual | `production_docs`, Supabase Storage | Active | Confirm event matching when unusual service filenames appear |
 | `scripts/propresenter-relay.js` | Local operator Mac / LaunchAgent | `runtime_values`, then `service_records` via app/runtime sync path | Active local automation | Keep field config reviewed before special services |
 
@@ -21,7 +21,7 @@ writes, and what should be modernized next.
 | --- | --- | --- | --- | --- |
 | `scripts/import-resi-csv.js` | RESI browser automation fails but CSV is available | Same Supabase analytics path as `fetch-resi.js`, plus `import_runs` | Supported fallback | Keep parser shared with RESI automation |
 | `scripts/review-session-assignments.js` | Sunday-level issues/evaluations need review before event assignment or cleanup | Export mode writes local CSV/JSON only; apply mode sets reviewed `event_id` values; delete mode removes reviewed unassigned rows | Supported admin review tool | Use CSV review artifact before any historical issue/evaluation assignment or deletion |
-| `scripts/youtube-auth.js` | YouTube refresh token needs to be generated | No app data writes | Supported setup tool | Use only during credential rotation |
+| `scripts/youtube-auth.js` | YouTube refresh token needs to be generated (first setup, or the Monday job reports a revoked token) | No app data writes | Supported setup tool | Pick the Bethany Naz channel when Google asks |
 | `scripts/backfill-weather.js` | Event weather rows are missing for past events | Event-scoped `weather` | Supported recovery, event-native | Run only after confirming event weather config exists |
 | `scripts/sync-weather-to-service-records.js` | Event `weather` rows exist but analytics rows lack weather | Event-linked `service_records` | Supported recovery, event-native | Prefer scheduled importer for new data |
 | `scripts/backfill-service-records-weather.js` | `service_records` needs historical weather directly from Open-Meteo | Event-linked `service_records` | Supported recovery, event-native | Use after reviewing target row count |
@@ -50,7 +50,7 @@ as routine operations without reviewing their assumptions first.
 
 ## Burn-Down Order
 
-1. Live-verify `fetch-youtube.js` against an actual Sunday stream.
+1. Confirm the first Monday `fetch-youtube.js` run after the YouTube secrets are added.
 2. Use `review-session-assignments.js` to classify Sunday-level issue and
    evaluation history before applying any `event_id` assignments.
 3. Replace `backfill-resi-to-service-records.js` with the shared RESI event
