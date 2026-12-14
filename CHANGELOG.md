@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 — Fix attendance sheet sync header check
+
+- The sync refused to write because it expected the Sunday Ops tab's first header to read exactly "Key"; the sheet says "Key (date|service)". It now accepts any header starting with "Key".
+
 ## 2026-12-14 — Sunday Ops now feeds the attendance Google Sheet
 
 - **New Sundays show up on their own.** `attendance-sheet-sync.yml` runs Monday and Thursday mornings and runs `scripts/sync-attendance-sheet.js`. For 9am and 11am services in the last 28 days it adds any missing row to the sheet's Attendance tab and fills empty In person, Church Online views and unique viewers, Avg watch time and Run time cells from Sunday Ops. Typed values are never overwritten; YouTube views stay hand-entered. Dec 13 was missing because nothing did this before.

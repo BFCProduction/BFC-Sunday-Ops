@@ -52,7 +52,7 @@ const EXPECTED_HEADERS = {
   H: 'Avg watch time (min)', I: 'YouTube views', Q: 'Run time',
 }
 const SUNDAY_OPS_HEADER = [
-  'Key', 'Plan title', 'Run time', 'Message run time', 'Flip time',
+  'Key (date|service)', 'Plan title', 'Run time', 'Message run time', 'Flip time',
   'LAeq 15', 'LCeq 15', 'Max dB A slow', 'Max dB C slow', 'Sunday Ops event ID',
 ]
 
@@ -238,7 +238,7 @@ async function main() {
     if (actual !== expected) throw new Error(`Attendance ${col}8 is "${actual}", expected "${expected}". Layout changed; not writing.`)
   }
   const [opsHeader] = await api.get(`'${SUNDAY_OPS_TAB}'!A1:J1`)
-  if (opsHeader?.[0] !== 'Key' || opsHeader?.[9] !== SUNDAY_OPS_HEADER[9]) {
+  if (!String(opsHeader?.[0] ?? '').startsWith('Key') || opsHeader?.[9] !== SUNDAY_OPS_HEADER[9]) {
     throw new Error('Sunday Ops tab header changed; not writing.')
   }
 
