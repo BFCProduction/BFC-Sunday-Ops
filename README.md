@@ -643,6 +643,10 @@ YYYY.MM.DD - Description[.ext]     → all services on that date
 
 One exception: the standing input list sheet named exactly **Sunday Mornings - IO** has no date in its name. The sync attaches it to the upcoming Sunday (today if it is Sunday, America/Chicago) for both services, and re-syncs it whenever the Drive file has been modified since its last sync.
 
+The folder only holds a **shortcut** to that sheet; the sheet itself lives elsewhere and is private, so it must be shared (Viewer) with the service account directly (`sunday-ops-sync@sunday-op-docs.iam.gserviceaccount.com`). Without that, Drive answers "File not found" and the run fails with a message saying so. A file that fails no longer stops the rest of the folder from syncing; the run still fails at the end so GitHub emails it.
+
+Synced files land in the event's **Production Documents** module (created if missing), which is where they show up under the event's Modules.
+
 Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "Run Sheet", or "Other".
 
 ## GitHub Workflows
@@ -653,7 +657,7 @@ Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "R
 - `sunday-analytics.yml`: runs the RESI Playwright importer on Sundays at 19:00 UTC and uploads downloaded CSV / debug screenshot artifacts when present. Pinned to `ubuntu-24.04` for Playwright. A manual run accepts an optional `date` (YYYY-MM-DD) to backfill one Sunday.
 - `weather-import.yml`: runs every 5 minutes **on Sundays only** and imports weather once the configured day/time has passed
 - `weather-backfill.yml`: manual only; fills missing weather in `weather` and `service_records` from Open-Meteo's archive
-- `docs-sync.yml`: runs every hour and syncs production docs from the Google Drive `01 Sunday Mornings` folder into Supabase Storage; exits cleanly if there is nothing new
+- `docs-sync.yml`: runs every hour at :23 (GitHub drops many top-of-the-hour schedules) and syncs production docs from the Google Drive `01 Sunday Mornings` folder into Supabase Storage; exits cleanly if there is nothing new
 - `attendance-sheet-sync.yml`: Monday and Thursday 14:00 UTC (8 AM CST); runs `scripts/sync-attendance-sheet.js` to copy recent Sundays into the attendance Google Sheet (see **Attendance Sheet Sync**). The Monday run first runs `scripts/fetch-youtube.js` for last Sunday's YouTube views (see **YouTube Views Import**). The Thursday run fails when a Sunday in the window is still missing numbers, so GitHub emails a failure notice. A manual run accepts `since` (YYYY-MM-DD), `youtube` (read YouTube views first, at the current count) and `dry_run`.
 - `workflow-keepalive.yml`: monthly; re-enables the scheduled workflows so GitHub's 60-day inactivity rule cannot silently turn them off
 

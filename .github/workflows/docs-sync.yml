@@ -1,8 +1,10 @@
 name: Production Docs Sync
 on:
   schedule:
-    # Every hour, every day. The script exits cleanly if there's nothing new.
-    - cron: '0 * * * *'
+    # Every hour, every day, off the top of the hour: GitHub drops many
+    # :00 schedules under load (3 runs in the 38 hours after 2026-12-13). The script
+    # exits cleanly if there's nothing new.
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 env:

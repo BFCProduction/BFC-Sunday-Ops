@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 — Stage plots and input lists reach Modules again
+
+- **Why nothing showed up.** The Drive docs sync writes each Sunday's files into that event's Production Documents module, but three things kept it from doing so: the workflow was off from Nov 7 to Dec 13 (Nov 15, 22 and 29 got nothing), GitHub has run only 3 of its hourly `:00` schedules since it came back on Dec 13, and the "Sunday Mornings - IO" sheet is only a shortcut in `01 Sunday Mornings` to a private sheet the service account can't open. That last one threw "File not found" and crashed the whole run, so on Dec 13 nothing after it synced either.
+- **One bad file no longer stops the rest.** Each file is synced in its own try; failures are counted and still fail the run at the end so GitHub emails it. A Drive 404 now says to share the file (Viewer) with the service account and that a shortcut doesn't share its target.
+- **Schedule moved to :23 past the hour** so GitHub stops dropping most runs.
+- The IO sheet still needs to be shared with `sunday-ops-sync@sunday-op-docs.iam.gserviceaccount.com` (a Drive setting, not code).
+
 ## 2026-12-14 — YouTube views fill themselves in
 
 - **YouTube views no longer need typing.** `scripts/fetch-youtube.js` was a Sunday-morning live relay that nothing ran, it pointed at a personal channel instead of @BethanyNaz, and it saved peak concurrent viewers rather than views. It is now a one-shot import: it reads the total view count of last Sunday's 9am and 11am streams (the same number shown in YouTube Studio) and saves it to `service_records.youtube_unique_viewers`, the column that has always held the sheet's "YouTube views".
