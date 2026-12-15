@@ -621,6 +621,16 @@ async function findSubfolder(parentId, name) {
   return data.files?.[0]?.id ?? null
 }
 
+// ── Error text ────────────────────────────────────────────────────────────────
+
+/** Drive answers 404 for files the service account can't see; say how to fix it. */
+function describeDriveError(err) {
+  const notFound = err?.code === 404 || err?.status === 404 || /file not found/i.test(err?.message ?? '')
+  if (!notFound) return err?.message ?? String(err)
+  return `${err.message} — the service account can't open this file. ` +
+    `Share it (Viewer) with ${SA_EMAIL}. A shortcut in the folder doesn't share the file it points to.`
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -661,113 +671,120 @@ async function main() {
   let synced = 0, skipped = 0, failed = 0
 
   for (const file of files) {
-    const { id: fileId, name, mimeType, webViewLink } = file
-    console.log(`→ ${name}`)
-
-    // Parse filename
-    const parsed = parseFilename(name)
-    if (!parsed) {
-      console.log(`  ⚠ Skipped — filename doesn't match convention (YYYY.MM.DD.S - Description)`)
-      skipped++; continue
-    }
-
-    // Resolve Drive shortcuts to the actual target file
-    let resolvedFileId   = fileId
-    let resolvedMimeType = mimeType
-    if (mimeType === GOOGLE_SHORTCUT_MIME) {
-      const { targetId, targetMimeType } = await resolveShortcut(fileId)
-      if (!targetId) {
-        console.log(`  ⚠ Skipped — shortcut target could not be resolved`)
-        skipped++; continue
-      }
-      resolvedFileId   = targetId
-      resolvedMimeType = targetMimeType ?? mimeType
-      console.log(`  ↪ Shortcut → target ${resolvedFileId} (${resolvedMimeType})`)
-    }
-
-    const { date, serviceSlugs, description, docType, allServices, standing } = parsed
-    const serviceLabel = allServices ? 'all services' : serviceSlugs.join(', ')
-    console.log(`  date=${date}  service=${serviceLabel}  type=${docType}`)
-
-    // Look up events for all target service slugs
-    const events = await findEventIds(date, serviceSlugs)
-    if (events.length === 0) {
-      console.log(`  ⚠ Skipped — no events found for ${date} / ${serviceLabel}`)
-      skipped++; continue
-    }
-
-    // Standing sheets re-sync whenever Drive says they changed; dated files sync once.
-    let isSynced = (eventId) => alreadySynced(eventId, resolvedFileId)
-    if (standing) {
-      const { data: meta } = await drive.files.get({ fileId: resolvedFileId, fields: 'modifiedTime' })
-      isSynced = (eventId) => standingCopyIsCurrent(eventId, resolvedFileId, meta?.modifiedTime)
-      console.log(`  Standing sheet for upcoming Sunday ${date} (modified ${meta?.modifiedTime ?? 'unknown'})`)
-    }
-
-    // Check if all target events are already synced
-    if (!FORCE) {
-      const allDone = await Promise.all(events.map(e => isSynced(e.id)))
-      if (allDone.every(Boolean)) {
-        console.log(`  ✓ Already synced, skipping (use --force to re-sync)`)
-        skipped++; continue
-      }
-    }
-
-    if (DRY_RUN) {
-      if (allServices && resolvedMimeType === GOOGLE_SHEET_MIME) {
-        for (const e of events) console.log(`  ✓ Would sync → event ${e.id} (${e.slug}, per-tab PDF)`)
-      } else {
-        for (const e of events) console.log(`  ✓ Would sync → event ${e.id} (${e.slug})`)
-      }
-      synced++; continue
-    }
-
-    // Download and record for each event
+    // One bad file (e.g. a sheet the service account can't open) must not stop
+    // the rest of the folder from syncing; it still fails the run at the end.
     try {
-      if (allServices && resolvedMimeType === GOOGLE_SHEET_MIME) {
-        // Multi-tab IO sheet: try per-tab export first, fall back to whole-sheet PDF
-        let tabExports = null
-        try {
-          tabExports = await exportSheetTabsPerService(resolvedFileId)
-        } catch (tabErr) {
-          console.log(`  ⚠ Per-tab export failed (${tabErr.message}), falling back to full-sheet PDF`)
+      const { id: fileId, name, mimeType, webViewLink } = file
+      console.log(`→ ${name}`)
+
+      // Parse filename
+      const parsed = parseFilename(name)
+      if (!parsed) {
+        console.log(`  ⚠ Skipped — filename doesn't match convention (YYYY.MM.DD.S - Description)`)
+        skipped++; continue
+      }
+
+      // Resolve Drive shortcuts to the actual target file
+      let resolvedFileId   = fileId
+      let resolvedMimeType = mimeType
+      if (mimeType === GOOGLE_SHORTCUT_MIME) {
+        const { targetId, targetMimeType } = await resolveShortcut(fileId)
+        if (!targetId) {
+          console.log(`  ⚠ Skipped — shortcut target could not be resolved`)
+          skipped++; continue
         }
+        resolvedFileId   = targetId
+        resolvedMimeType = targetMimeType ?? mimeType
+        console.log(`  ↪ Shortcut → target ${resolvedFileId} (${resolvedMimeType})`)
+      }
 
-        if (tabExports) {
-          // Per-tab succeeded — one PDF per service
-          for (const { slug, tabTitle, buffer, contentType, ext } of tabExports) {
-            const event = events.find(e => e.slug === slug)
-            if (!event) { console.log(`  ⚠ No event for tab "${tabTitle}" (${slug})`); continue }
-            if (await isSynced(event.id) && !FORCE) continue
+      const { date, serviceSlugs, description, docType, allServices, standing } = parsed
+      const serviceLabel = allServices ? 'all services' : serviceSlugs.join(', ')
+      console.log(`  date=${date}  service=${serviceLabel}  type=${docType}`)
 
-            const storagePath = await uploadToStorage(event.id, resolvedFileId, buffer, contentType, ext)
-            await upsertDocRecord(event.id, resolvedFileId, webViewLink, storagePath, docType, `${description} (${tabTitle})`)
-            console.log(`  ✓ Synced tab "${tabTitle}" → ${slug} (${(buffer.length / 1024).toFixed(1)} KB)`)
+      // Look up events for all target service slugs
+      const events = await findEventIds(date, serviceSlugs)
+      if (events.length === 0) {
+        console.log(`  ⚠ Skipped — no events found for ${date} / ${serviceLabel}`)
+        skipped++; continue
+      }
+
+      // Standing sheets re-sync whenever Drive says they changed; dated files sync once.
+      let isSynced = (eventId) => alreadySynced(eventId, resolvedFileId)
+      if (standing) {
+        const { data: meta } = await drive.files.get({ fileId: resolvedFileId, fields: 'modifiedTime' })
+        isSynced = (eventId) => standingCopyIsCurrent(eventId, resolvedFileId, meta?.modifiedTime)
+        console.log(`  Standing sheet for upcoming Sunday ${date} (modified ${meta?.modifiedTime ?? 'unknown'})`)
+      }
+
+      // Check if all target events are already synced
+      if (!FORCE) {
+        const allDone = await Promise.all(events.map(e => isSynced(e.id)))
+        if (allDone.every(Boolean)) {
+          console.log(`  ✓ Already synced, skipping (use --force to re-sync)`)
+          skipped++; continue
+        }
+      }
+
+      if (DRY_RUN) {
+        if (allServices && resolvedMimeType === GOOGLE_SHEET_MIME) {
+          for (const e of events) console.log(`  ✓ Would sync → event ${e.id} (${e.slug}, per-tab PDF)`)
+        } else {
+          for (const e of events) console.log(`  ✓ Would sync → event ${e.id} (${e.slug})`)
+        }
+        synced++; continue
+      }
+
+      // Download and record for each event
+      try {
+        if (allServices && resolvedMimeType === GOOGLE_SHEET_MIME) {
+          // Multi-tab IO sheet: try per-tab export first, fall back to whole-sheet PDF
+          let tabExports = null
+          try {
+            tabExports = await exportSheetTabsPerService(resolvedFileId)
+          } catch (tabErr) {
+            console.log(`  ⚠ Per-tab export failed (${tabErr.message}), falling back to full-sheet PDF`)
+          }
+
+          if (tabExports) {
+            // Per-tab succeeded — one PDF per service
+            for (const { slug, tabTitle, buffer, contentType, ext } of tabExports) {
+              const event = events.find(e => e.slug === slug)
+              if (!event) { console.log(`  ⚠ No event for tab "${tabTitle}" (${slug})`); continue }
+              if (await isSynced(event.id) && !FORCE) continue
+
+              const storagePath = await uploadToStorage(event.id, resolvedFileId, buffer, contentType, ext)
+              await upsertDocRecord(event.id, resolvedFileId, webViewLink, storagePath, docType, `${description} (${tabTitle})`)
+              console.log(`  ✓ Synced tab "${tabTitle}" → ${slug} (${(buffer.length / 1024).toFixed(1)} KB)`)
+            }
+          } else {
+            // Fallback: export whole sheet as one PDF, store for each event
+            const downloaded = await downloadFile(resolvedFileId, resolvedMimeType)
+            for (const e of events) {
+              if (await isSynced(e.id) && !FORCE) continue
+              const storagePath = await uploadToStorage(e.id, resolvedFileId, downloaded.buffer, downloaded.contentType, downloaded.ext)
+              await upsertDocRecord(e.id, resolvedFileId, webViewLink, storagePath, docType, description)
+              console.log(`  ✓ Synced (full sheet PDF) → ${e.slug} (${(downloaded.buffer.length / 1024).toFixed(1)} KB)`)
+            }
           }
         } else {
-          // Fallback: export whole sheet as one PDF, store for each event
+          // Single PDF / binary: download once, upload a copy per event
           const downloaded = await downloadFile(resolvedFileId, resolvedMimeType)
+
           for (const e of events) {
             if (await isSynced(e.id) && !FORCE) continue
             const storagePath = await uploadToStorage(e.id, resolvedFileId, downloaded.buffer, downloaded.contentType, downloaded.ext)
             await upsertDocRecord(e.id, resolvedFileId, webViewLink, storagePath, docType, description)
-            console.log(`  ✓ Synced (full sheet PDF) → ${e.slug} (${(downloaded.buffer.length / 1024).toFixed(1)} KB)`)
+            console.log(`  ✓ Synced → ${e.slug} (${(downloaded.buffer.length / 1024).toFixed(1)} KB)`)
           }
         }
-      } else {
-        // Single PDF / binary: download once, upload a copy per event
-        const downloaded = await downloadFile(resolvedFileId, resolvedMimeType)
-
-        for (const e of events) {
-          if (await isSynced(e.id) && !FORCE) continue
-          const storagePath = await uploadToStorage(e.id, resolvedFileId, downloaded.buffer, downloaded.contentType, downloaded.ext)
-          await upsertDocRecord(e.id, resolvedFileId, webViewLink, storagePath, docType, description)
-          console.log(`  ✓ Synced → ${e.slug} (${(downloaded.buffer.length / 1024).toFixed(1)} KB)`)
-        }
+        synced++
+      } catch (err) {
+        console.error(`  ✗ Error: ${describeDriveError(err)}`)
+        failed++
       }
-      synced++
     } catch (err) {
-      console.error(`  ✗ Error: ${err.message}`)
+      console.error(`  ✗ Error: ${describeDriveError(err)}`)
       failed++
     }
   }
