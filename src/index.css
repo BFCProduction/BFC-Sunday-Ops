@@ -22,6 +22,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100vh; }
+/* The page behind the app is the black frame, in both themes. Phone browsers
+   paint it into the status-bar / notch area and the overscroll bounce, and
+   iOS Safari tints its top bar from it; white here showed as a pale glow
+   above the black header. Screens set their own surface colour. */
+html, body { background-color: var(--frame); }
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }

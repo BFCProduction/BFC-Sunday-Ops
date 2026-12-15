@@ -42,8 +42,8 @@ html.dark {
   --dark-line: var(--line);
   --dark-line-strong: #383838;
 }
-html.dark { color-scheme: dark; background-color: var(--dark-page); }
-html.dark body { background-color: var(--dark-page); color: var(--dark-ink-2); }
+html.dark { color-scheme: dark; background-color: var(--frame); }
+html.dark body { background-color: var(--frame); color: var(--dark-ink-2); }
 html.dark ::-webkit-scrollbar-thumb { background: var(--dark-line-strong); }
 html.dark .app-main { background-color: var(--dark-page); }
 .dark .bg-white { background-color: var(--dark-surface); }

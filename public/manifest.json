@@ -3,8 +3,8 @@
   "short_name": "BFC Ops",
   "start_url": "/BFC-Sunday-Ops/",
   "display": "standalone",
-  "background_color": "#1a1a1a",
-  "theme_color": "#1a1a1a",
+  "background_color": "#0b0b0b",
+  "theme_color": "#0b0b0b",
   "icons": [
     {
       "src": "/BFC-Sunday-Ops/apple-touch-icon.png",
