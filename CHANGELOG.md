@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — No more glow at the top edge on phones
+
+- **What it was.** The page behind the app (`html`/`body`) was white in light mode and dark gray in dark mode, while the header is the black frame. Phone browsers paint that background into the status-bar / notch area and the pull-down bounce, and iOS Safari tints and fades its top bar from it, so a pale band faded into the black header. The page had no `theme-color`, and the home-screen manifest used `#1a1a1a`, a shade off the `#0b0b0b` frame.
+- **Fix.** `html` and `body` now use `var(--frame)` in both themes (`src/index.css`, `src/styles/dark.css`); `index.html` sets `theme-color` `#0b0b0b` and a black iOS home-screen status bar; `manifest.json` theme and background colours match the frame. Screens keep their own white or dark surfaces.
+
 ## 2026-12-14 — Stage plots and input lists reach Modules again
 
 - **Why nothing showed up.** The Drive docs sync writes each Sunday's files into that event's Production Documents module, but three things kept it from doing so: the workflow was off from Nov 7 to Dec 13 (Nov 15, 22 and 29 got nothing), GitHub has run only 3 of its hourly `:00` schedules since it came back on Dec 13, and the "Sunday Mornings - IO" sheet is only a shortcut in `01 Sunday Mornings` to a private sheet the service account can't open. That last one threw "File not found" and crashed the whole run, so on Dec 13 nothing after it synced either.
