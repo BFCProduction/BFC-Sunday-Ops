@@ -9,7 +9,10 @@
  *   node scripts/propresenter-relay.js         # waits and pulls at each configured time
  *   node scripts/propresenter-relay.js --now   # pulls all fields immediately (testing)
  *
- * Requires VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local
+ * Requires VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local, plus
+ * SUNDAY_OPS_DEVICE_TOKEN: since migration 072 the database only accepts
+ * runtime writes from a signed-in user or a registered device token.
+ * (A SUPABASE_SERVICE_KEY also works but gives the relay Mac full access.)
  */
 
 import { createClient } from '@supabase/supabase-js'
@@ -41,7 +44,15 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
   process.exit(1)
 }
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+const DEVICE_TOKEN = process.env.SUNDAY_OPS_DEVICE_TOKEN
+
+if (!DEVICE_TOKEN && !process.env.SUPABASE_SERVICE_KEY) {
+  console.warn('Warning: SUNDAY_OPS_DEVICE_TOKEN is not set in .env.local. Runtime values will be refused by the database (see README "ProPresenter Relay").')
+}
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, DEVICE_TOKEN
+  ? { global: { headers: { 'x-device-token': DEVICE_TOKEN } } }
+  : undefined)
 const pullNow = process.argv.includes('--now')
 const dumpTimers = process.argv.includes('--dump-timers')
 const REQUEST_TIMEOUT_MS = 3500

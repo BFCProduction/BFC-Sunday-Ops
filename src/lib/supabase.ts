@@ -2,11 +2,17 @@ import { createClient } from '@supabase/supabase-js'
 import { getUpcomingSundayDateString, CHURCH_TIME_ZONE } from './churchTime'
 import { CHECKLIST_ITEMS } from '../data/checklist'
 import type { Session } from '../types'
+import { getStoredSession } from './pcoAuth'
+import { createSessionFetch } from './sessionFetch'
 
 const supabaseUrl    = import.meta.env.VITE_SUPABASE_URL    as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+// Every REST request carries the signed-in user's session token, which the
+// database checks before allowing writes (migration 072).
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: createSessionFetch(() => getStoredSession()?.token) },
+})
 
 // ── Config helpers ────────────────────────────────────────────────────────────
 

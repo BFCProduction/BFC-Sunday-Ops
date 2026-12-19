@@ -466,6 +466,14 @@ Operational runbook:
 
 - `docs/relay-mac-setup.md`
 
+**Device token (required since migration 072).** The database only accepts runtime saves from a signed-in user or a registered device. Create a token once in the Supabase SQL editor:
+
+```sql
+select app_private.create_device_token('ProPresenter relay');
+```
+
+Copy the returned value into the relay Mac's `.env.local` as `SUNDAY_OPS_DEVICE_TOKEN=...` and restart the LaunchAgent. Only the token's hash is stored, so a lost token can't be shown again; make a new one. Revoke a token with `update app_private.device_tokens set revoked_at = now() where name = 'ProPresenter relay';`. Its saves show up in `app_private.change_log` as "ProPresenter relay".
+
 Runtime field notes:
 - `clock_number` is zero-based. `0` is the first ProPresenter timer.
 - Leave the host blank for a manual-entry-only runtime field.
@@ -789,6 +797,9 @@ supabase functions deploy user-admin
 
 - `.env.local` is gitignored and must stay that way. All real secrets live there or in Supabase project secrets — never in committed files.
 - Privileged Edge Functions verify the Planning Center session token and the user's server-side access level before performing protected actions.
+- **Database write access (migration 072).** The web app sends the user's session token on every REST request (`x-session-token`, added in `src/lib/sessionFetch.ts`). Row level security checks it against `user_sessions` through `app_private.current_app_user()`: event-day tables (checklists, runtimes, issues, service records, events) need any signed-in user, configuration tables (Settings, templates, input lists, intercom, workbooks, runtime fields, weather config) need Admin, and script-only tables accept no browser writes. Nobody using the anon key can TRUNCATE. New tables get no TRUNCATE for browser roles by default, but still need their own RLS policies: copy the pattern in migration 072.
+- **Change log.** Every insert, update and delete on the gated tables lands in `app_private.change_log` (who, when, table, row id, changed columns). Example: `select changed_at, actor, table_name, operation, old_values, new_values from app_private.change_log order by changed_at desc limit 50;`
+- **Devices.** Machines that can't sign in (the ProPresenter relay) use a device token from `app_private.create_device_token(name)`; see "ProPresenter Relay".
 - The Supabase anon key (`VITE_SUPABASE_ANON_KEY`) is intentionally public because it is embedded in the built frontend. It is not an authorization boundary: protected domains must still revoke direct browser access or enforce appropriate policies/functions. Do not confuse it with the service role key (`SUPABASE_SERVICE_KEY`), which must never be committed or exposed to the frontend.
 - All other secrets (Monday API token, Google service account key, Gmail delegated credentials) must be added to Supabase project secrets for edge functions and to GitHub Actions secrets for workflows — never hardcoded.
 - When in doubt, treat a value as a secret. If it's genuinely non-sensitive (a feature flag, a public URL, a display name), it's fine in committed config.
