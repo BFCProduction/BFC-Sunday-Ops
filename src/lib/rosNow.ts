@@ -1,4 +1,4 @@
-// Live position in a Run of Show, worked out from the clock.
+// Live position in a Run of Service, worked out from the clock.
 //
 // PCO gives each plan item a computed start time and a length. During the
 // service we treat the item whose time window contains "now" as live, mark

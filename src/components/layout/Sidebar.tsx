@@ -3,7 +3,7 @@ import {
   Home, LayoutDashboard, ClipboardCheck, AlertTriangle,
   BarChart2, Calendar, Radio, BookOpen, ExternalLink,
   Settings, ChevronLeft, ChevronRight, RotateCcw,
-  CalendarDays, ChevronDown, Plus, FolderOpen, List, ListOrdered,
+  CalendarDays, ChevronDown, Plus, FolderOpen, List,
 } from 'lucide-react'
 import { SessionPicker } from './SessionPicker'
 import { QuickCreateModal } from './QuickCreateModal'
@@ -27,7 +27,6 @@ interface SidebarProps {
 
 const eventNavItems = [
   { id: 'dashboard'   as Screen, label: 'Event Overview', icon: LayoutDashboard },
-  { id: 'rundown'     as Screen, label: 'Run of Show',     icon: ListOrdered     },
   { id: 'docs'        as Screen, label: 'Modules',         icon: FolderOpen      },
   { id: 'checklist'   as Screen, label: 'Checklist',       icon: ClipboardCheck  },
   { id: 'issues'      as Screen, label: 'Issue Log',       icon: AlertTriangle   },

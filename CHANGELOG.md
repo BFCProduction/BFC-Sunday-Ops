@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 — Run of Service lives on Event Overview
+
+- **Renamed "Run of Show" to "Run of Service"** everywhere people see it: Overview, Settings → Run of Service, What's New and the server's messages. Code, table and function names (`RunOfShow.tsx`, `ros_*`, `run-of-show`) keep their old names.
+- **Event Overview now shows the new rundown** (role columns, your own column order, PCO change tags) in place of the old read-only PCO card. The separate page's Rundown button and sidebar item are gone; `#/run-of-show/<id>` links still open it full-page.
+- **Live "now" row moved over.** During the service the current item is highlighted with a countdown and progress bar, finished items dim, and a Live badge shows in the header, estimated from PCO planned times as before (`src/lib/rosNow.ts`).
+- Overview no longer calls `pco-plan-items`; the schedule still uses `pco-plan-times`.
+
 ## 2026-12-19 — Run of Show becomes a rundown with role columns
 
 - **New Run of Show page** (`#/run-of-show/<event-id>`, sidebar "Run of Show", "Rundown" button on the Overview card). Planning Center still owns the order: each time the page opens, and every 2 minutes while it stays open, the `run-of-show` edge function copies the linked plan's items, plan times, item notes and scheduled team into `ros_items` / `ros_event_team`. Items are never edited in Sunday Ops.

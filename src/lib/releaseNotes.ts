@@ -11,11 +11,11 @@ export const changelogUrl = 'https://github.com/bfcproduction/BFC-Sunday-Ops/blo
 export const releaseNotes: ReleaseNote[] = [
   {
     date: 'Dec 19, 2026',
-    label: 'Run of Show',
-    title: 'Run of Show is now a rundown with role columns',
+    label: 'Run of Service',
+    title: 'Run of Service is now a rundown with role columns',
     summary: 'The service order from Planning Center now has a column for each crew role, so everyone can keep their cues right next to the item.',
     points: [
-      'Open it from the sidebar or the Rundown button on the Overview card.',
+      'It’s right on Event Overview (the ROS tab on phones).',
       'You can type in your role’s column when you’re scheduled in that position on the Planning Center plan.',
       'Use the Columns button to reorder or hide columns for yourself. Your setup follows you to any device.',
       'Items changed in Planning Center since you last looked get a yellow tag, like Moved or Length 3:00 → 5:00.',

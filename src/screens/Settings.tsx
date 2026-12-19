@@ -196,7 +196,7 @@ export function Settings() {
             { id: 'whatsnew', label: 'What\'s New', icon: Newspaper },
             ...(isAdmin
               ? [
-                  { id: 'rundown', label: 'Run of Show', icon: ListOrdered },
+                  { id: 'rundown', label: 'Run of Service', icon: ListOrdered },
                   { id: 'workbooks', label: 'Workbook Settings', icon: BookOpen },
                   { id: 'people', label: 'People & Access', icon: Users },
                 ] as const
@@ -357,12 +357,12 @@ export function Settings() {
 
         </div>}
 
-        {/* ── Run of Show role columns ── */}
+        {/* ── Run of Service role columns ── */}
         {isAdmin && activeSettingsTab === 'rundown' && (
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">
               <ListOrdered className="w-3.5 h-3.5 text-gray-900" />
-              Run of Show
+              Run of Service
             </p>
             <RosColumnsConfig />
           </div>
