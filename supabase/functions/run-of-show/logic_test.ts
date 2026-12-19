@@ -1,0 +1,97 @@
+import { assertEquals } from 'jsr:@std/assert@1'
+import {
+  cleanKeys, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
+} from './logic.ts'
+
+Deno.test('positionMatches: exact, prefix-less, and team-safe', () => {
+  assertEquals(positionMatches('Audio: A1', 'Audio: A1'), true)
+  assertEquals(positionMatches('audio:  a1', 'Audio: A1'), true)
+  assertEquals(positionMatches('Audio: A1', 'A1'), true)
+  assertEquals(positionMatches('Stage Manager', 'Stage Manager'), true)
+  assertEquals(positionMatches('Audio: Engineer', 'Video: Engineer'), false)
+  assertEquals(positionMatches('Audio: A2', 'Audio: A1'), false)
+  assertEquals(positionMatches('', 'A1'), false)
+})
+
+Deno.test('editableColumnIds: admins get all, crew get their positions', () => {
+  const columns = [
+    { id: 'a1', pco_positions: ['Audio: A1', 'Audio: A2'] },
+    { id: 'lx', pco_positions: ['Lighting: Designer'] },
+    { id: 'none', pco_positions: [] },
+  ]
+  assertEquals(editableColumnIds(columns, [], true), ['a1', 'lx', 'none'])
+  assertEquals(editableColumnIds(columns, ['Audio: A2'], false), ['a1'])
+  assertEquals(editableColumnIds(columns, ['Audio: A2', 'Lighting: Designer'], false), ['a1', 'lx'])
+  assertEquals(editableColumnIds(columns, ['Video: Graphics'], false), [])
+})
+
+Deno.test('computeStartTimes: pre-service counts back, rest counts forward', () => {
+  const item = (id: string, length: number, service_position: string | null) => ({
+    id, title: id, item_type: 'item', length, sequence: 0, description: null, service_position, key_name: null,
+  })
+  const starts = computeStartTimes(
+    [item('pre', 300, 'pre_service'), item('a', 60, 'during'), item('b', 120, null), item('post', 60, 'post_service')],
+    [{ starts_at: '2026-12-20T15:00:00Z', time_type: 'rehearsal' }, { starts_at: '2026-12-20T16:00:00Z', time_type: 'service' }],
+  )
+  assertEquals(starts.get('pre'), '2026-12-20T15:55:00.000Z')
+  assertEquals(starts.get('a'), '2026-12-20T16:00:00.000Z')
+  assertEquals(starts.get('b'), '2026-12-20T16:01:00.000Z')
+  assertEquals(starts.get('post'), '2026-12-20T16:03:00.000Z')
+  assertEquals(computeStartTimes([item('a', 60, null)], []).size, 0)
+})
+
+Deno.test('notesByCategory joins repeats and skips blanks', () => {
+  assertEquals(notesByCategory([
+    { category_name: 'Audio', content: 'Lav on pastor' },
+    { category_name: 'Audio', content: ' Handheld backup ' },
+    { category_name: 'Lighting', content: '' },
+    { category_name: null, content: 'x' },
+  ]), { Audio: 'Lav on pastor\nHandheld backup' })
+})
+
+Deno.test('cleanPositions / cleanKeys validate input', () => {
+  assertEquals(cleanPositions([' Audio: A1 ', 'audio: a1', '', 'Stage Manager']), ['Audio: A1', 'Stage Manager'])
+  assertEquals(cleanPositions('A1'), null)
+  assertEquals(cleanPositions([1]), null)
+  assertEquals(cleanKeys(['a', 'a', 'b']), ['a', 'b'])
+  assertEquals(cleanKeys([{}]), null)
+})
+
+Deno.test('detectChanges: moves, renames, lengths, adds; nothing on first sync', () => {
+  const saved = (id: string, title = id, length: number | null = 60, removed_at: string | null = null) =>
+    ({ pco_item_id: id, title, length_seconds: length, removed_at })
+  const fresh = (id: string, title = id, length: number | null = 60) => ({ pco_item_id: id, title, length_seconds: length })
+
+  assertEquals(detectChanges([], [fresh('a')]).size, 0)
+
+  // Insert + delete only: no false "Moved".
+  const insert = detectChanges([saved('a'), saved('b'), saved('c')], [fresh('a'), fresh('new'), fresh('c')])
+  assertEquals([...insert.entries()], [['new', 'Added']])
+
+  // Real move: c jumps to the top.
+  const moved = detectChanges([saved('a'), saved('b'), saved('c')], [fresh('c'), fresh('a'), fresh('b')])
+  assertEquals([...moved.entries()], [['c', 'Moved']])
+
+  const edited = detectChanges([saved('a', 'Welcome', 120)], [fresh('a', 'Welcome + Announcements', 270)])
+  assertEquals(edited.get('a'), 'Renamed from "Welcome" · Length 2:00 → 4:30')
+
+  const back = detectChanges([saved('a', 'a', 60, '2026-12-19T00:00:00Z'), saved('b')], [fresh('a'), fresh('b')])
+  assertEquals(back.get('a'), 'Back in plan')
+})
+
+Deno.test('detectChanges: description and PCO notes edits', () => {
+  const base = { pco_item_id: 'a', title: 'a', length_seconds: 60, removed_at: null, description: 'x', pco_notes: { Audio: 'lav' } }
+  assertEquals(detectChanges([base], [{ ...base, description: 'y' }]).get('a'), 'Description edited')
+  assertEquals(detectChanges([base], [{ ...base, pco_notes: { Audio: 'handheld' } }]).get('a'), 'PCO notes edited')
+  assertEquals(detectChanges([base], [{ ...base, pco_notes: { Audio: 'lav' } }]).size, 0)
+})
+
+Deno.test('matchReturningItems pairs by title, once each', () => {
+  assertEquals(
+    matchReturningItems(
+      [{ pco_item_id: 'n1', title: 'Offering' }, { pco_item_id: 'n2', title: 'offering!' }, { pco_item_id: 'n3', title: 'New' }],
+      [{ pco_item_id: 'o1', title: 'Offering' }, { pco_item_id: 'o2', title: 'Prayer' }],
+    ),
+    [{ from: 'o1', to: 'n1' }],
+  )
+})

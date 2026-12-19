@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, CheckCircle2, ExternalLink, FileDown, Globe, Loader2, Newspaper, Settings as SettingsIcon, Users } from 'lucide-react'
+import { BookOpen, CheckCircle2, ExternalLink, FileDown, Globe, ListOrdered, Loader2, Newspaper, Settings as SettingsIcon, Users } from 'lucide-react'
 import { changelogUrl, releaseNotes } from '../lib/releaseNotes'
 import { Card } from '../components/ui/Card'
 import { ProductionConfig } from '../components/admin/ProductionConfig'
 import { ModuleDefaultsConfig } from '../components/admin/ModuleDefaultsConfig'
+import { RosColumnsConfig } from '../components/admin/RosColumnsConfig'
 import { useAdmin } from '../context/adminState'
 import { fetchAppUsers, saveAppConfig, setUserAccessLevel, type AppUser } from '../lib/adminApi'
 import { useSunday } from '../context/SundayContext'
@@ -48,7 +49,7 @@ async function openPdf(eventId: string) {
 export function Settings() {
   const { isAdmin, sessionToken, user } = useAdmin()
   const { activeEventId, timezone } = useSunday()
-  const [activeSettingsTab, setActiveSettingsTab] = useState<'app' | 'reporting' | 'whatsnew' | 'workbooks' | 'people'>('app')
+  const [activeSettingsTab, setActiveSettingsTab] = useState<'app' | 'reporting' | 'whatsnew' | 'rundown' | 'workbooks' | 'people'>('app')
 
   // ── Timezone state ──
   const [churchTimezone, setChurchTimezone] = useState(timezone)
@@ -195,6 +196,7 @@ export function Settings() {
             { id: 'whatsnew', label: 'What\'s New', icon: Newspaper },
             ...(isAdmin
               ? [
+                  { id: 'rundown', label: 'Run of Show', icon: ListOrdered },
                   { id: 'workbooks', label: 'Workbook Settings', icon: BookOpen },
                   { id: 'people', label: 'People & Access', icon: Users },
                 ] as const
@@ -354,6 +356,17 @@ export function Settings() {
           </Card>
 
         </div>}
+
+        {/* ── Run of Show role columns ── */}
+        {isAdmin && activeSettingsTab === 'rundown' && (
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">
+              <ListOrdered className="w-3.5 h-3.5 text-gray-900" />
+              Run of Show
+            </p>
+            <RosColumnsConfig />
+          </div>
+        )}
 
         {/* ── Production Config ── */}
         {isAdmin && activeSettingsTab === 'workbooks' && (

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-19 — Run of Show becomes a rundown with role columns
+
+- **New Run of Show page** (`#/run-of-show/<event-id>`, sidebar "Run of Show", "Rundown" button on the Overview card). Planning Center still owns the order: each time the page opens, and every 2 minutes while it stays open, the `run-of-show` edge function copies the linked plan's items, plan times, item notes and scheduled team into `ros_items` / `ros_event_team`. Items are never edited in Sunday Ops.
+- **Role columns** (`ros_columns`): Producer, A1, Video, Cameras, Graphics, Lighting, Stage to start, each mapped to the PCO positions crew are scheduled in today (for example "Audio: A1"). People scheduled on that event's plan in a column's positions can type in it; admins can edit any column. Everyone sees every column. Admins rename, add, reorder, hide and map columns in Settings → Run of Show.
+- **One cell per item per role column** (`ros_cells`), keyed by the PCO item id, so a note follows its item when PCO reorders or renames it. Other people's notes show up within 20 seconds.
+- **Personal view**: each person reorders and hides columns for themselves (Columns button), saved to their account (`ros_user_prefs`), so it follows them between devices. Computer: wide grid with the item column fixed while the rest scroll sideways. Phone: one card per item with the person's visible columns.
+- **PCO item notes** (per-team note categories) show as read-only "PCO: <category>" columns on weeks they are used.
+- **Changed since you last looked.** Each sync compares the plan with the saved copy and tags items Added, Moved (by relative order, so one insert doesn't flag everything below it), Renamed, Length changed, Description edited or PCO notes edited. `ros_event_views` remembers when each person last opened the event, so the page tags and counts only what changed since then, and lists items removed from PCO.
+- **Deleted items keep their notes.** An item deleted in PCO is hidden with its notes kept; if it comes back with the same PCO id, or as a new item with the same title in the same plan, its notes come back too.
+- **Security.** All five new tables have RLS on and no grants to `anon` / `authenticated`; the browser only reaches them through `run-of-show`, which checks the Sunday Ops session. Migration `20261219230000_run_of_show_rundown.sql`.
+- Tests: `supabase/functions/run-of-show/logic_test.ts` (position matching, start times, change detection, note restore), `tests/runOfShow.test.ts` (column order, change flags).
+
 ## 2026-12-15 — No more glow at the top edge on phones
 
 - **What it was.** The page behind the app (`html`/`body`) was white in light mode and dark gray in dark mode, while the header is the black frame. Phone browsers paint that background into the status-bar / notch area and the pull-down bounce, and iOS Safari tints and fades its top bar from it, so a pale band faded into the black header. The page had no `theme-color`, and the home-screen manifest used `#1a1a1a`, a shade off the `#0b0b0b` frame.
