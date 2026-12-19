@@ -14,6 +14,7 @@ import { MobileTabs }     from './components/layout/MobileTabs'
 import { LoginScreen }    from './components/auth/LoginScreen'
 import { Home }           from './screens/Home'
 import { Dashboard }      from './screens/Dashboard'
+import { RunOfShow }      from './screens/RunOfShow'
 import { Checklist }      from './screens/Checklist'
 import { IssueLog }       from './screens/IssueLog'
 import { ServiceData }    from './screens/ServiceData'
@@ -280,6 +281,7 @@ function AppMain() {
           <main className="app-main flex-1 min-w-0 overflow-y-auto overscroll-contain bg-white">
             {screen === 'home'       && <Home allSessions={allSessions} onSessionsChange={setAllSessions} setScreen={setScreen} />}
             {screen === 'dashboard'  && <Dashboard   setScreen={setScreen} />}
+            {screen === 'rundown'    && <RunOfShow />}
             {screen === 'checklist'  && <Checklist />}
             {screen === 'issues'     && <IssueLog    sundayId={sundayId} eventId={activeEventId} />}
             {screen === 'data'       && <ServiceData />}

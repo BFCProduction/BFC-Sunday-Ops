@@ -11,7 +11,7 @@ import { Card } from '../components/ui/Card'
 import { formatCountdown, getRosLiveState } from '../lib/rosNow'
 import type { EventChecklistItem, Issue } from '../types'
 
-type Screen = 'dashboard' | 'checklist' | 'issues' | 'data'
+type Screen = 'dashboard' | 'checklist' | 'issues' | 'data' | 'rundown'
 
 interface DashboardProps {
   setScreen: (s: Screen) => void
@@ -113,7 +113,7 @@ function RosItemIcon({ type }: { type: string }) {
   return                        <Layers  className="w-3 h-3 flex-shrink-0 text-gray-400" />
 }
 
-function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]; totalLabel: string | null; timezone: string }) {
+function RunOfShow({ items, totalLabel, timezone, onOpen }: { items: PcoPlanItemResult[]; totalLabel: string | null; timezone: string; onOpen: () => void }) {
   function formatTime(iso: string) {
     return new Date(iso).toLocaleTimeString('en-US', {
       hour: 'numeric', minute: '2-digit', timeZone: timezone,
@@ -152,6 +152,10 @@ function RunOfShow({ items, totalLabel, timezone }: { items: PcoPlanItemResult[]
         <div className="flex items-center gap-2">
           {totalLabel && <span className="text-xs text-gray-400 font-medium">{totalLabel}</span>}
           <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
+          <button type="button" onClick={onOpen}
+            className="text-xs font-semibold text-gray-900 border border-gray-200 rounded-lg px-2 py-1 hover:bg-gray-50 flex items-center gap-1">
+            Rundown<ChevronRight className="w-3 h-3" />
+          </button>
         </div>
       </div>
       <div>
@@ -481,7 +485,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
 
           {rosItems.length > 0 && (
             <div className="md:col-span-3">
-              <RunOfShow items={rosItems} totalLabel={rosTotalLabel} timezone={timezone} />
+              <RunOfShow items={rosItems} totalLabel={rosTotalLabel} timezone={timezone} onOpen={() => setScreen('rundown')} />
             </div>
           )}
         </div>

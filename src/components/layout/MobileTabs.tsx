@@ -1,6 +1,6 @@
 import { Home, ClipboardCheck, AlertTriangle, BarChart2, ListOrdered, FolderOpen } from 'lucide-react'
 
-type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks'
+type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks' | 'rundown'
 
 interface MobileTabsProps {
   active: Screen
