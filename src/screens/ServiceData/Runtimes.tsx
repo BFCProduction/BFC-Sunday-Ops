@@ -71,21 +71,6 @@ function RuntimeValueRow({
         {isAdmin && dragHandle}
         <div className="flex-1 min-w-[180px]">
           <p className="text-gray-900 text-sm font-medium">{field.label}</p>
-          {isAdmin && (
-            <div className="flex items-center gap-2 flex-wrap text-gray-400 text-xs mt-0.5">
-              {field.host ? (
-                <>
-                  <span>Pull {DAYS[field.pull_day]} at {field.pull_time}</span>
-                  <span>{field.host}:{field.port} · clock index {field.clock_number}</span>
-                </>
-              ) : (
-                <span>Manual entry only</span>
-              )}
-            </div>
-          )}
-          {!isAdmin && !field.host && (
-            <p className="text-gray-400 text-xs mt-0.5">Manual entry only</p>
-          )}
           {capturedAt && (
             <div className="flex items-center gap-1 mt-1">
               <CheckCircle2 className="w-3 h-3 text-emerald-500" />
@@ -162,7 +147,6 @@ function SortableRuntimeValueRow(props: RuntimeValueRowProps) {
   )
 }
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -258,8 +242,8 @@ export function Runtimes() {
   }, [loadFields, loadValues])
 
   // ── Save (automatic, plus the Save button) ──────────────────────────────
-  // Writes only the runtimes that changed, so ProPresenter captures and
-  // other people's entries keep their own values and times.
+  // Writes only the runtimes that changed, so other people's entries keep
+  // their own values and times.
   const autosave = useAutosave({
     recordKey: loadedFor,
     ready: loadedFor !== null && loadedFor === eventId,
@@ -451,13 +435,6 @@ export function Runtimes() {
           label="Save Runtimes"
           onSave={() => { void autosave.saveNow() }}
         />
-      )}
-
-      {/* Relay script note */}
-      {!isAdmin && allFields.length > 0 && (
-        <p className="text-gray-400 text-xs">
-          Values auto-populate when the relay script runs for connected fields. Manual-only fields are entered directly here.
-        </p>
       )}
 
       <ServiceHistoryTable

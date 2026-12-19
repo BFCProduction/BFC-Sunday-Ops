@@ -5,20 +5,12 @@ import { supabase } from '../../lib/supabase'
 export interface RuntimeField {
   id: number
   label: string
-  host: string | null
-  port: number
-  clock_number: number
-  pull_time: string
-  pull_day: number
   sort_order: number
-  countdown_target: string | null
   /** null = applies to all service types */
   service_type_slug: string | null
   /** null = not synced to service_records analytics */
   analytics_key: 'service_run_time' | 'message_run_time' | 'stage_flip_time' | null
 }
-
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 interface Props {
   field?: RuntimeField
@@ -39,13 +31,7 @@ const SERVICE_OPTIONS = [
 
 export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOrder, onClose, onSaved }: Props) {
   const [label,         setLabel]         = useState(field?.label || '')
-  const [host,          setHost]          = useState(field?.host || '')
-  const [port,          setPort]          = useState(field?.port ?? 1025)
-  const [clockNumber,   setClockNumber]   = useState(field?.clock_number ?? 0)
-  const [pullTime,      setPullTime]      = useState(field?.pull_time || '10:20')
-  const [pullDay,       setPullDay]       = useState(field?.pull_day ?? 0)
   const sortOrder = field?.sort_order ?? defaultSortOrder ?? 0
-  const [countdownTarget, setCountdownTarget] = useState(field?.countdown_target || '')
   const [analyticsKey, setAnalyticsKey] = useState<string>(field?.analytics_key ?? '')
   // service_type_slug: '' → null (all services), else a specific slug
   const [serviceSlug, setServiceSlug] = useState<string>(
@@ -56,19 +42,13 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
 
   const handleSave = async () => {
     if (!label.trim()) { setError('Label is required'); return }
-    if (clockNumber < 0) { setError('Clock number must be 0 or greater'); return }
     setSaving(true)
-    const trimmedHost = host.trim()
-    const trimmedTarget = countdownTarget.trim()
+    // Runtimes are typed in by the crew; the old ProPresenter relay columns
+    // (host, port, clock_number, pull_*) are no longer used.
     const payload = {
       label:             label.trim(),
-      host:              trimmedHost || null,
-      port,
-      clock_number:      clockNumber,
-      pull_time:         pullTime,
-      pull_day:          pullDay,
+      host:              null,
       sort_order:        sortOrder,
-      countdown_target:  trimmedTarget || null,
       service_type_slug: serviceSlug || null,
       analytics_key:     analyticsKey || null,
     }
@@ -123,65 +103,6 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">ProPresenter Connection</label>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-2">
-                <input
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-accent"
-                  value={host} onChange={e => setHost(e.target.value)}
-                  placeholder="192.168.1.100"
-                />
-                <p className="text-gray-400 text-xs mt-1">Leave blank for a manual-entry-only runtime</p>
-              </div>
-              <div>
-                <input
-                  type="number" min="1" max="65535"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono focus:outline-none focus:border-accent"
-                  value={port} onChange={e => setPort(parseInt(e.target.value) || 1025)}
-                  disabled={!host.trim()}
-                />
-                <p className="text-gray-400 text-xs mt-1">Port</p>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Clock Number</label>
-            <input
-              type="number" min="0"
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono focus:outline-none focus:border-accent"
-              value={clockNumber}
-              onChange={e => {
-                const nextValue = parseInt(e.target.value, 10)
-                setClockNumber(Number.isNaN(nextValue) ? 0 : nextValue)
-              }}
-              disabled={!host.trim()}
-            />
-            <p className="text-gray-400 text-xs mt-1">
-              {host.trim()
-                ? "Zero-based index in ProPresenter's Clock module (0 = first clock)"
-                : 'Not used for manual-entry-only runtimes'}
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-              Countdown Target <span className="text-gray-400 normal-case font-normal">(optional)</span>
-            </label>
-            <input
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-gray-900 text-sm font-mono placeholder-gray-400 focus:outline-none focus:border-accent"
-              value={countdownTarget}
-              onChange={e => setCountdownTarget(e.target.value)}
-              placeholder="e.g. 25:00"
-            />
-            <p className="text-gray-400 text-xs mt-1">
-              Set this if the ProPresenter clock is a countdown timer with &quot;Allow Overrun&quot; checked.
-              The relay will add this target duration to any captured overrun time to store the true total.
-              Leave blank for stopwatch / elapsed-time clocks.
-            </p>
-          </div>
-
-          <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
               Analytics Key <span className="text-gray-400 normal-case font-normal">(optional)</span>
             </label>
@@ -198,24 +119,6 @@ export function RuntimeFieldModal({ field, defaultServiceTypeSlug, defaultSortOr
             <p className="text-gray-400 text-xs mt-1">
               Tag this runtime so its value is written to the analytics record for this service.
             </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Pull Day</label>
-              <select value={pullDay} onChange={e => setPullDay(parseInt(e.target.value))}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent">
-                {DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Pull Time</label>
-              <input
-                type="time"
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-gray-900 text-sm focus:outline-none focus:border-accent"
-                value={pullTime} onChange={e => setPullTime(e.target.value)}
-              />
-            </div>
           </div>
 
           {error && <p className="text-red-500 text-xs">{error}</p>}
