@@ -364,3 +364,33 @@ alter table public.evaluations enable row level security;
 drop policy if exists "Anyone can read evaluations" on public.evaluations;
 drop policy if exists "Anyone can submit evaluations" on public.evaluations;
 revoke all on public.evaluations from anon, authenticated;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- TEMPORARY relay allowance (applied with 072 on 2026-12-19)
+-- ─────────────────────────────────────────────────────────────────────────────
+--
+-- 072 requires a signed-in user or a device token for runtime_values and
+-- sundays. On 2026-12-19 the relay Mac was still using the anon key with no
+-- device token (its daily 5:00 AM check-in came from the church network),
+-- and nobody could reach that Mac before Sunday's services. This reopens
+-- exactly what the relay does: insert/update runtime_values and insert
+-- sundays. Deletes stay gated. Writes are still recorded in
+-- app_private.change_log (actor "anon" when no session is sent).
+--
+-- 072's policies can't simply be OR'd with a permissive one, because they
+-- raise an error when there is no session, so they are replaced here.
+--
+-- Undo as soon as the change log shows the relay saving as "ProPresenter relay"
+-- (not "anon"): drop the three "relay allowance" policies and recreate the
+-- "signed_in insert" / "signed_in update" policies from gate_table above.
+
+drop policy "signed_in insert" on public.runtime_values;
+drop policy "signed_in update" on public.runtime_values;
+create policy "relay allowance insert" on public.runtime_values
+  for insert to anon, authenticated with check (true);
+create policy "relay allowance update" on public.runtime_values
+  for update to anon, authenticated using (true) with check (true);
+
+drop policy "signed_in insert" on public.sundays;
+create policy "relay allowance insert" on public.sundays
+  for insert to anon, authenticated with check (true);

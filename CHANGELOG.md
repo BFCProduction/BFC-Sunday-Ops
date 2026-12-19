@@ -9,8 +9,14 @@
 - **PCO item notes** (per-team note categories) show as read-only "PCO: <category>" columns on weeks they are used.
 - **Changed since you last looked.** Each sync compares the plan with the saved copy and tags items Added, Moved (by relative order, so one insert doesn't flag everything below it), Renamed, Length changed, Description edited or PCO notes edited. `ros_event_views` remembers when each person last opened the event, so the page tags and counts only what changed since then, and lists items removed from PCO.
 - **Deleted items keep their notes.** An item deleted in PCO is hidden with its notes kept; if it comes back with the same PCO id, or as a new item with the same title in the same plan, its notes come back too.
-- **Security.** All six new tables have RLS on and no grants to `anon` / `authenticated`; the browser only reaches them through `run-of-show`, which checks the Sunday Ops session. Migration `20261219235900_073_run_of_show_rundown.sql`.
+- **Security.** All six new tables have RLS on and no grants to `anon` / `authenticated`; the browser only reaches them through `run-of-show`, which checks the Sunday Ops session. Migration `20261219231632_073_run_of_show_rundown.sql`.
 - Tests: `supabase/functions/run-of-show/logic_test.ts` (position matching, start times, change detection, note restore), `tests/runOfShow.test.ts` (column order, change flags).
+
+## 2026-12-19 — Lockdown applied to production; temporary relay allowance
+
+- **Migration 072 is live** (production version `20261219230813`; repo file renamed to match). Checked right after: a write with no session or a fake token gets "Sign in to Sunday Ops again to save changes.", reads still work, 31 tables carry the change-log trigger, and no browser role can TRUNCATE a table.
+- **Temporary relay allowance.** The ProPresenter relay Mac still used the anon key with no device token (its 5:00 AM check-in came from the church network), and it couldn't be reached before Sunday. So the same migration keeps `runtime_values` insert/update and `sundays` insert open without a sign-in. Deletes stay gated, and those writes still land in the change log (actor `anon`). Once the relay saves as "ProPresenter relay", drop the three "relay allowance" policies and restore the `signed_in` ones (see the end of the migration file).
+- A device token named "ProPresenter relay" has been created; the relay Mac needs `git pull` plus `SUNDAY_OPS_DEVICE_TOKEN` in `.env.local` (README, "ProPresenter Relay").
 
 ## 2026-12-19 — Database writes need a Sunday Ops sign-in; every change is logged
 
