@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 — ProPresenter relay retired; crew enter runtimes by hand
+
+- **Why.** The relay's saves had been failing since migration 016: it upserted runtimes on `(sunday_id, field_id)`, but runtimes became per-event rows and that unique index is partial, so every write errored ("no unique or exclusion constraint matching the ON CONFLICT specification"). The runtimes in Sunday Ops have been coming from crew typing them in, and that is now the permanent process.
+- **Removed:** `scripts/propresenter-relay.js`, `scripts/run-propresenter-relay.sh`, `scripts/install-relay-launch-agent.sh`, `docs/relay-mac-setup.md`, and their README/inventory entries. The README now has a short "Runtimes" section with the two commands to remove the LaunchAgent from CGC.
+- **App:** the Runtimes screen no longer shows ProPresenter host/clock/pull details or the "values auto-populate" note; the runtime field editor is down to label, service and analytics key. Manual entry and autosave are unchanged.
+- **Migration 073 (applied, production version `20261219232405`):** closes the temporary relay allowance from 072, so `runtime_values` and `sundays` writes need a sign-in again, and revokes the "ProPresenter relay" device token. The unused relay columns on `runtime_fields` stay in place.
+
 ## 2026-12-19 — Run of Show becomes a rundown with role columns
 
 - **New Run of Show page** (`#/run-of-show/<event-id>`, sidebar "Run of Show", "Rundown" button on the Overview card). Planning Center still owns the order: each time the page opens, and every 2 minutes while it stays open, the `run-of-show` edge function copies the linked plan's items, plan times, item notes and scheduled team into `ros_items` / `ros_event_team`. Items are never edited in Sunday Ops.

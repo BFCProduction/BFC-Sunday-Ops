@@ -13,7 +13,6 @@ writes, and what should be modernized next.
 | `scripts/fetch-resi.js` | `.github/workflows/sunday-analytics.yml`, manual date/dry-run flags | `resi_events`, `stream_analytics`, event-linked `service_records`, `import_runs`, CSV/screenshot artifacts | Active, event-aware with manual CSV fallback | Watch for RESI UI selector breakage |
 | `scripts/fetch-youtube.js` | `.github/workflows/attendance-sheet-sync.yml` Monday 8 AM CT, manual `--date`/`--since`/`--dry-run` | Event-linked `service_records.youtube_unique_viewers` (YouTube total views; fills empty only unless `--overwrite`) | Active, needs one-time YouTube sign-in | Confirm the first Monday run after the secrets are added |
 | `scripts/sync-production-docs.js` | `.github/workflows/docs-sync.yml`, manual | `production_docs`, Supabase Storage | Active | Confirm event matching when unusual service filenames appear |
-| `scripts/propresenter-relay.js` | Local operator Mac / LaunchAgent | `runtime_values`, then `service_records` via app/runtime sync path | Active local automation | Keep field config reviewed before special services |
 
 ## Manual Fallbacks And Recovery
 
@@ -25,8 +24,6 @@ writes, and what should be modernized next.
 | `scripts/backfill-weather.js` | Event weather rows are missing for past events | Event-scoped `weather` | Supported recovery, event-native | Run only after confirming event weather config exists |
 | `scripts/sync-weather-to-service-records.js` | Event `weather` rows exist but analytics rows lack weather | Event-linked `service_records` | Supported recovery, event-native | Prefer scheduled importer for new data |
 | `scripts/backfill-service-records-weather.js` | `service_records` needs historical weather directly from Open-Meteo | Event-linked `service_records` | Supported recovery, event-native | Use after reviewing target row count |
-| `scripts/run-propresenter-relay.sh` | LaunchAgent wrapper for relay | Delegates to relay | Supported local helper | No data logic |
-| `scripts/install-relay-launch-agent.sh` | Install local relay autostart | macOS LaunchAgent only | Supported local helper | No data logic |
 
 ## Historical One-Shot Imports
 
