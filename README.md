@@ -466,7 +466,9 @@ Operational runbook:
 
 - `docs/relay-mac-setup.md`
 
-**Device token (required since migration 072).** The database only accepts runtime saves from a signed-in user or a registered device. Create a token once in the Supabase SQL editor:
+**Device token (required since migration 072).** Until the relay Mac has its token, a temporary allowance in 072 lets `runtime_values` and `sundays` accept the relay without one; remove it once `app_private.change_log` shows the relay saving as "ProPresenter relay".
+
+**Setting it up.** The database only accepts runtime saves from a signed-in user or a registered device. Create a token once in the Supabase SQL editor:
 
 ```sql
 select app_private.create_device_token('ProPresenter relay');

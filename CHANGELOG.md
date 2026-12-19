@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 — Lockdown applied to production; temporary relay allowance
+
+- **Migration 072 is live** (production version `20261219230813`; repo file renamed to match). Checked right after: a write with no session or a fake token gets "Sign in to Sunday Ops again to save changes.", reads still work, 31 tables carry the change-log trigger, and no browser role can TRUNCATE a table.
+- **Temporary relay allowance.** The ProPresenter relay Mac still used the anon key with no device token (its 5:00 AM check-in came from the church network), and it couldn't be reached before Sunday. So the same migration keeps `runtime_values` insert/update and `sundays` insert open without a sign-in. Deletes stay gated, and those writes still land in the change log (actor `anon`). Once the relay saves as "ProPresenter relay", drop the three "relay allowance" policies and restore the `signed_in` ones (see the end of the migration file).
+- A device token named "ProPresenter relay" has been created; the relay Mac needs `git pull` plus `SUNDAY_OPS_DEVICE_TOKEN` in `.env.local` (README, "ProPresenter Relay").
+
 ## 2026-12-19 — Database writes need a Sunday Ops sign-in; every change is logged
 
 - **The gap.** The browser talks to Supabase with the public anon key, and the database never checked the Planning Center sign-in. Anyone holding that key (it ships in the built app) could insert, update, delete or TRUNCATE most tables, including `service_records`, checklists, issues, workbooks and all Settings tables, and nothing recorded who changed what.
