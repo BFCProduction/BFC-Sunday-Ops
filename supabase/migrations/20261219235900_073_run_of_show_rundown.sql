@@ -5,12 +5,15 @@
 -- refreshed from PCO each time someone opens the rundown and is never
 -- edited in Sunday Ops. Crew notes live in ros_cells, keyed by the PCO item
 -- id (not its position), so they follow an item when PCO reorders or renames
--- it. An item deleted in PCO gets removed_at set; its cells are kept and the
--- app lists them under "Removed from PCO".
+-- it. An item deleted in PCO gets removed_at set and its cells are kept
+-- (hidden); if the item comes back (same PCO id, or a new item with the same
+-- title in the same plan) its notes come back with it.
 --
 -- Each sync compares the new plan with the saved copy and records what
 -- changed on the item (pco_change / pco_changed_at: added, moved, renamed,
--- length). The page flags recent changes so a moved item isn't missed.
+-- length, description or PCO notes edited). ros_event_views remembers when
+-- each person last opened an event's rundown, so the page flags what changed
+-- since they last looked.
 --
 -- Who may type in a role column: anyone scheduled on that event's PCO plan
 -- in one of the column's pco_positions (ros_event_team is the saved copy of
