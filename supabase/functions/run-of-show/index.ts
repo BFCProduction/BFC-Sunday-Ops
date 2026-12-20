@@ -12,7 +12,9 @@ import {
 //
 // POST with x-session-token and { action, ... }:
 //   load          { event_id, mark_seen? }  refresh the saved PCO copy, return everything
-//   cells         { event_id }  just the cells (the page polls this)
+//   cells         { event_id }  cells + live item (the page polls this)
+//   set_live      { event_id, pco_item_id | null }  make an item the live one
+//                 (Start / Next / Back / End; admins and anyone on the plan)
 //   save_cell     { event_id, pco_item_id, column_id, value, expected? }
 //                 (a column linked to a PCO note category saves to PCO with the
 //                 person's own PCO login; expected = the text they started from)
