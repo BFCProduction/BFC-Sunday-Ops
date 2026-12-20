@@ -28,7 +28,7 @@ interface SidebarProps {
 const eventNavItems = [
   { id: 'dashboard'   as Screen, label: 'Event Overview', icon: LayoutDashboard },
   { id: 'rundown'     as Screen, label: 'Run of Show',     icon: ListOrdered     },
-  { id: 'docs'        as Screen, label: 'Modules',         icon: FolderOpen      },
+  { id: 'docs'        as Screen, label: 'Docs',            icon: FolderOpen      },
   { id: 'checklist'   as Screen, label: 'Checklist',       icon: ClipboardCheck  },
   { id: 'issues'      as Screen, label: 'Issue Log',       icon: AlertTriangle   },
   { id: 'data'        as Screen, label: 'Event Data',      icon: BarChart2       },

@@ -70,7 +70,10 @@ function useMobileViewerViewportLock() {
 function getViewUrl(doc: ProductionDoc): string | null {
   if (doc.storage_path) {
     const { data } = supabase.storage.from('production-docs').getPublicUrl(doc.storage_path)
-    return data.publicUrl
+    // The sync overwrites the same path when a file changes in Drive; the
+    // version stamp makes phones fetch the new copy instead of a cached one.
+    const version = doc.synced_at ?? doc.uploaded_at
+    return version ? `${data.publicUrl}?v=${encodeURIComponent(version)}` : data.publicUrl
   }
   if (doc.gdrive_file_id) {
     return `https://docs.google.com/spreadsheets/d/${doc.gdrive_file_id}/htmlview?rm=minimal`
@@ -407,6 +410,8 @@ interface ProductionDocumentsModuleProps {
   editable: boolean
   canManage: boolean
   contextLabel?: string
+  /** Heading override (the Docs tab calls it "Docs"). */
+  title?: string
 }
 
 export function ProductionDocumentsModule({
@@ -415,6 +420,7 @@ export function ProductionDocumentsModule({
   editable,
   canManage,
   contextLabel,
+  title,
 }: ProductionDocumentsModuleProps) {
   useMobileViewerViewportLock()
 
@@ -432,6 +438,10 @@ export function ProductionDocumentsModule({
         if (cancelled) return
         setLoadError('')
         setDocs(content.documents)
+        // Open on the first kind of document this event actually has (not every
+        // ministry has a stage plot every week).
+        const firstWithDocs = DOC_TYPES.find(t => content.documents.some(d => d.doc_type === t.id))
+        if (firstWithDocs) setActiveTab(firstWithDocs.id)
         setLoadedModuleId(module.id)
       })
       .catch(err => {
@@ -485,7 +495,7 @@ export function ProductionDocumentsModule({
       <div className="bg-white border-b border-gray-200 px-5 pt-4 pb-3">
         <div className="flex items-start justify-between gap-4 mb-2.5">
           <div>
-            <h2 className="text-gray-900 font-bold text-lg">{module.title?.trim() || 'Production Documents'}</h2>
+            <h2 className="text-gray-900 font-bold text-lg">{title ?? (module.title?.trim() || 'Production Documents')}</h2>
             {contextLabel && <p className="text-sm text-gray-500">{contextLabel}</p>}
             {lastSynced && (
               <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1">
@@ -544,7 +554,7 @@ export function ProductionDocumentsModule({
               No {DOC_TYPES.find(t => t.id === activeTab)?.label.toLowerCase()} attached yet
             </p>
             <p className="text-xs text-gray-300 mt-1">
-              Drive sync runs hourly · signed-in users can add files manually above
+              Drive sync runs hourly · signed-in users can add files by hand above
             </p>
           </div>
         ) : (

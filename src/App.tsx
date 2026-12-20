@@ -19,7 +19,7 @@ import { Checklist }      from './screens/Checklist'
 import { IssueLog }       from './screens/IssueLog'
 import { ServiceData }    from './screens/ServiceData'
 import { Settings }       from './screens/Settings'
-import { EventModules } from './screens/EventModules'
+import { EventDocs } from './screens/EventDocs'
 import { Workbooks }      from './screens/Workbooks'
 import type { Session }   from './types'
 import { initialRoute, parseRoute, rememberRoute, routeHash, type Screen } from './lib/route'
@@ -286,7 +286,7 @@ function AppMain() {
             {screen === 'issues'     && <IssueLog    sundayId={sundayId} eventId={activeEventId} />}
             {screen === 'data'       && <ServiceData />}
             {screen === 'settings'   && <Settings />}
-            {screen === 'docs'       && <EventModules event={session} />}
+            {screen === 'docs'       && <EventDocs event={session} />}
             {screen === 'workbooks'  && <Workbooks allSessions={allSessions} onSessionsChange={setAllSessions} setScreen={setScreen} />}
           </main>
         </div>

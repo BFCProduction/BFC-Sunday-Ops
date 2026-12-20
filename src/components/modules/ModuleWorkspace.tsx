@@ -47,6 +47,10 @@ interface ModuleWorkspaceProps {
   workbook?: Workbook
   linkedEvents?: Session[]
   onOperationalChanged?: () => Promise<void>
+  /** Module types to leave out (the Docs tab shows production documents itself). */
+  excludeModuleKeys?: ModuleKey[]
+  /** Hide "Add module" (events add modules from their Workbook now). */
+  allowAdd?: boolean
 }
 
 interface OwnerGroup {
@@ -103,6 +107,8 @@ export function ModuleWorkspace({
   workbook,
   linkedEvents = [],
   onOperationalChanged,
+  excludeModuleKeys = [],
+  allowAdd = true,
 }: ModuleWorkspaceProps) {
   const isMobile = useMobileViewport()
   const [data, setData] = useState<ModuleScopeResponse | null>(null)
@@ -145,6 +151,7 @@ export function ModuleWorkspace({
     const split = (modules: ModuleInstance[], ownerType: 'event' | 'workbook', ownerId: string) => {
       const owned = modules
         .filter(module => ownerType === 'event' ? module.event_id === ownerId : module.workbook_id === ownerId)
+        .filter(module => !excludeModuleKeys.includes(module.module_key))
         .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at))
       return {
         activeModules: owned.filter(module => module.status === 'active'),
@@ -189,6 +196,8 @@ export function ModuleWorkspace({
         ...split(data.event_modules, 'event', linkedEvent.id),
       })),
     ]
+  // excludeModuleKeys is a constant list from the caller.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, event, linkedEvents, workbook])
 
   useEffect(() => {
@@ -384,7 +393,7 @@ export function ModuleWorkspace({
 
       {managing && isManager && selectedGroup && (
         <Card className="p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+          {allowAdd && <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
             <label className="flex-1">
               <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-gray-400">Add to {selectedGroup.label}</span>
               <select value={newModuleKey} onChange={changeEvent => setNewModuleKey(changeEvent.target.value as ModuleKey)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
@@ -403,7 +412,7 @@ export function ModuleWorkspace({
                 Apply folder defaults
               </button>
             )}
-          </div>
+          </div>}
 
           <div className="mt-4 divide-y divide-gray-100 rounded-xl border border-gray-200">
             {selectedGroup.activeModules.map((module, index) => (

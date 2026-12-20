@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-20 — Modules becomes Docs, with a Drive folder per event type
+
+- **Docs tab** (was Modules). It opens straight to the event's documents (`src/screens/EventDocs.tsx`, replacing `EventModules.tsx`) and starts on the first kind of document the event has. A banner says where the files come from (linked Drive folder) or, once the event's date has passed, that they're kept as they were that week. Managers can point one event at its own Drive folder or add a file by hand. Crew, Supplies, Intercom and Input List are added from Workbooks now; events that already have one show it under "Other modules on this event".
+- **A Drive folder per event type, by ID** (migration `074_docs_drive_folders`: `service_types.docs_drive_folder_id`, `events.docs_drive_folder_id`, read-only to the browser). Seeded: Sunday 9:00 and 11:00 → `01 Sunday Mornings`, Celebrate Recovery → `03`, BFC Students → `04`, BFC College → `05`. Admins change them in the new **Settings → Docs**; `module-admin` gains `set_service_type_docs_folder` (Admin) and `set_event_docs_folder` (Manager), which take a pasted folder link (`_shared/drive-folder.ts`).
+- **Sync rewritten** (`scripts/sync-production-docs.js`, rules in `scripts/lib/docs-matching.js`):
+  - reads every linked folder, plus each event's own folder, instead of finding "01 Sunday Mornings" by name;
+  - `.1` / `.2` pick the first or second service of the day by start time, and files with no number go to every service that day, so single-service ministries work with plain dates;
+  - any undated "… - IO" sheet is a standing input list for the next event date (no longer only "Sunday Mornings - IO");
+  - follows shortcuts to whole folders (the special-event habit) and gives undated files the date of a dated folder above them;
+  - re-copies a file when Drive has a newer version (before, only the IO was re-checked, so a replaced stage plot kept the old copy);
+  - drops files removed from Drive from events after today, but never from today's event;
+  - never touches past events, so each event's copy is frozen as that week's record;
+  - skips set designs, video, audio and files over 50 MB.
+- Workflow `docs-sync.yml` gets a `dry_run` input. Uploads use a 60-second cache and the viewer adds a version stamp, so a refreshed file shows up on phones.
+- **Phone bottom bar: five tabs** (Run of Service, Docs, Check, Issues, Data). Home is the BFC Production logo, which already went Home. Labels can wrap to two lines.
+- Tests: `tests/docsMatching.test.ts`, `supabase/functions/_shared/drive-folder_test.ts`.
+
 ## 2026-12-19 — Run of Show becomes a rundown with role columns
 
 - **New Run of Show page** (`#/run-of-show/<event-id>`, sidebar "Run of Show", "Rundown" button on the Overview card). Planning Center still owns the order: each time the page opens, and every 2 minutes while it stays open, the `run-of-show` edge function copies the linked plan's items, plan times, item notes and scheduled team into `ros_items` / `ros_event_team`. Items are never edited in Sunday Ops.

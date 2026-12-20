@@ -2,17 +2,29 @@
 /**
  * sync-production-docs.js
  *
- * Reads the "01 Sunday Mornings" Google Drive folder, matches files to Sunday
- * Ops events by the BFC filename convention (YYYY.MM.DD.S - Description), then
- * copies each file into Supabase Storage and records it in production_docs.
+ * Fills each upcoming event's Docs tab (its Production Documents module) from
+ * Google Drive:
+ *   - Every event type can link to a Drive folder (service_types.docs_drive_folder_id,
+ *     set in Settings > Docs). Sunday 9:00 and 11:00 share "01 Sunday Mornings";
+ *     Celebrate Recovery, BFC Students and BFC College have their own.
+ *   - An event can point at its own folder instead (events.docs_drive_folder_id,
+ *     set on the event's Docs tab) — used for special events kept in "05 Events".
+ *   - Shortcuts are followed, including shortcuts to whole folders.
+ *   - Names follow "YYYY.MM.DD.N - Name" (.1 first service, .2 second) or
+ *     "YYYY.MM.DD - Name" (every service that day); see scripts/lib/docs-matching.js.
+ *   - A file replaced in Drive is copied again; a file removed from Drive is
+ *     dropped from events after today.
+ *   - Past events are frozen: once an event's date has passed, its copies are
+ *     never changed again. That frozen copy is the event's history in the app.
  *
- * Google Sheets are exported as PDFs so they render inline without any
- * additional auth in the browser.
+ * Files are copied into Supabase Storage (bucket production-docs) and recorded
+ * in production_docs. Google files are exported as PDF so they open on phones
+ * without a Google sign-in. Set designs, video, audio etc. stay in Drive.
  *
  * Usage:
- *   node scripts/sync-production-docs.js              # sync current week's files
+ *   node scripts/sync-production-docs.js              # sync upcoming events
  *   node scripts/sync-production-docs.js --dry-run    # preview without writing
- *   node scripts/sync-production-docs.js --force      # re-sync already-synced files
+ *   node scripts/sync-production-docs.js --force      # re-copy even if unchanged
  *
  * Required environment variables:
  *   SUPABASE_URL                          (or VITE_SUPABASE_URL)
@@ -20,11 +32,8 @@
  *   GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL
  *   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
  *
- * The Google Drive service account must have at least Viewer access to the
- * "00 Production Documents for this week" folder (and its subfolders).
- *
- * Folder ID hard-coded below — change SUNDAY_MORNINGS_FOLDER_ID if the folder
- * ever moves, or override via the DRIVE_SUNDAY_MORNINGS_FOLDER_ID env var.
+ * The service account needs Viewer access to every linked folder. "Anyone with
+ * the link can view" counts; a shortcut to a private file needs that file shared.
  */
 
 import { createClient }      from '@supabase/supabase-js'
@@ -33,6 +42,15 @@ import { createPrivateKey }  from 'crypto'
 import { existsSync, readFileSync } from 'fs'
 import { join, dirname }     from 'path'
 import { fileURLToPath }     from 'url'
+import {
+  assignOverrideFiles,
+  assignTypeFolderFiles,
+  churchToday,
+  driveIsNewer,
+  folderDate,
+  supportedReason,
+  tabHintsForTime,
+} from './lib/docs-matching.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -88,13 +106,6 @@ try {
 
 const SUPABASE_URL  = process.env.SUPABASE_URL  || process.env.VITE_SUPABASE_URL
 const SUPABASE_KEY  = process.env.SUPABASE_SERVICE_KEY
-
-// "00 Production Documents for this week" parent folder.
-// The script will automatically find and enter the "01 Sunday Mornings" subfolder.
-const PRODUCTION_DOCS_FOLDER_ID =
-  process.env.DRIVE_PRODUCTION_DOCS_FOLDER_ID || '18plcuCDNDNSu-TXf92NOE7Qd74JbgQJ_'
-
-const SUNDAY_MORNINGS_SUBFOLDER = '01 Sunday Mornings'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 const FORCE   = process.argv.includes('--force')
@@ -181,7 +192,7 @@ const { email: SA_EMAIL, key: SA_KEY } = readServiceAccountCredentials()
 if (!SA_EMAIL || !SA_KEY) {
   console.error(
     'Error: GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL and GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY are required.\n' +
-    'The service account must have Viewer access to the Sunday Mornings folder in Google Drive.'
+    'The service account must have Viewer access to the linked Docs folders in Google Drive.'
   )
   process.exit(1)
 }
@@ -211,152 +222,119 @@ auth.transporter.defaults = { ...auth.transporter.defaults, fetchImplementation:
 const drive  = google.drive({ version: 'v3', auth })
 const sheets = google.sheets({ version: 'v4', auth })
 
-// ── Filename parsing ──────────────────────────────────────────────────────────
+
+// ── Drive ─────────────────────────────────────────────────────────────────────
+
+const FOLDER_MIME      = 'application/vnd.google-apps.folder'
+const SHORTCUT_MIME    = 'application/vnd.google-apps.shortcut'
+const SHEET_MIME       = 'application/vnd.google-apps.spreadsheet'
+const WORKSPACE_PREFIX = 'application/vnd.google-apps.'
+const FILE_FIELDS      = 'id, name, mimeType, size, modifiedTime, webViewLink'
+/** How far below a linked folder the sync looks (dated subfolders, shortcut folders). */
+const MAX_DEPTH        = 2
+
+/** Drive answers 404 for files the service account can't see; say how to fix it. */
+function describeDriveError(err) {
+  const notFound = err?.code === 404 || err?.status === 404 || /file not found/i.test(err?.message ?? '')
+  if (!notFound) return err?.message ?? String(err)
+  return `${err.message} — the service account can't open this. ` +
+    `Share it (Viewer) with ${SA_EMAIL}. A shortcut in the folder doesn't share the file it points to.`
+}
 
 /**
- * Parse a BFC production filename.
- *
- * Convention: YYYY.MM.DD.S - Description[.ext]
- *   S = 1 → sunday-9am
- *   S = 2 → sunday-11am
- *
- * When no service number is present (e.g. "YYYY.MM.DD - IO"), the file applies
- * to all services on that date and will be synced to each one.
- *
- * Examples:
- *   "2026.06.12.1 - Stage Plot.pdf"
- *   "2026.06.12.2 - Stage Plot.pdf"
- *   "2026.06.12 - IO"                  ← Google Sheet with tabs per service
- *   "2026.06.12.1 - Run Sheet - V2.pdf"
+ * Every file under a folder, following subfolders and shortcuts (to files and
+ * to folders) up to MAX_DEPTH. A file keeps the name it has in the folder (a
+ * shortcut's own name) but carries its target's ID, type and modified time.
+ * Undated files take the date of the nearest dated folder above them.
+ * Throws if a folder can't be listed; a shortcut whose target can't be read is
+ * returned with `error` set so the run fails without dropping that file's copy.
  */
-function parseFilename(name, now = new Date()) {
-  // Strip extension for parsing (Google files often have none)
-  const base = name.replace(/\.\w{2,4}$/, '')
-
-  // Standing, undated sheets that are edited every week (the "Sunday
-  // Mornings - IO" input list). They belong to the upcoming Sunday and are
-  // re-synced whenever the file changes; past Sundays keep the snapshot they
-  // had when that Sunday was the upcoming one.
-  if (STANDING_SHEET_PATTERN.test(base.trim())) {
-    return {
-      date:         upcomingSundayDate(now),
-      serviceSlugs: ['sunday-9am', 'sunday-11am'],
-      description:  'IO',
-      docType:      'input_list',
-      allServices:  true,
-      standing:     true,
+async function listFolderFiles(folderId, depth = 0, inheritedDate = null, visited = new Set()) {
+  if (visited.has(folderId)) return []
+  visited.add(folderId)
+  const files = []
+  let pageToken = null
+  do {
+    const { data } = await drive.files.list({
+      q: `'${folderId}' in parents and trashed = false`,
+      fields: `nextPageToken, files(${FILE_FIELDS}, shortcutDetails(targetId, targetMimeType))`,
+      pageSize: 100,
+      ...(pageToken ? { pageToken } : {}),
+    })
+    for (const item of data.files ?? []) {
+      const childDate = folderDate(item.name) ?? inheritedDate
+      if (item.mimeType === FOLDER_MIME) {
+        if (depth < MAX_DEPTH) files.push(...await listFolderFiles(item.id, depth + 1, childDate, visited))
+        continue
+      }
+      if (item.mimeType === SHORTCUT_MIME) {
+        const targetId = item.shortcutDetails?.targetId
+        if (!targetId) continue
+        if (item.shortcutDetails?.targetMimeType === FOLDER_MIME) {
+          if (depth < MAX_DEPTH) files.push(...await listFolderFiles(targetId, depth + 1, childDate, visited))
+          continue
+        }
+        try {
+          const { data: target } = await drive.files.get({ fileId: targetId, fields: FILE_FIELDS })
+          files.push({ ...target, name: item.name, inheritedDate, viaShortcut: true })
+        } catch (err) {
+          files.push({ id: targetId, name: item.name, mimeType: item.shortcutDetails?.targetMimeType, inheritedDate, error: describeDriveError(err) })
+        }
+        continue
+      }
+      files.push({ ...item, inheritedDate })
     }
+    pageToken = data.nextPageToken ?? null
+  } while (pageToken)
+  return files
+}
+
+/** Download a Drive file; Google files are exported as PDF. */
+async function downloadFile(fileId, mimeType) {
+  if (mimeType.startsWith(WORKSPACE_PREFIX)) {
+    const res = await drive.files.export({ fileId, mimeType: 'application/pdf' }, { responseType: 'arraybuffer' })
+    return { buffer: Buffer.from(res.data), contentType: 'application/pdf', ext: 'pdf' }
   }
-
-  // Try with service number first
-  const matchWithService = base.match(/^(\d{4})\.(\d{2})\.(\d{2})\.(\d+)\s*-\s*(.+)$/)
-  if (matchWithService) {
-    const [, year, month, day, serviceNum, description] = matchWithService
-    const serviceSlug = serviceNum === '1' ? 'sunday-9am'
-                      : serviceNum === '2' ? 'sunday-11am'
-                      : null
-    if (!serviceSlug) return null
-    return {
-      date:        `${year}-${month}-${day}`,
-      serviceSlugs: [serviceSlug],
-      description: description.trim(),
-      docType:     inferDocType(description.trim()),
-      allServices: false,
-    }
-  }
-
-  // Try without service number — applies to all services on that date
-  const matchNoService = base.match(/^(\d{4})\.(\d{2})\.(\d{2})\s*-\s*(.+)$/)
-  if (matchNoService) {
-    const [, year, month, day, description] = matchNoService
-    return {
-      date:        `${year}-${month}-${day}`,
-      serviceSlugs: ['sunday-9am', 'sunday-11am'],
-      description: description.trim(),
-      docType:     inferDocType(description.trim()),
-      allServices: true,
-    }
-  }
-
-  return null
+  const res = await drive.files.get({ fileId, alt: 'media' }, { responseType: 'arraybuffer' })
+  const ext = mimeType === 'application/pdf' ? 'pdf' : mimeType.split('/')[1]?.replace('jpeg', 'jpg') ?? 'bin'
+  return { buffer: Buffer.from(res.data), contentType: mimeType, ext }
 }
 
-const STANDING_SHEET_PATTERN = /^sunday mornings\s*-\s*io$/i
-const CHURCH_TIME_ZONE = 'America/Chicago'
+/**
+ * A sheet shared by several services (the IO): export one tab per service.
+ * Tabs are matched by start time ("9am", "11:00", "1100"…), then by order.
+ * Returns [{ event, tabTitle, buffer, contentType, ext }].
+ */
+async function exportSheetTabsPerEvent(spreadsheetId, events) {
+  const { data } = await sheets.spreadsheets.get({ spreadsheetId, fields: 'sheets.properties(sheetId,title)' })
+  const tabs = (data.sheets ?? []).map(s => ({ gid: s.properties.sheetId, title: s.properties.title }))
+  console.log(`    Tabs: ${tabs.map(t => `"${t.title}"`).join(', ')}`)
+  const used = new Set()
+  const mappings = events.map((event, index) => {
+    const hints = tabHintsForTime(event.event_time)
+    const tab = tabs.find(t => !used.has(t.gid) && hints.some(h => t.title.toLowerCase().includes(h)))
+      ?? tabs.filter(t => !used.has(t.gid))[0] ?? tabs[index] ?? null
+    if (tab) used.add(tab.gid)
+    return tab ? { event, tab } : null
+  }).filter(Boolean)
+  if (mappings.length !== events.length) throw new Error('Not enough tabs for every service')
 
-/** Today's date in church time if it's Sunday, otherwise the next Sunday (YYYY-MM-DD). */
-function upcomingSundayDate(now = new Date()) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: CHURCH_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short',
-    }).formatToParts(now).map(p => [p.type, p.value]),
-  )
-  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday)
-  const base = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)))
-  base.setUTCDate(base.getUTCDate() + ((7 - weekday) % 7))
-  return base.toISOString().slice(0, 10)
-}
-
-/** For a standing sheet: true when the event's copy is at least as new as the Drive file. */
-async function standingCopyIsCurrent(eventId, driveFileId, modifiedTime) {
-  const moduleInstanceId = await findOrCreateProductionDocumentsModule(eventId)
-  const { data } = await supabase
-    .from('production_docs')
-    .select('synced_at')
-    .eq('module_instance_id', moduleInstanceId)
-    .eq('gdrive_file_id', driveFileId)
-    .maybeSingle()
-  if (!data?.synced_at || !modifiedTime) return false
-  return new Date(data.synced_at).getTime() >= new Date(modifiedTime).getTime()
-}
-
-function inferDocType(description) {
-  const l = description.toLowerCase()
-  if (l.includes('stage plot'))                              return 'stage_plot'
-  if (l.includes('input list') || l.includes('input sheet')) return 'input_list'
-  if (l === 'io' || l.startsWith('io ') || l.endsWith(' io')) return 'input_list'
-  if (l.includes('run sheet')  || l.includes('runsheet'))    return 'run_sheet'
-  return 'other'
-}
-
-// ── Event lookup ──────────────────────────────────────────────────────────────
-
-async function findEventId(date, serviceSlug) {
-  const { data, error } = await supabase
-    .from('events')
-    .select('id, service_types!inner(slug)')
-    .eq('event_date', date)
-    .eq('service_types.slug', serviceSlug)
-    .maybeSingle()
-
-  if (error) {
-    console.warn(`  DB lookup error for ${date} / ${serviceSlug}: ${error.message}`)
-    return null
-  }
-  return data?.id ?? null
-}
-
-async function findEventIds(date, serviceSlugs) {
+  const { token } = await auth.getAccessToken()
   const results = []
-  for (const slug of serviceSlugs) {
-    const id = await findEventId(date, slug)
-    if (id) results.push({ id, slug })
+  for (const { event, tab } of mappings) {
+    const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=pdf&gid=${tab.gid}&single=true`
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+    const type = res.headers.get('content-type') ?? ''
+    if (!res.ok || !type.includes('pdf')) {
+      const body = await res.text().catch(() => '')
+      throw new Error(`Tab export ${res.status} (${type}) for "${tab.title}": ${body.slice(0, 200)}`)
+    }
+    results.push({ event, tabTitle: tab.title, buffer: Buffer.from(await res.arrayBuffer()), contentType: 'application/pdf', ext: 'pdf' })
   }
   return results
 }
 
-// ── Already synced check ──────────────────────────────────────────────────────
-
-async function alreadySynced(eventId, driveFileId) {
-  const moduleInstanceId = await findOrCreateProductionDocumentsModule(eventId)
-  const { data } = await supabase
-    .from('production_docs')
-    .select('id')
-    .eq('module_instance_id', moduleInstanceId)
-    .eq('gdrive_file_id', driveFileId)
-    .maybeSingle()
-  return !!data
-}
+// ── Supabase ──────────────────────────────────────────────────────────────────
 
 async function findOrCreateProductionDocumentsModule(eventId) {
   const { data: existing, error: lookupError } = await supabase
@@ -372,424 +350,251 @@ async function findOrCreateProductionDocumentsModule(eventId) {
   if (lookupError) throw new Error(`Module lookup failed: ${lookupError.message}`)
   if (existing) return existing.id
 
-  const { data: event } = await supabase
-    .from('events')
-    .select('workbook_location_id')
-    .eq('id', eventId)
-    .maybeSingle()
+  const { data: event } = await supabase.from('events').select('workbook_location_id').eq('id', eventId).maybeSingle()
   const { data: created, error: createError } = await supabase
     .from('module_instances')
-    .insert({
-      module_key: 'production_documents',
-      event_id: eventId,
-      location_id: event?.workbook_location_id ?? null,
-    })
+    .insert({ module_key: 'production_documents', event_id: eventId, location_id: event?.workbook_location_id ?? null })
     .select('id')
     .single()
   if (createError || !created) throw new Error(`Module creation failed: ${createError?.message ?? 'No module returned'}`)
   return created.id
 }
 
-// ── Download from Drive ───────────────────────────────────────────────────────
-
-const GOOGLE_SHEET_MIME       = 'application/vnd.google-apps.spreadsheet'
-const GOOGLE_SHORTCUT_MIME    = 'application/vnd.google-apps.shortcut'
-const GOOGLE_WORKSPACE_PREFIX = 'application/vnd.google-apps.'
-
-/**
- * Download a file from Drive as a buffer.
- * For Google Sheets: exports the entire sheet as PDF (used for single-service sheets).
- */
-async function downloadFile(fileId, mimeType) {
-  if (mimeType.startsWith(GOOGLE_WORKSPACE_PREFIX)) {
-    // All Google Workspace files (Sheets, Docs, Slides, etc.) must use export
-    const res = await drive.files.export(
-      { fileId, mimeType: 'application/pdf' },
-      { responseType: 'arraybuffer' }
-    )
-    return { buffer: Buffer.from(res.data), contentType: 'application/pdf', ext: 'pdf' }
-  }
-
-  // Binary download (PDF, images, etc.)
-  const res = await drive.files.get(
-    { fileId, alt: 'media' },
-    { responseType: 'arraybuffer' }
-  )
-  const ext = mimeType === 'application/pdf' ? 'pdf'
-            : mimeType.split('/')[1]?.replace('jpeg', 'jpg') ?? 'bin'
-  return { buffer: Buffer.from(res.data), contentType: mimeType, ext }
+const moduleIds = new Map()
+async function moduleFor(eventId) {
+  if (!moduleIds.has(eventId)) moduleIds.set(eventId, await findOrCreateProductionDocumentsModule(eventId))
+  return moduleIds.get(eventId)
 }
 
-/**
- * For a multi-tab Google Sheet (IO sheet), fetch each tab's GID, match tabs to
- * services by name, and export each as its own PDF.
- *
- * Tab matching (case-insensitive):
- *   9am  → tab name contains "9"
- *   11am → tab name contains "11"
- * Falls back to tab order (first=9am, second=11am) if names don't match.
- *
- * Returns: [{ serviceSlug, buffer, contentType, ext, tabTitle }]
- */
-async function exportSheetTabsPerService(spreadsheetId) {
-  // Fetch tab names + GIDs
-  let sheetsData
-  try {
-    const { data } = await sheets.spreadsheets.get({
-      spreadsheetId,
-      fields: 'sheets.properties(sheetId,title)',
-    })
-    sheetsData = data
-  } catch (err) {
-    throw new Error(`sheets.spreadsheets.get failed: ${err.message}`)
-  }
-  const data = sheetsData
-  const tabs = (data.sheets ?? []).map(s => ({
-    gid:   s.properties.sheetId,
-    title: s.properties.title,
-  }))
-
-  console.log(`  Tabs found: ${tabs.map(t => `"${t.title}"`).join(', ')}`)
-
-  // Match each service to a tab
-  function findTab(hints) {
-    return tabs.find(t => hints.some(h => t.title.toLowerCase().includes(h))) ?? null
-  }
-
-  const tab9am  = findTab(['9am', '9:00', '9 am', '900']) ?? tabs[0] ?? null
-  const tab11am = findTab(['11am', '11:00', '11 am', '1100']) ?? tabs[1] ?? null
-
-  const mappings = [
-    tab9am  ? { slug: 'sunday-9am',  tab: tab9am  } : null,
-    tab11am ? { slug: 'sunday-11am', tab: tab11am } : null,
-  ].filter(Boolean)
-
-  if (mappings.length === 0) throw new Error('No tabs matched to services')
-
-  // Get an access token for the export HTTP request
-  let token
-  try {
-    const tokenRes = await auth.getAccessToken()
-    token = tokenRes.token
-  } catch (err) {
-    throw new Error(`getAccessToken failed: ${err.message}`)
-  }
-
-  const results = []
-  for (const { slug, tab } of mappings) {
-    // Try minimal export URL first, then fall back to full export
-    const exportUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export` +
-      `?format=pdf&gid=${tab.gid}&single=true`
-
-    let res
-    try {
-      res = await fetch(exportUrl, { headers: { Authorization: `Bearer ${token}` } })
-    } catch (err) {
-      throw new Error(`fetch failed for tab "${tab.title}": ${err.message}`)
-    }
-
-    if (!res.ok) {
-      const body = await res.text().catch(() => '')
-      throw new Error(`Tab export HTTP ${res.status} for "${tab.title}": ${body.slice(0, 300)}`)
-    }
-
-    const contentType = res.headers.get('content-type') ?? ''
-    if (!contentType.includes('pdf')) {
-      const body = await res.text().catch(() => '')
-      throw new Error(`Tab export non-PDF (${contentType}) for "${tab.title}": ${body.slice(0, 300)}`)
-    }
-
-    let arrayBuf
-    try {
-      arrayBuf = await res.arrayBuffer()
-    } catch (err) {
-      throw new Error(`arrayBuffer failed for tab "${tab.title}": ${err.message}`)
-    }
-
-    results.push({
-      slug,
-      tabTitle: tab.title,
-      buffer:      Buffer.from(arrayBuf),
-      contentType: 'application/pdf',
-      ext:         'pdf',
-    })
-  }
-
-  return results
+/** Existing Drive copies for an event's Docs, keyed by Drive file ID. */
+async function syncedDocs(eventId) {
+  const { data: module } = await supabase
+    .from('module_instances')
+    .select('id')
+    .eq('event_id', eventId)
+    .eq('module_key', 'production_documents')
+    .order('status', { ascending: true })
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+  if (!module) return new Map()
+  const { data, error } = await supabase
+    .from('production_docs')
+    .select('id, gdrive_file_id, storage_path, synced_at, title')
+    .eq('module_instance_id', module.id)
+    .eq('source', 'drive_sync')
+  if (error) throw new Error(`Docs lookup failed: ${error.message}`)
+  return new Map((data ?? []).filter(d => d.gdrive_file_id).map(d => [d.gdrive_file_id, d]))
 }
 
-// ── Upload to Supabase Storage ────────────────────────────────────────────────
-
-async function uploadToStorage(eventId, driveFileId, buffer, contentType, ext) {
-  const storagePath = `${eventId}/${driveFileId}.${ext}`
-
-  const { error } = await supabase.storage
+async function saveCopy(event, file, { buffer, contentType, ext }, docType, title) {
+  const storagePath = `${event.id}/${file.id}.${ext}`
+  const { error: uploadError } = await supabase.storage
     .from('production-docs')
-    .upload(storagePath, buffer, { contentType, upsert: true })
+    .upload(storagePath, buffer, { contentType, upsert: true, cacheControl: '60' })
+  if (uploadError) throw new Error(`Storage upload failed: ${uploadError.message}`)
 
-  if (error) throw new Error(`Storage upload failed: ${error.message}`)
-  return storagePath
-}
-
-// ── Insert production_docs row ────────────────────────────────────────────────
-
-async function upsertDocRecord(eventId, driveFileId, webViewLink, storagePath, docType, title) {
-  const moduleInstanceId = await findOrCreateProductionDocumentsModule(eventId)
-  // Check for an existing row so we can update rather than conflict-upsert
-  // (PostgREST doesn't support ON CONFLICT with partial unique indexes)
+  const moduleInstanceId = await moduleFor(event.id)
   const { data: existing } = await supabase
     .from('production_docs')
     .select('id')
     .eq('module_instance_id', moduleInstanceId)
-    .eq('gdrive_file_id', driveFileId)
+    .eq('gdrive_file_id', file.id)
     .maybeSingle()
-
   const payload = {
     module_instance_id: moduleInstanceId,
-    event_id:       eventId,
-    gdrive_file_id: driveFileId,
-    gdrive_url:     webViewLink,
+    event_id:       event.id,
+    gdrive_file_id: file.id,
+    gdrive_url:     file.webViewLink ?? null,
     storage_path:   storagePath,
     doc_type:       docType,
     title,
     source:         'drive_sync',
     synced_at:      new Date().toISOString(),
   }
-
   const { error } = existing
     ? await supabase.from('production_docs').update(payload).eq('id', existing.id)
     : await supabase.from('production_docs').insert(payload)
-
-  if (error) throw new Error(`DB upsert failed: ${error.message}`)
+  if (error) throw new Error(`DB save failed: ${error.message}`)
 }
 
-// ── List files in Drive folder (recursive into subfolders) ───────────────────
-
-const FOLDER_MIME = 'application/vnd.google-apps.folder'
-
-async function listFolderFiles(folderId, depth = 0) {
-  const files = []
-  let pageToken = null
-
-  do {
-    const params = {
-      q:        `'${folderId}' in parents and trashed = false`,
-      fields:   'nextPageToken, files(id, name, mimeType, webViewLink)',
-      pageSize: 100,
-    }
-    if (pageToken) params.pageToken = pageToken
-
-    const { data } = await drive.files.list(params)
-    for (const item of data.files ?? []) {
-      if (item.mimeType === FOLDER_MIME) {
-        // Recurse into subfolders (e.g. date-named folders like 2026.04.19)
-        if (depth < 2) {
-          const nested = await listFolderFiles(item.id, depth + 1)
-          files.push(...nested)
-        }
-      } else {
-        files.push(item)
-      }
-    }
-    pageToken = data.nextPageToken ?? null
-  } while (pageToken)
-
-  return files
-}
-
-// ── Resolve Drive shortcuts to their target file ──────────────────────────────
-
-async function resolveShortcut(fileId) {
-  const { data } = await drive.files.get({
-    fileId,
-    fields: 'shortcutDetails(targetId,targetMimeType)',
-  })
-  return {
-    targetId:       data.shortcutDetails?.targetId ?? null,
-    targetMimeType: data.shortcutDetails?.targetMimeType ?? null,
-  }
-}
-
-// ── Find subfolder by name ────────────────────────────────────────────────────
-
-async function findSubfolder(parentId, name) {
-  const { data } = await drive.files.list({
-    q: `'${parentId}' in parents and name = '${name}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
-    fields: 'files(id, name)',
-    pageSize: 10,
-  })
-  return data.files?.[0]?.id ?? null
-}
-
-// ── Error text ────────────────────────────────────────────────────────────────
-
-/** Drive answers 404 for files the service account can't see; say how to fix it. */
-function describeDriveError(err) {
-  const notFound = err?.code === 404 || err?.status === 404 || /file not found/i.test(err?.message ?? '')
-  if (!notFound) return err?.message ?? String(err)
-  return `${err.message} — the service account can't open this file. ` +
-    `Share it (Viewer) with ${SA_EMAIL}. A shortcut in the folder doesn't share the file it points to.`
+async function removeCopy(row) {
+  if (row.storage_path) await supabase.storage.from('production-docs').remove([row.storage_path])
+  const { error } = await supabase.from('production_docs').delete().eq('id', row.id)
+  if (error) throw new Error(`DB delete failed: ${error.message}`)
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
+const LOOKAHEAD_DAYS = 60
+
+function addDays(date, days) {
+  const d = new Date(`${date}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+function label(event, typesById) {
+  return `${event.event_date} ${typesById.get(event.service_type_id)?.name ?? 'event'}${event.name ? ` (${event.name})` : ''}`
+}
+
 async function main() {
-  console.log(`\n📂  BFC Production Docs Sync${DRY_RUN ? ' (DRY RUN)' : ''}`)
-  console.log(`    Parent folder: ${PRODUCTION_DOCS_FOLDER_ID}`)
-  console.log(`    Target subfolder: ${SUNDAY_MORNINGS_SUBFOLDER}\n`)
+  const today = churchToday()
+  console.log(`\n📂  BFC Production Docs Sync${DRY_RUN ? ' (DRY RUN)' : ''} — today ${today}, events before today are frozen\n`)
 
-  // Find the "01 Sunday Mornings" subfolder
-  let sundayFolderId
-  try {
-    sundayFolderId = await findSubfolder(PRODUCTION_DOCS_FOLDER_ID, SUNDAY_MORNINGS_SUBFOLDER)
-  } catch (err) {
-    console.error(`Failed to search for subfolder: ${err.message}`)
-    console.error('Check that the service account has Viewer access to the folder.')
-    process.exit(1)
+  const [{ data: types, error: typesError }, { data: events, error: eventsError }] = await Promise.all([
+    supabase.from('service_types').select('id, name, slug, docs_drive_folder_id'),
+    supabase
+      .from('events')
+      .select('id, name, event_date, event_time, service_type_id, docs_drive_folder_id')
+      .gte('event_date', today)
+      .lte('event_date', addDays(today, LOOKAHEAD_DAYS))
+      .order('event_date')
+      .order('event_time'),
+  ])
+  if (typesError || eventsError) throw new Error(`Database read failed: ${(typesError || eventsError).message}`)
+  const typesById = new Map((types ?? []).map(t => [t.id, t]))
+
+  // Sources: one per linked event-type folder, one per event folder.
+  const typeFolders = new Map()   // folderId → { label, events }
+  const eventFolders = new Map()  // folderId → events using it
+  for (const event of events ?? []) {
+    if (event.docs_drive_folder_id) {
+      if (!eventFolders.has(event.docs_drive_folder_id)) eventFolders.set(event.docs_drive_folder_id, [])
+      eventFolders.get(event.docs_drive_folder_id).push(event)
+      continue
+    }
+    const folderId = typesById.get(event.service_type_id)?.docs_drive_folder_id
+    if (!folderId) continue
+    if (!typeFolders.has(folderId)) typeFolders.set(folderId, { names: new Set(), events: [] })
+    typeFolders.get(folderId).names.add(typesById.get(event.service_type_id).name)
+    typeFolders.get(folderId).events.push(event)
   }
 
-  if (!sundayFolderId) {
-    console.error(`Could not find subfolder "${SUNDAY_MORNINGS_SUBFOLDER}" inside the parent folder.`)
-    console.error('Check the subfolder name or verify the service account has access.')
-    process.exit(1)
+  const assignments = []           // { file, parsed, events }
+  const seen = new Map()           // eventId → Set(fileId) found in Drive this run
+  const unreadable = new Set()     // eventIds whose folder couldn't be listed
+  let failed = 0
+
+  const note = (assigned) => {
+    for (const a of assigned) for (const e of a.events) {
+      if (!seen.has(e.id)) seen.set(e.id, new Set())
+      seen.get(e.id).add(a.file.id)
+    }
+    assignments.push(...assigned)
   }
 
-  console.log(`Found subfolder ID: ${sundayFolderId}\n`)
-
-  // List all files in the Sunday Mornings folder
-  let files
-  try {
-    files = await listFolderFiles(sundayFolderId)
-  } catch (err) {
-    console.error(`Failed to list Drive folder: ${err.message}`)
-    console.error('Check that the service account has Viewer access to the folder.')
-    process.exit(1)
-  }
-
-  console.log(`Found ${files.length} file(s) in folder.\n`)
-
-  let synced = 0, skipped = 0, failed = 0
-
-  for (const file of files) {
-    // One bad file (e.g. a sheet the service account can't open) must not stop
-    // the rest of the folder from syncing; it still fails the run at the end.
+  for (const [folderId, group] of typeFolders) {
+    console.log(`Folder ${[...group.names].join(' + ')} (${folderId})`)
+    let files
     try {
-      const { id: fileId, name, mimeType, webViewLink } = file
-      console.log(`→ ${name}`)
-
-      // Parse filename
-      const parsed = parseFilename(name)
-      if (!parsed) {
-        console.log(`  ⚠ Skipped — filename doesn't match convention (YYYY.MM.DD.S - Description)`)
-        skipped++; continue
-      }
-
-      // Resolve Drive shortcuts to the actual target file
-      let resolvedFileId   = fileId
-      let resolvedMimeType = mimeType
-      if (mimeType === GOOGLE_SHORTCUT_MIME) {
-        const { targetId, targetMimeType } = await resolveShortcut(fileId)
-        if (!targetId) {
-          console.log(`  ⚠ Skipped — shortcut target could not be resolved`)
-          skipped++; continue
-        }
-        resolvedFileId   = targetId
-        resolvedMimeType = targetMimeType ?? mimeType
-        console.log(`  ↪ Shortcut → target ${resolvedFileId} (${resolvedMimeType})`)
-      }
-
-      const { date, serviceSlugs, description, docType, allServices, standing } = parsed
-      const serviceLabel = allServices ? 'all services' : serviceSlugs.join(', ')
-      console.log(`  date=${date}  service=${serviceLabel}  type=${docType}`)
-
-      // Look up events for all target service slugs
-      const events = await findEventIds(date, serviceSlugs)
-      if (events.length === 0) {
-        console.log(`  ⚠ Skipped — no events found for ${date} / ${serviceLabel}`)
-        skipped++; continue
-      }
-
-      // Standing sheets re-sync whenever Drive says they changed; dated files sync once.
-      let isSynced = (eventId) => alreadySynced(eventId, resolvedFileId)
-      if (standing) {
-        const { data: meta } = await drive.files.get({ fileId: resolvedFileId, fields: 'modifiedTime' })
-        isSynced = (eventId) => standingCopyIsCurrent(eventId, resolvedFileId, meta?.modifiedTime)
-        console.log(`  Standing sheet for upcoming Sunday ${date} (modified ${meta?.modifiedTime ?? 'unknown'})`)
-      }
-
-      // Check if all target events are already synced
-      if (!FORCE) {
-        const allDone = await Promise.all(events.map(e => isSynced(e.id)))
-        if (allDone.every(Boolean)) {
-          console.log(`  ✓ Already synced, skipping (use --force to re-sync)`)
-          skipped++; continue
-        }
-      }
-
-      if (DRY_RUN) {
-        if (allServices && resolvedMimeType === GOOGLE_SHEET_MIME) {
-          for (const e of events) console.log(`  ✓ Would sync → event ${e.id} (${e.slug}, per-tab PDF)`)
-        } else {
-          for (const e of events) console.log(`  ✓ Would sync → event ${e.id} (${e.slug})`)
-        }
-        synced++; continue
-      }
-
-      // Download and record for each event
-      try {
-        if (allServices && resolvedMimeType === GOOGLE_SHEET_MIME) {
-          // Multi-tab IO sheet: try per-tab export first, fall back to whole-sheet PDF
-          let tabExports = null
-          try {
-            tabExports = await exportSheetTabsPerService(resolvedFileId)
-          } catch (tabErr) {
-            console.log(`  ⚠ Per-tab export failed (${tabErr.message}), falling back to full-sheet PDF`)
-          }
-
-          if (tabExports) {
-            // Per-tab succeeded — one PDF per service
-            for (const { slug, tabTitle, buffer, contentType, ext } of tabExports) {
-              const event = events.find(e => e.slug === slug)
-              if (!event) { console.log(`  ⚠ No event for tab "${tabTitle}" (${slug})`); continue }
-              if (await isSynced(event.id) && !FORCE) continue
-
-              const storagePath = await uploadToStorage(event.id, resolvedFileId, buffer, contentType, ext)
-              await upsertDocRecord(event.id, resolvedFileId, webViewLink, storagePath, docType, `${description} (${tabTitle})`)
-              console.log(`  ✓ Synced tab "${tabTitle}" → ${slug} (${(buffer.length / 1024).toFixed(1)} KB)`)
-            }
-          } else {
-            // Fallback: export whole sheet as one PDF, store for each event
-            const downloaded = await downloadFile(resolvedFileId, resolvedMimeType)
-            for (const e of events) {
-              if (await isSynced(e.id) && !FORCE) continue
-              const storagePath = await uploadToStorage(e.id, resolvedFileId, downloaded.buffer, downloaded.contentType, downloaded.ext)
-              await upsertDocRecord(e.id, resolvedFileId, webViewLink, storagePath, docType, description)
-              console.log(`  ✓ Synced (full sheet PDF) → ${e.slug} (${(downloaded.buffer.length / 1024).toFixed(1)} KB)`)
-            }
-          }
-        } else {
-          // Single PDF / binary: download once, upload a copy per event
-          const downloaded = await downloadFile(resolvedFileId, resolvedMimeType)
-
-          for (const e of events) {
-            if (await isSynced(e.id) && !FORCE) continue
-            const storagePath = await uploadToStorage(e.id, resolvedFileId, downloaded.buffer, downloaded.contentType, downloaded.ext)
-            await upsertDocRecord(e.id, resolvedFileId, webViewLink, storagePath, docType, description)
-            console.log(`  ✓ Synced → ${e.slug} (${(downloaded.buffer.length / 1024).toFixed(1)} KB)`)
-          }
-        }
-        synced++
-      } catch (err) {
-        console.error(`  ✗ Error: ${describeDriveError(err)}`)
-        failed++
-      }
+      files = await listFolderFiles(folderId)
     } catch (err) {
-      console.error(`  ✗ Error: ${describeDriveError(err)}`)
+      console.error(`  ✗ Can't list folder: ${describeDriveError(err)}`)
+      failed++
+      for (const e of group.events) unreadable.add(e.id)
+      continue
+    }
+    const { assigned, skipped } = assignTypeFolderFiles(files, group.events, today)
+    console.log(`  ${files.length} file(s): ${assigned.length} for upcoming events, ${skipped.length} not`)
+    for (const s of skipped) console.log(`    · ${s.file.name} — ${s.reason}`)
+    note(assigned)
+  }
+
+  for (const [folderId, folderEvents] of eventFolders) {
+    console.log(`Event folder ${folderId} → ${folderEvents.map(e => label(e, typesById)).join(', ')}`)
+    let files
+    try {
+      files = await listFolderFiles(folderId)
+    } catch (err) {
+      console.error(`  ✗ Can't list folder: ${describeDriveError(err)}`)
+      failed++
+      for (const e of folderEvents) unreadable.add(e.id)
+      continue
+    }
+    console.log(`  ${files.length} file(s)`)
+    for (const event of folderEvents) {
+      const siblings = folderEvents.filter(e => e.event_date === event.event_date)
+      const { assigned, skipped } = assignOverrideFiles(files, event, siblings)
+      for (const s of skipped) console.log(`    · ${s.file.name} — ${s.reason}`)
+      note(assigned)
+    }
+  }
+
+  let copied = 0, unchanged = 0, ignored = 0, removed = 0
+  const existingByEvent = new Map()
+  async function existingFor(eventId) {
+    if (!existingByEvent.has(eventId)) existingByEvent.set(eventId, await syncedDocs(eventId))
+    return existingByEvent.get(eventId)
+  }
+
+  console.log('')
+  for (const { file, parsed, events: targets } of assignments) {
+    try {
+      if (file.error) { console.error(`✗ ${file.name}: ${file.error}`); failed++; continue }
+      const reason = supportedReason(file.mimeType, file.size)
+      if (reason) { console.log(`· ${file.name} — left in Drive: ${reason}`); ignored++; continue }
+
+      const due = []
+      for (const event of targets) {
+        const row = (await existingFor(event.id)).get(file.id)
+        if (FORCE || driveIsNewer(row?.synced_at, file.modifiedTime)) due.push(event)
+        else unchanged++
+      }
+      if (due.length === 0) continue
+      const where = due.map(e => label(e, typesById)).join(', ')
+      if (DRY_RUN) { console.log(`✓ Would copy ${file.name} → ${where}`); copied += due.length; continue }
+
+      if (file.mimeType === SHEET_MIME && targets.length > 1) {
+        let tabs = null
+        try {
+          tabs = await exportSheetTabsPerEvent(file.id, targets)
+        } catch (err) {
+          console.log(`  ⚠ ${file.name}: per-service tabs failed (${err.message}); using the whole sheet`)
+        }
+        if (tabs) {
+          for (const t of tabs.filter(t => due.includes(t.event))) {
+            await saveCopy(t.event, file, t, parsed.docType, `${parsed.description} (${t.tabTitle})`)
+            console.log(`✓ ${file.name} [${t.tabTitle}] → ${label(t.event, typesById)}`)
+            copied++
+          }
+          continue
+        }
+      }
+
+      const downloaded = await downloadFile(file.id, file.mimeType)
+      for (const event of due) {
+        await saveCopy(event, file, downloaded, parsed.docType, parsed.description)
+        copied++
+      }
+      console.log(`✓ ${file.name} → ${where} (${(downloaded.buffer.length / 1024).toFixed(0)} KB)`)
+    } catch (err) {
+      console.error(`✗ ${file.name}: ${describeDriveError(err)}`)
       failed++
     }
   }
 
-  console.log(`\n━━━ Done: ${synced} synced · ${skipped} skipped · ${failed} failed ━━━\n`)
+  // Files taken out of Drive leave events after today. Today's event only
+  // gains or updates files (crews clear the folder on Sunday afternoon), and
+  // past events are never touched.
+  const sourced = new Set([...typeFolders.values()].flatMap(g => g.events).concat([...eventFolders.values()].flat()).map(e => e.id))
+  for (const event of events ?? []) {
+    if (!sourced.has(event.id) || unreadable.has(event.id) || event.event_date <= today) continue
+    try {
+      const keep = seen.get(event.id) ?? new Set()
+      for (const [fileId, row] of await existingFor(event.id)) {
+        if (keep.has(fileId)) continue
+        if (DRY_RUN) console.log(`✓ Would remove ${row.title} from ${label(event, typesById)} (no longer in Drive)`)
+        else { await removeCopy(row); console.log(`✓ Removed ${row.title} from ${label(event, typesById)} (no longer in Drive)`) }
+        removed++
+      }
+    } catch (err) {
+      console.error(`✗ Cleanup for ${label(event, typesById)}: ${err.message}`)
+      failed++
+    }
+  }
+
+  console.log(`\n━━━ Done: ${copied} copied · ${unchanged} unchanged · ${removed} removed · ${ignored} left in Drive · ${failed} failed ━━━\n`)
   if (failed > 0) process.exit(1)
 }
 

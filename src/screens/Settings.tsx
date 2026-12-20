@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, CheckCircle2, ExternalLink, FileDown, Globe, ListOrdered, Loader2, Newspaper, Settings as SettingsIcon, Users } from 'lucide-react'
+import { BookOpen, CheckCircle2, ExternalLink, FileDown, FolderOpen, Globe, ListOrdered, Loader2, Newspaper, Settings as SettingsIcon, Users } from 'lucide-react'
 import { changelogUrl, releaseNotes } from '../lib/releaseNotes'
 import { Card } from '../components/ui/Card'
 import { ProductionConfig } from '../components/admin/ProductionConfig'
 import { ModuleDefaultsConfig } from '../components/admin/ModuleDefaultsConfig'
+import { DocsFoldersConfig } from '../components/admin/DocsFoldersConfig'
 import { RosColumnsConfig } from '../components/admin/RosColumnsConfig'
 import { useAdmin } from '../context/adminState'
 import { fetchAppUsers, saveAppConfig, setUserAccessLevel, type AppUser } from '../lib/adminApi'
@@ -49,7 +50,7 @@ async function openPdf(eventId: string) {
 export function Settings() {
   const { isAdmin, sessionToken, user } = useAdmin()
   const { activeEventId, timezone } = useSunday()
-  const [activeSettingsTab, setActiveSettingsTab] = useState<'app' | 'reporting' | 'whatsnew' | 'rundown' | 'workbooks' | 'people'>('app')
+  const [activeSettingsTab, setActiveSettingsTab] = useState<'app' | 'reporting' | 'whatsnew' | 'docs' | 'rundown' | 'workbooks' | 'people'>('app')
 
   // ── Timezone state ──
   const [churchTimezone, setChurchTimezone] = useState(timezone)
@@ -194,6 +195,7 @@ export function Settings() {
             { id: 'app', label: 'App Settings', icon: Globe },
             { id: 'reporting', label: 'Reporting', icon: FileDown },
             { id: 'whatsnew', label: 'What\'s New', icon: Newspaper },
+            ...(isAdmin ? [{ id: 'docs', label: 'Docs', icon: FolderOpen }] as const : []),
             ...(isAdmin
               ? [
                   { id: 'rundown', label: 'Run of Show', icon: ListOrdered },
@@ -365,6 +367,17 @@ export function Settings() {
               Run of Show
             </p>
             <RosColumnsConfig />
+          </div>
+        )}
+
+        {/* ── Docs folders ── */}
+        {isAdmin && activeSettingsTab === 'docs' && (
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-2">
+              <FolderOpen className="w-3.5 h-3.5 text-gray-900" />
+              Docs
+            </p>
+            {sessionToken && <DocsFoldersConfig sessionToken={sessionToken} />}
           </div>
         )}
 

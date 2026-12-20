@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { hasAccessLevel, verifyAppSession } from '../_shared/app-auth.ts'
 import { getValidPcoToken, pcoReauthBody, type PcoSessionTokens } from '../_shared/pco-token.ts'
 import { syncPcoFolders } from '../_shared/pco-folders.ts'
+import { driveFolderIdFromInput } from '../_shared/drive-folder.ts'
 
 const ALLOWED_ORIGINS = [
   'https://bfcproduction.github.io',
@@ -62,7 +63,7 @@ Deno.serve(async request => {
           supabase.from('module_definitions').select('*').eq('is_active', true).order('sort_order'),
           supabase.from('pco_folders').select('*').eq('is_active', true).order('sort_order'),
           supabase.from('module_folder_defaults').select('*').order('sort_order'),
-          supabase.from('service_types').select('id, name, pco_service_type_id, pco_folder_id').order('sort_order'),
+          supabase.from('service_types').select('id, name, slug, pco_service_type_id, pco_folder_id, docs_drive_folder_id').order('sort_order').order('name'),
         ])
 
         const error = definitionsResult.error || foldersResult.error || defaultsResult.error || serviceTypesResult.error
@@ -191,7 +192,44 @@ Deno.serve(async request => {
       return json(cors, 200, { ok: true })
     }
 
+    // Docs tab: the Drive folder an event type's docs come from (by folder ID,
+    // so renaming the folder in Drive never breaks it). Empty clears it.
+    if (action === 'set_service_type_docs_folder') {
+      if (!hasAccessLevel(user, 'admin')) return json(cors, 403, { error: 'Admin access required' })
+      const serviceTypeId = asUuid(body.service_type_id)
+      if (!serviceTypeId) return json(cors, 400, { error: 'A valid service_type_id is required' })
+      const raw = typeof body.folder === 'string' ? body.folder.trim() : ''
+      const folderId = raw ? driveFolderIdFromInput(raw) : null
+      if (raw && !folderId) return json(cors, 400, { error: 'Paste a Google Drive folder link' })
+      const { data, error } = await supabase
+        .from('service_types')
+        .update({ docs_drive_folder_id: folderId })
+        .eq('id', serviceTypeId)
+        .select('id, name, slug, docs_drive_folder_id')
+        .single()
+      if (error) throw error
+      return json(cors, 200, { service_type: data })
+    }
+
     if (!hasAccessLevel(user, 'manager')) return json(cors, 403, { error: 'Manager access required' })
+
+    // Docs tab: one event's own Drive folder (special events), replacing its
+    // event type's folder. Empty clears it.
+    if (action === 'set_event_docs_folder') {
+      const eventId = asUuid(body.event_id)
+      if (!eventId) return json(cors, 400, { error: 'A valid event_id is required' })
+      const raw = typeof body.folder === 'string' ? body.folder.trim() : ''
+      const folderId = raw ? driveFolderIdFromInput(raw) : null
+      if (raw && !folderId) return json(cors, 400, { error: 'Paste a Google Drive folder link' })
+      const { data, error } = await supabase
+        .from('events')
+        .update({ docs_drive_folder_id: folderId })
+        .eq('id', eventId)
+        .select('id, docs_drive_folder_id')
+        .single()
+      if (error) throw error
+      return json(cors, 200, { event: data })
+    }
 
     if (action === 'create') {
       const eventId = asUuid(body.event_id)
