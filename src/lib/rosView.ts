@@ -29,10 +29,12 @@ export function changeSince(item: Pick<RosItem, 'pco_change' | 'pco_changed_at'>
 }
 
 export interface RosColumn {
-  id:            string
-  name:          string
-  pco_positions: string[]
-  can_edit:      boolean
+  id:                 string
+  name:               string
+  pco_positions:      string[]
+  /** Set when this column IS a PCO item-note category, edited both ways. */
+  pco_note_category?: string | null
+  can_edit:           boolean
 }
 
 export interface RosAdminColumn {
@@ -40,6 +42,7 @@ export interface RosAdminColumn {
   name:          string
   sort_order:    number
   pco_positions: string[]
+  pco_note_category?: string | null
   archived_at:   string | null
 }
 
@@ -135,7 +138,11 @@ export function formatBpm(bpm: number | null | undefined): string {
 
 /** All columns available this week, in the person's saved order (new ones at the end). */
 export function orderedViewColumns(items: RosItem[], columns: RosColumn[], prefs: RosPrefs): ViewColumn[] {
-  const categories = [...new Set(items.flatMap(item => Object.keys(item.pco_notes ?? {})))].sort()
+  // A PCO note category linked to a role column shows only as that column.
+  const linked = new Set(columns.map(column => column.pco_note_category?.trim().toLowerCase()).filter(Boolean))
+  const categories = [...new Set(items.flatMap(item => Object.keys(item.pco_notes ?? {})))]
+    .filter(category => !linked.has(category.trim().toLowerCase()))
+    .sort()
   const all: ViewColumn[] = [
     ...PCO_VIEW_COLUMNS,
     ...columns.map(column => ({ key: column.id, label: column.name, kind: 'role' as const, column })),
@@ -146,6 +153,21 @@ export function orderedViewColumns(items: RosItem[], columns: RosColumn[], prefs
     .map((column, index) => ({ column, index }))
     .sort((a, b) => (rank.get(a.column.key) ?? 1000 + a.index) - (rank.get(b.column.key) ?? 1000 + b.index))
     .map(entry => entry.column)
+}
+
+/** An item's PCO note for a category, matched without regard to case. */
+export function pcoNoteFor(item: Pick<RosItem, 'pco_notes'>, category: string): string {
+  const wanted = category.trim().toLowerCase()
+  for (const [key, value] of Object.entries(item.pco_notes ?? {})) if (key.trim().toLowerCase() === wanted) return value
+  return ''
+}
+
+/** The item with its note for a category replaced (after saving it to PCO). */
+export function withPcoNote<T extends Pick<RosItem, 'pco_notes'>>(item: T, category: string, value: string): T {
+  const wanted = category.trim().toLowerCase()
+  const notes = Object.fromEntries(Object.entries(item.pco_notes ?? {}).filter(([key]) => key.trim().toLowerCase() !== wanted))
+  if (value.trim()) notes[category] = value.trim()
+  return { ...item, pco_notes: notes }
 }
 
 export function formatLength(seconds: number | null): string {

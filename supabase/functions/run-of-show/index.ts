@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { hasAccessLevel, verifyAppSession, type AppSessionUser } from '../_shared/app-auth.ts'
 import { getValidPcoToken, PcoReauthRequiredError, type PcoSessionTokens } from '../_shared/pco-token.ts'
 import {
-  cleanBpm, cleanKeys, cleanPositions, cleanWidths, computeStartTimes, detectChanges, editableColumnIds, matchReturningItems, notesByCategory,
+  cleanBpm, cleanCategory, cleanKeys, cleanPositions, cleanWidths, noteChangedSince, noteIdsByCategory, computeStartTimes, detectChanges, editableColumnIds, matchReturningItems, notesByCategory,
   type PcoItemInput, type PlanTimeInput,
 } from './logic.ts'
 
@@ -13,10 +13,12 @@ import {
 // POST with x-session-token and { action, ... }:
 //   load          { event_id, mark_seen? }  refresh the saved PCO copy, return everything
 //   cells         { event_id }  just the cells (the page polls this)
-//   save_cell     { event_id, pco_item_id, column_id, value }
+//   save_cell     { event_id, pco_item_id, column_id, value, expected? }
+//                 (a column linked to a PCO note category saves to PCO with the
+//                 person's own PCO login; expected = the text they started from)
 //   save_prefs    { column_order, hidden, widths? }  this person's own view
 //   columns       {}                              all columns (admin setup)
-//   save_column   { id?, name, pco_positions, sort_order? }   admin
+//   save_column   { id?, name, pco_positions, sort_order?, pco_note_category? }   admin
 //   archive_column{ id, archived }                             admin
 //
 // PCO owns the order: items are copied from the plan on each load and never
@@ -68,6 +70,7 @@ interface PcoResource<A> {
 
 type PcoItem = PcoResource<Omit<PcoItemInput, 'id'>>
 type PcoNote = PcoResource<{ category_name: string | null; content: string | null }>
+type PcoNoteCategory = PcoResource<{ name: string | null; deleted_at: string | null }>
 type PcoTeamMember = PcoResource<{ status: string | null; team_position_name: string | null }>
 
 async function pcoGetAll<T>(url: string, token: string) {
@@ -130,6 +133,7 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
   let planTimes: PlanTimeInput[] = []
   let team: PcoTeamMember[] | null = null
   let lastError: Error | null = null
+  let foundServiceTypeId: string | null = null
 
   for (const serviceTypeId of await candidateServiceTypes(supabase, serviceType.pco_service_type_id)) {
     const base = `${PCO_API_BASE}/service_types/${serviceTypeId}/plans/${planId}`
@@ -144,6 +148,7 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
       included = itemRes.included
       planTimes = timeRes.data.map(pt => pt.attributes)
       team = teamRes?.data ?? null
+      foundServiceTypeId = serviceTypeId
       break
     } catch (error) {
       lastError = error as Error
@@ -184,6 +189,13 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
       .map(ref => notesById.get(ref.id)?.attributes)
       .filter((note): note is PcoNote['attributes'] => Boolean(note)))
   }
+  const noteIdsFor = (item: PcoItem) => {
+    const refs = item.relationships?.item_notes?.data
+    return noteIdsByCategory((Array.isArray(refs) ? refs : [])
+      .map(ref => notesById.get(ref.id))
+      .filter((note): note is PcoNote => Boolean(note))
+      .map(note => ({ id: note.id, category_name: note.attributes.category_name })))
+  }
   const fresh = items.map(item => ({
     pco_item_id:    item.id,
     title:          item.attributes.title?.trim() || 'Untitled',
@@ -217,6 +229,8 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
       bpm:                item.attributes.item_type === 'song' ? bpmFor(item) : null,
       computed_starts_at: starts.get(item.id) ?? null,
       pco_notes:          fresh[index].pco_notes,
+      pco_note_ids:       noteIdsFor(item),
+      pco_service_type_id: foundServiceTypeId,
       removed_at:         null,
       pco_change:         changes.get(item.id) ?? savedById.get(item.id)?.pco_change ?? null,
       pco_changed_at:     changes.has(item.id) ? now : savedById.get(item.id)?.pco_changed_at ?? null,
@@ -266,15 +280,123 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
   return { linked: true }
 }
 
+// ── Writing a PCO note (two-way note columns) ────────────────────────────────
+
+interface SavedNoteItem {
+  pco_item_id:         string
+  pco_notes:           Record<string, string>
+  pco_note_ids:        Record<string, string[]>
+  pco_service_type_id: string | null
+}
+
+async function pcoSend(method: string, url: string, token: string, body?: unknown) {
+  const response = await fetch(url, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    const error = new Error(`PCO ${response.status}: ${detail.slice(0, 200)}`) as Error & { status?: number }
+    error.status = response.status
+    throw error
+  }
+  return response.status === 204 ? null : await response.json().catch(() => null)
+}
+
+/**
+ * Save one item's note for a category to Planning Center with the person's
+ * own PCO login, after checking nobody changed it in PCO since they started.
+ * Updates the saved copy so the next sync doesn't flag our own edit.
+ */
+async function savePcoNote(
+  supabase: SupabaseClient, sessionToken: string, eventId: string,
+  item: SavedNoteItem, category: string, value: string, expected: string | null,
+): Promise<{ status: number; payload: unknown }> {
+  const { data: session } = await supabase.from('user_sessions')
+    .select('pco_access_token, pco_refresh_token, pco_token_expires_at').eq('token', sessionToken).maybeSingle()
+  if (!session) return { status: 401, payload: { error: 'Sign in again with Planning Center.', code: 'reauth_required' } }
+
+  const { data: event } = await supabase.from('events').select('pco_plan_id').eq('id', eventId).maybeSingle()
+  const planId = (event as { pco_plan_id: string | null } | null)?.pco_plan_id
+  if (!planId || !item.pco_service_type_id) {
+    return { status: 409, payload: { error: 'Refresh the page first so Sunday Ops can find this item in Planning Center.' } }
+  }
+
+  try {
+    const pcoToken = await getValidPcoToken(supabase, sessionToken, session as PcoSessionTokens)
+    const itemUrl = `${PCO_API_BASE}/service_types/${item.pco_service_type_id}/plans/${planId}/items/${item.pco_item_id}`
+
+    // What PCO has right now, not our saved copy (up to 2 minutes old).
+    const { data: notes } = await pcoGetAll<PcoNote>(`${itemUrl}/item_notes?per_page=100`, pcoToken)
+    const matching = notes.filter(note => (note.attributes.category_name ?? '').trim().toLowerCase() === category.trim().toLowerCase())
+    const current = matching.map(note => note.attributes.content?.trim() ?? '').filter(Boolean).join('\n')
+    const categoryName = matching[0]?.attributes.category_name?.trim() || category
+
+    const keepCopy = async (text: string, ids: string[]) => {
+      const pcoNotes = { ...(item.pco_notes ?? {}) }
+      const noteIds = { ...(item.pco_note_ids ?? {}) }
+      for (const key of Object.keys(pcoNotes)) if (key.toLowerCase() === category.toLowerCase()) delete pcoNotes[key]
+      for (const key of Object.keys(noteIds)) if (key.toLowerCase() === category.toLowerCase()) delete noteIds[key]
+      if (text) pcoNotes[categoryName] = text
+      if (ids.length) noteIds[categoryName] = ids
+      await supabase.from('ros_items').update({ pco_notes: pcoNotes, pco_note_ids: noteIds })
+        .eq('event_id', eventId).eq('pco_item_id', item.pco_item_id)
+    }
+
+    if (expected !== null && noteChangedSince(expected, current)) {
+      await keepCopy(current, matching.map(note => note.id))
+      return { status: 409, payload: { error: "Someone changed this note in Planning Center while you were typing, so yours wasn't saved.", code: 'pco_conflict', current } }
+    }
+    if (matching.length > 1) {
+      return { status: 409, payload: { error: `This item has more than one ${categoryName} note in Planning Center. Edit it there.`, code: 'pco_multiple', current } }
+    }
+
+    const text = value.replace(/\r\n/g, '\n').trim()
+    let ids = matching.map(note => note.id)
+    if (matching.length === 1 && !text) {
+      await pcoSend('DELETE', `${itemUrl}/item_notes/${matching[0].id}`, pcoToken)
+      ids = []
+    } else if (matching.length === 1) {
+      await pcoSend('PATCH', `${itemUrl}/item_notes/${matching[0].id}`, pcoToken,
+        { data: { type: 'ItemNote', id: matching[0].id, attributes: { content: text } } })
+    } else if (text) {
+      const { data: categories } = await pcoGetAll<PcoNoteCategory>(
+        `${PCO_API_BASE}/service_types/${item.pco_service_type_id}/item_note_categories?per_page=100`, pcoToken)
+      const found = categories.find(c => !c.attributes.deleted_at && (c.attributes.name ?? '').trim().toLowerCase() === category.trim().toLowerCase())
+      if (!found) {
+        return { status: 409, payload: { error: `Planning Center has no "${category}" note category for this service type.` } }
+      }
+      const created = await pcoSend('POST', `${itemUrl}/item_notes`, pcoToken,
+        { data: { type: 'ItemNote', attributes: { content: text, item_note_category_id: found.id } } }) as { data?: { id?: string } } | null
+      ids = created?.data?.id ? [created.data.id] : []
+    }
+
+    await keepCopy(text, ids)
+    return { status: 200, payload: { cell: null, note: { category: categoryName, value: text } } }
+  } catch (error) {
+    if (error instanceof PcoReauthRequiredError) {
+      return { status: 401, payload: { error: 'Your Planning Center sign-in expired. Sign in again to save.', code: 'reauth_required' } }
+    }
+    const status = (error as { status?: number }).status
+    if (status === 401 || status === 403) {
+      return { status: 403, payload: { error: "Planning Center didn't let your account edit this plan, so it wasn't saved. Ask a PCO admin for edit access, or edit it in PCO.", code: 'pco_forbidden' } }
+    }
+    throw error
+  }
+}
+
 // ── Reads ────────────────────────────────────────────────────────────────────
 
 async function activeColumns(supabase: SupabaseClient, includeArchived = false) {
-  let query = supabase.from('ros_columns').select('id, name, sort_order, pco_positions, archived_at')
+  let query = supabase.from('ros_columns').select('id, name, sort_order, pco_positions, pco_note_category, archived_at')
     .order('sort_order').order('name')
   if (!includeArchived) query = query.is('archived_at', null)
   const { data, error } = await query
   if (error) throw new Error(error.message)
-  return (data ?? []) as Array<{ id: string; name: string; sort_order: number; pco_positions: string[]; archived_at: string | null }>
+  return (data ?? []) as Array<{
+    id: string; name: string; sort_order: number; pco_positions: string[]; pco_note_category: string | null; archived_at: string | null
+  }>
 }
 
 async function myPositions(supabase: SupabaseClient, eventId: string, user: AppSessionUser) {
@@ -378,6 +500,7 @@ Deno.serve(async request => {
           id: column.id,
           name: column.name,
           pco_positions: column.pco_positions,
+          pco_note_category: column.pco_note_category,
           can_edit: editable.has(column.id),
         })),
         cells,
@@ -401,9 +524,16 @@ Deno.serve(async request => {
         return json(cors, 403, { error: `Only people scheduled as ${column.name} (or admins) can edit this column.` })
       }
 
-      const { data: item } = await supabase.from('ros_items').select('pco_item_id')
+      const { data: item } = await supabase.from('ros_items').select('pco_item_id, removed_at, pco_notes, pco_note_ids, pco_service_type_id')
         .eq('event_id', eventId).eq('pco_item_id', itemId).maybeSingle()
       if (!item) return json(cors, 404, { error: 'That item is not in this run of service.' })
+
+      if (column.pco_note_category) {
+        if (item.removed_at) return json(cors, 409, { error: 'This item was removed from Planning Center.' })
+        const result = await savePcoNote(supabase, sessionToken, eventId, item as SavedNoteItem, column.pco_note_category, value,
+          typeof body.expected === 'string' ? body.expected : null)
+        return json(cors, result.status, result.payload)
+      }
 
       if (value.trim() === '') {
         const { error } = await supabase.from('ros_cells').delete()
@@ -442,7 +572,11 @@ Deno.serve(async request => {
       const { data: team } = await supabase.from('ros_event_team').select('position_name')
         .order('synced_at', { ascending: false }).limit(1000)
       const known = [...new Set((team ?? []).map(row => row.position_name as string))].sort()
-      return json(cors, 200, { columns: await activeColumns(supabase, true), known_positions: known })
+      // PCO note categories seen on recent plans, to link a column to.
+      const { data: noted } = await supabase.from('ros_items').select('pco_notes')
+        .order('synced_at', { ascending: false }).limit(500)
+      const categories = [...new Set((noted ?? []).flatMap(row => Object.keys((row.pco_notes ?? {}) as Record<string, string>)))].sort()
+      return json(cors, 200, { columns: await activeColumns(supabase, true), known_positions: known, known_note_categories: categories })
     }
 
     if (action === 'save_column') {
@@ -454,11 +588,19 @@ Deno.serve(async request => {
       const sortOrder = typeof body.sort_order === 'number' && Number.isInteger(body.sort_order) ? body.sort_order : undefined
       const values: Record<string, unknown> = { name, pco_positions: positions, updated_at: new Date().toISOString() }
       if (sortOrder !== undefined) values.sort_order = sortOrder
+      // Only when sent, so reordering doesn't unlink a column.
+      const category = cleanCategory(body.pco_note_category)
+      if (category !== undefined) values.pco_note_category = category
+      if (category) {
+        const taken = (await activeColumns(supabase)).find(c =>
+          c.id !== body.id && (c.pco_note_category ?? '').toLowerCase() === category.toLowerCase())
+        if (taken) return json(cors, 409, { error: `"${taken.name}" is already linked to the PCO ${category} notes.` })
+      }
 
       if (body.id !== undefined && body.id !== null) {
         if (!isUuid(body.id)) return json(cors, 400, { error: 'Invalid column id' })
         const { data, error } = await supabase.from('ros_columns').update(values).eq('id', body.id)
-          .select('id, name, sort_order, pco_positions, archived_at').maybeSingle()
+          .select('id, name, sort_order, pco_positions, pco_note_category, archived_at').maybeSingle()
         if (error) throw new Error(error.message)
         if (!data) return json(cors, 404, { error: 'Column not found' })
         return json(cors, 200, { column: data })
@@ -469,7 +611,7 @@ Deno.serve(async request => {
         values.sort_order = existing.reduce((max, column) => Math.max(max, column.sort_order), -1) + 1
       }
       const { data, error } = await supabase.from('ros_columns').insert(values)
-        .select('id, name, sort_order, pco_positions, archived_at').single()
+        .select('id, name, sort_order, pco_positions, pco_note_category, archived_at').single()
       if (error) throw new Error(error.message)
       return json(cors, 200, { column: data })
     }
@@ -480,7 +622,7 @@ Deno.serve(async request => {
       const archived = body.archived !== false
       const { data, error } = await supabase.from('ros_columns')
         .update({ archived_at: archived ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
-        .eq('id', body.id).select('id, name, sort_order, pco_positions, archived_at').maybeSingle()
+        .eq('id', body.id).select('id, name, sort_order, pco_positions, pco_note_category, archived_at').maybeSingle()
       if (error) throw new Error(error.message)
       if (!data) return json(cors, 404, { error: 'Column not found' })
       return json(cors, 200, { column: data })

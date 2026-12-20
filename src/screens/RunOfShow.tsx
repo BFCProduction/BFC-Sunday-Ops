@@ -8,12 +8,13 @@ import {
   AlertTriangle, ArrowDown, ArrowUp, Columns3, Eye, EyeOff, Film, Layers, ListOrdered, Lock, Music, RefreshCw, Type,
 } from 'lucide-react'
 import { useSunday } from '../context/SundayContext'
+import { ApiError } from '../lib/adminApi'
 import { useAuth } from '../context/authState'
 import { initiatePCOLogin } from '../lib/pcoAuth'
 import { formatCountdown, getRosLiveState } from '../lib/rosNow'
 import {
   TITLE_KEY, changeSince, clampColumnWidth, columnWidth, formatBpm, formatLength, loadRosCells, loadRunOfShow,
-  moveColumn, orderedViewColumns, saveRosCell, saveRosPrefs,
+  moveColumn, orderedViewColumns, pcoNoteFor, saveRosCell, savePcoNoteCell, saveRosPrefs, withPcoNote,
   type RosCell, type RosItem, type RosLoadResult, type RosPrefs, type ViewColumn,
 } from '../lib/runOfShow'
 
@@ -40,7 +41,8 @@ function ItemIcon({ type }: { type: string }) {
 interface CellEditorProps {
   value:    string
   label:    string
-  onSave:   (value: string) => Promise<void>
+  /** startedFrom: the saved text when the person clicked in (for PCO conflict checks). */
+  onSave:   (value: string, startedFrom: string) => Promise<void>
 }
 
 function CellEditor({ value, label, onSave }: CellEditorProps) {
@@ -50,8 +52,10 @@ function CellEditor({ value, label, onSave }: CellEditorProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle')
+  const [errorText, setErrorText] = useState<string | null>(null)
   const ref = useRef<HTMLTextAreaElement | null>(null)
   const cancelled = useRef(false)
+  const startedFrom = useRef(value)
   const shown = draft ?? pending ?? value
 
   useEffect(() => {
@@ -66,11 +70,14 @@ function CellEditor({ value, label, onSave }: CellEditorProps) {
     setPending(next)
     setStatus('saving')
     try {
-      await onSave(next)
+      await onSave(next, startedFrom.current)
       setStatus('idle')
+      setErrorText(null)
       setPending(null)
-    } catch {
+    } catch (err) {
+      // Keep the typed text on screen so it isn't lost; Esc drops it.
       setStatus('error')
+      setErrorText(err instanceof Error ? err.message : null)
     }
   }
 
@@ -83,7 +90,7 @@ function CellEditor({ value, label, onSave }: CellEditorProps) {
         aria-label={label}
         placeholder="Add note"
         onChange={e => setDraft(e.target.value)}
-        onFocus={() => { cancelled.current = false; setDraft(shown) }}
+        onFocus={() => { cancelled.current = false; startedFrom.current = value; setDraft(shown) }}
         onBlur={() => {
           const next = draft
           setDraft(null)
@@ -91,14 +98,23 @@ function CellEditor({ value, label, onSave }: CellEditorProps) {
         }}
         onKeyDown={e => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) e.currentTarget.blur()
-          if (e.key === 'Escape') { cancelled.current = true; e.currentTarget.blur() }
+          if (e.key === 'Escape') {
+            cancelled.current = true
+            setPending(null); setStatus('idle'); setErrorText(null)
+            e.currentTarget.blur()
+          }
         }}
         className={`w-full resize-none overflow-hidden rounded-md border bg-white px-2 py-1.5 text-sm leading-snug text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-900 ${
           status === 'error' ? 'border-red-400' : 'border-gray-200'
         }`}
       />
       {status === 'saving' && <span className="absolute right-2 top-1.5 text-xs text-gray-400">Saving…</span>}
-      {status === 'error' && <p className="mt-0.5 text-xs text-red-600">Didn't save. Tap in and try again.</p>}
+      {status === 'error' && (
+        <p className="mt-0.5 text-xs text-red-600">
+          {errorText ?? "Didn't save."} Tap in and save again to keep your text, or press Esc to drop it.
+        </p>
+      )}
+
     </div>
   )
 }
@@ -224,6 +240,9 @@ function SortableHeader({ column, width, onHide, onResize, onCommitWidth, onRese
     >
       <span className="flex min-w-0 items-center gap-1">
         <span className="truncate">{column.label}</span>
+        {column.column?.pco_note_category && (
+          <span className="flex-shrink-0 rounded bg-gray-200 px-1 text-[10px] font-bold text-gray-600" title={`Synced both ways with the Planning Center ${column.column.pco_note_category} notes`}>PCO</span>
+        )}
         {column.kind === 'role' && !column.column?.can_edit && <Lock className="h-3 w-3 flex-shrink-0 text-gray-300" aria-label="View only" />}
         <button
           type="button"
@@ -349,6 +368,21 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
   }
   const tableWidth = widthOf(TITLE_KEY) + visible.reduce((sum, column) => sum + widthOf(column.key), 0)
 
+  async function savePcoNote(itemId: string, columnId: string, category: string, value: string, startedFrom: string) {
+    if (!sessionToken || !activeEventId) return
+    try {
+      const note = await savePcoNoteCell(sessionToken, activeEventId, itemId, columnId, value, startedFrom)
+      setData(prev => prev && {
+        ...prev,
+        items: prev.items.map(item => item.pco_item_id === itemId ? withPcoNote(item, note.category || category, note.value) : item),
+      })
+    } catch (err) {
+      // PCO changed underneath: pull the current text so it shows once they let go.
+      if (err instanceof ApiError && err.code === 'pco_conflict') void load(true)
+      throw err
+    }
+  }
+
   async function saveCell(itemId: string, columnId: string, value: string) {
     if (!sessionToken || !activeEventId) return
     const cell = await saveRosCell(sessionToken, activeEventId, itemId, columnId, value)
@@ -423,6 +457,22 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
       return note ? <span className="whitespace-pre-wrap text-gray-700">{note}</span> : null
     }
     const roleColumn = column.column!
+    const category = roleColumn.pco_note_category?.trim()
+    if (category) {
+      // Linked to a PCO note category: the text lives in Planning Center.
+      const note = pcoNoteFor(item, category)
+      if (roleColumn.can_edit && !item.removed_at) {
+        return (
+          <CellEditor
+            value={note}
+            label={`${roleColumn.name} note for ${item.title}`}
+            onSave={(value, startedFrom) => savePcoNote(item.pco_item_id, roleColumn.id, category, value, startedFrom)}
+          />
+        )
+      }
+      if (!note) return compact ? null : <span className="text-gray-300">—</span>
+      return <span className="whitespace-pre-wrap text-gray-900">{note}</span>
+    }
     const cell = cells.get(cellKey(item.pco_item_id, roleColumn.id))
     if (roleColumn.can_edit && !item.removed_at) {
       return (

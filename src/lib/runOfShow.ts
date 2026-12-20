@@ -36,13 +36,23 @@ export const saveRosCell = (token: string, eventId: string, itemId: string, colu
   call<{ cell: RosCell | null }>(token, { action: 'save_cell', event_id: eventId, pco_item_id: itemId, column_id: columnId, value })
     .then(r => r.cell)
 
+/**
+ * Save a cell in a column linked to a PCO note category: goes to Planning
+ * Center with the person's own PCO login. `expected` is the text they started
+ * from; if PCO changed since, it fails with code "pco_conflict".
+ */
+export const savePcoNoteCell = (token: string, eventId: string, itemId: string, columnId: string, value: string, expected: string) =>
+  call<{ note: { category: string; value: string } }>(token, {
+    action: 'save_cell', event_id: eventId, pco_item_id: itemId, column_id: columnId, value, expected,
+  }).then(r => r.note)
+
 export const saveRosPrefs = (token: string, prefs: RosPrefs) =>
   call<{ prefs: RosPrefs }>(token, { action: 'save_prefs', ...prefs }).then(r => r.prefs)
 
 export const listRosColumns = (token: string) =>
-  call<{ columns: RosAdminColumn[]; known_positions: string[] }>(token, { action: 'columns' })
+  call<{ columns: RosAdminColumn[]; known_positions: string[]; known_note_categories?: string[] }>(token, { action: 'columns' })
 
-export const saveRosColumn = (token: string, column: { id?: string; name: string; pco_positions: string[]; sort_order?: number }) =>
+export const saveRosColumn = (token: string, column: { id?: string; name: string; pco_positions: string[]; sort_order?: number; pco_note_category?: string | null }) =>
   call<{ column: RosAdminColumn }>(token, { action: 'save_column', ...column }).then(r => r.column)
 
 export const archiveRosColumn = (token: string, id: string, archived: boolean) =>
