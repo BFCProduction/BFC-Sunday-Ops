@@ -12,6 +12,17 @@ export const releaseNotes: ReleaseNote[] = [
   {
     date: 'Dec 20, 2026',
     label: 'Run of Service',
+    title: 'The live timer is run by hand',
+    summary: 'The live row and countdown no longer guess from planned times. Whoever is running the service presses Start, then Next as each item begins.',
+    points: [
+      'Admins and anyone scheduled on the plan see Start service, Back, Next and End above the Run of Service.',
+      'The play button on any item jumps straight to it.',
+      'Everyone sees the same countdown. Once an item runs over, its timer turns red and counts up.',
+    ],
+  },
+  {
+    date: 'Dec 20, 2026',
+    label: 'Run of Service',
     title: 'Graphics notes edit both ways with Planning Center',
     summary: 'A Run of Service column can now be a Planning Center note category, like Graphics. Edit it here or in PCO and both stay in step.',
     points: [

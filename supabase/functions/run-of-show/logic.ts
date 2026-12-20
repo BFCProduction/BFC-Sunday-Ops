@@ -46,6 +46,11 @@ export function positionMatches(scheduled: string, configured: string) {
 }
 
 /** Column ids the person may type in: all for admins, else by scheduled position. */
+/** Who can run the live timer: admins, and anyone scheduled on the event's plan. */
+export function canCue(isAdmin: boolean, myPositions: string[]): boolean {
+  return isAdmin || myPositions.length > 0
+}
+
 export function editableColumnIds(
   columns: Array<{ id: string; pco_positions: string[] }>,
   myPositions: string[],

@@ -60,6 +60,14 @@ export interface RosPrefs {
   widths:       Record<string, number>  // column key (or TITLE_KEY) → pixels
 }
 
+/** The live item, set by hand (ros_event_live). */
+export interface RosLive {
+  item_id:    string | null
+  started_at: string | null
+  updated_by: string | null
+  server_now: string
+}
+
 export interface RosLoadResult {
   linked:          boolean
   sync_error:      string | null
@@ -72,6 +80,10 @@ export interface RosLoadResult {
   items:           RosItem[]
   columns:         RosColumn[]
   cells:           RosCell[]
+  /** Missing until the function that keeps the live item is deployed. */
+  live?:           RosLive
+  /** May press Start / Next / Back / End (admins and anyone on the plan). */
+  can_cue?:        boolean
   prefs:           RosPrefs
 }
 
