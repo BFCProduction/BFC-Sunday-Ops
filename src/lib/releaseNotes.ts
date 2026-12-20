@@ -11,6 +11,18 @@ export const changelogUrl = 'https://github.com/bfcproduction/BFC-Sunday-Ops/blo
 export const releaseNotes: ReleaseNote[] = [
   {
     date: 'Dec 20, 2026',
+    label: 'Tabs',
+    title: 'Run of Service opens each event; Schedule has its own tab',
+    summary: 'An event now opens straight to the Run of Service. The schedule and checklist progress each moved to their own place.',
+    points: [
+      'Six tabs: Run of Service, Schedule, Docs, Checklist, Issue Log and Event Data. On phones they read Service, Schedule, Docs, Checklist, Issues, Data.',
+      'Schedule shows the event’s Planning Center times with one NOW marker.',
+      'Department readiness is at the top of the Checklist. Tap a department to show only its items.',
+      'High-priority issues still show as a red banner above the Run of Service.',
+    ],
+  },
+  {
+    date: 'Dec 20, 2026',
     label: 'Docs',
     title: 'Modules is now Docs',
     summary: 'The Docs tab opens straight to the event’s stage plot, input list and run sheets, copied from that event type’s Drive folder.',
@@ -19,7 +31,7 @@ export const releaseNotes: ReleaseNote[] = [
       'If a file is replaced in Drive, the app picks up the new version within the hour.',
       'Past events keep the files they had that week, so you can always look back.',
       'Celebrate Recovery, BFC Students and BFC College can use their own folders. A special event can point at its own folder from its Docs tab.',
-      'On phones the bottom bar has five tabs. Tap the BFC Production logo to go Home.',
+      'Tap the BFC Production logo to go Home.',
     ],
   },
   {

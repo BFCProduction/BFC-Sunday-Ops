@@ -9,7 +9,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { ensureEventChecklistSeeded, supabase } from '../lib/supabase'
-import { ROLE_COLORS, ROLES } from '../data/checklist'
+import { CHECKLIST_ROLE_OPTIONS, ROLE_COLORS, ROLES } from '../data/checklist'
 import { useAdmin } from '../context/adminState'
 import { useAuth } from '../context/authState'
 import { useSunday } from '../context/SundayContext'
@@ -795,6 +795,15 @@ export function Checklist() {
   const visDone = visRows.filter(row => eventCompletions[row.uid]).length
   const pct = visRows.length ? Math.round(visDone / visRows.length * 100) : 0
   const hasRoleScopedItems = eventItems.some(item => item.role)
+  // Department readiness (moved here from Event Overview): every item, not just
+  // the selected role, so anyone can see how each department is doing.
+  const allDone = eventItems.filter(item => eventCompletions[item.id]).length
+  const allPct = eventItems.length ? Math.round(allDone / eventItems.length * 100) : 0
+  const roleStats = CHECKLIST_ROLE_OPTIONS.map(r => {
+    const roleItems = eventItems.filter(item => item.role === r)
+    const roleDone = roleItems.filter(item => eventCompletions[item.id]).length
+    return { r, done: roleDone, total: roleItems.length, pct: roleItems.length ? Math.round(roleDone / roleItems.length * 100) : 0 }
+  }).filter(stat => stat.total > 0)
 
   const getChk = (uid: string) => eventCompletions[uid]
   const getEventItemById = (uid: string) => eventItems.find(item => item.id === uid)
@@ -945,6 +954,33 @@ export function Checklist() {
             <p className="text-red-700 text-xs font-medium">{syncError}</p>
             <button onClick={() => { void refreshAll({ showSpinner: true }) }}
               className="text-red-700 text-xs font-semibold underline flex-shrink-0">Retry</button>
+          </div>
+        )}
+
+        {!editMode && hasRoleScopedItems && roleStats.length > 0 && (
+          <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+            <div className="flex items-baseline justify-between mb-2.5">
+              <p className="text-xs font-semibold text-gray-900">Department readiness</p>
+              <p className="text-xs text-gray-500 tabular-nums">
+                All: {allDone}/{eventItems.length} · <span className={`font-semibold ${allPct === 100 ? 'text-emerald-600' : 'text-gray-900'}`}>{allPct}%</span>
+              </p>
+            </div>
+            <div className="grid grid-cols-3 md:grid-cols-6 gap-x-4 gap-y-3">
+              {roleStats.map(({ r, done, total, pct: rPct }) => (
+                <button key={r} type="button" onClick={() => setRole(role === r ? 'All' : r)}
+                  aria-pressed={role === r}
+                  title={role === r ? 'Show all departments' : `Show only ${r}`}
+                  className={`min-w-0 text-left rounded-md -m-1 p-1 transition-colors ${role === r ? 'bg-gray-100' : 'hover:bg-gray-50'}`}>
+                  <div className="flex justify-between items-baseline gap-1 mb-1.5">
+                    <span className="text-xs text-gray-900 font-semibold truncate">{r}</span>
+                    <span className={`text-xs tabular-nums ${rPct === 100 ? 'text-emerald-600 font-semibold' : 'text-gray-500'}`}>{done}/{total}</span>
+                  </div>
+                  <div className="bg-gray-100 rounded-full h-1.5">
+                    <div className="h-1.5 rounded-full progress-fill" style={{ width: `${Math.min(rPct, 100)}%`, background: ROLE_COLORS[r] }} />
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

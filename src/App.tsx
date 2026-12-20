@@ -15,6 +15,7 @@ import { LoginScreen }    from './components/auth/LoginScreen'
 import { Home }           from './screens/Home'
 import { Dashboard }      from './screens/Dashboard'
 import { RunOfShow }      from './screens/RunOfShow'
+import { Schedule }       from './screens/Schedule'
 import { Checklist }      from './screens/Checklist'
 import { IssueLog }       from './screens/IssueLog'
 import { ServiceData }    from './screens/ServiceData'
@@ -282,6 +283,7 @@ function AppMain() {
             {screen === 'home'       && <Home allSessions={allSessions} onSessionsChange={setAllSessions} setScreen={setScreen} />}
             {screen === 'dashboard'  && <Dashboard   setScreen={setScreen} />}
             {screen === 'rundown'    && <RunOfShow />}
+            {screen === 'schedule'   && <Schedule />}
             {screen === 'checklist'  && <Checklist />}
             {screen === 'issues'     && <IssueLog    sundayId={sundayId} eventId={activeEventId} />}
             {screen === 'data'       && <ServiceData />}
