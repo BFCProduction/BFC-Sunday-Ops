@@ -11,9 +11,10 @@ function parsePositions(text: string) {
   return text.split(/[\n,]/).map(p => p.trim()).filter(Boolean)
 }
 
-function ColumnRow({ column, known, first, last, onSaved, onMove }: {
+function ColumnRow({ column, known, categories, first, last, onSaved, onMove }: {
   column: RosAdminColumn
   known: string[]
+  categories: string[]
   first: boolean
   last: boolean
   onSaved: (column: RosAdminColumn) => void
@@ -21,10 +22,13 @@ function ColumnRow({ column, known, first, last, onSaved, onMove }: {
 }) {
   const [name, setName] = useState(column.name)
   const [positions, setPositions] = useState(column.pco_positions.join('\n'))
+  const [category, setCategory] = useState(column.pco_note_category ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { sessionToken } = useAuth()
-  const dirty = name.trim() !== column.name || parsePositions(positions).join('\n') !== column.pco_positions.join('\n')
+  const dirty = name.trim() !== column.name
+    || parsePositions(positions).join('\n') !== column.pco_positions.join('\n')
+    || category.trim() !== (column.pco_note_category ?? '')
   const archived = Boolean(column.archived_at)
   const unused = known.filter(position => !parsePositions(positions).includes(position))
 
@@ -61,10 +65,23 @@ function ColumnRow({ column, known, first, last, onSaved, onMove }: {
           ))}
         </div>
       )}
+      <label className="mt-3 block text-xs font-semibold text-gray-500">Linked Planning Center note category (optional)</label>
+      <input value={category} onChange={e => setCategory(e.target.value)} maxLength={80} list={`ros-note-categories-${column.id}`}
+        placeholder="e.g. Graphics" aria-label="Linked PCO note category"
+        className="mt-1 w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm text-gray-900" />
+      <datalist id={`ros-note-categories-${column.id}`}>
+        {categories.map(name => <option key={name} value={name} />)}
+      </datalist>
+      <p className="mt-1 text-xs text-gray-500">
+        When set, this column shows that PCO note on each item, and edits save to Planning Center with the editor's own
+        PCO login (they need edit access to the plan in PCO). Changes made in PCO show up within 2 minutes.
+      </p>
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       <div className="mt-2 flex items-center gap-2">
         <button type="button" disabled={!dirty || busy || !sessionToken}
-          onClick={() => run(() => saveRosColumn(sessionToken!, { id: column.id, name: name.trim(), pco_positions: parsePositions(positions) }))}
+          onClick={() => run(() => saveRosColumn(sessionToken!, {
+            id: column.id, name: name.trim(), pco_positions: parsePositions(positions), pco_note_category: category.trim() || null,
+          }))}
           className="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">Save</button>
         <button type="button" disabled={busy || !sessionToken}
           onClick={() => run(() => archiveRosColumn(sessionToken!, column.id, !archived))}
@@ -81,6 +98,7 @@ export function RosColumnsConfig() {
   const { sessionToken } = useAuth()
   const [columns, setColumns] = useState<RosAdminColumn[]>([])
   const [known, setKnown] = useState<string[]>([])
+  const [categories, setCategories] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [newName, setNewName] = useState('')
@@ -91,6 +109,7 @@ export function RosColumnsConfig() {
       const result = await listRosColumns(sessionToken)
       setColumns(result.columns)
       setKnown(result.known_positions)
+      setCategories(result.known_note_categories ?? [])
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load columns')
     } finally {
@@ -147,7 +166,7 @@ export function RosColumnsConfig() {
       ) : (
         <div className="space-y-2">
           {columns.map((column, index) => (
-            <ColumnRow key={column.id} column={column} known={known} first={index === 0} last={index === columns.length - 1}
+            <ColumnRow key={column.id} column={column} known={known} categories={categories} first={index === 0} last={index === columns.length - 1}
               onSaved={replace} onMove={delta => void move(index, delta)} />
           ))}
           <div className="flex items-center gap-2 pt-2">

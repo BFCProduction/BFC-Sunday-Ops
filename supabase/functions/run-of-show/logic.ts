@@ -265,3 +265,47 @@ export function matchReturningItems(
   }
   return pairs
 }
+
+// ── Two-way PCO note columns ─────────────────────────────────────────────────
+
+const noteKey = (value: string | null | undefined) => (value ?? '').trim().toLowerCase()
+
+/** { category: [note ids] } for an item's PCO notes, in PCO's order. */
+export function noteIdsByCategory(notes: Array<{ id: string; category_name: string | null }>) {
+  const out: Record<string, string[]> = {}
+  for (const note of notes) {
+    const category = note.category_name?.trim()
+    if (!category) continue
+    out[category] = [...(out[category] ?? []), note.id]
+  }
+  return out
+}
+
+/** The value under a category, matched without regard to case. */
+export function valueForCategory<T>(map: Record<string, T> | null | undefined, category: string): T | undefined {
+  const wanted = noteKey(category)
+  for (const [key, value] of Object.entries(map ?? {})) if (noteKey(key) === wanted) return value
+  return undefined
+}
+
+/** Note text as compared for conflicts: line endings and outer space ignored. */
+export function normalizeNote(value: string | null | undefined) {
+  return (value ?? '').replace(/\r\n/g, '\n').trim()
+}
+
+/**
+ * Has the note changed in PCO since the person started editing? `expected` is
+ * what they saw; `current` is PCO's text right now.
+ */
+export function noteChangedSince(expected: string | null | undefined, current: string | null | undefined) {
+  return normalizeNote(expected) !== normalizeNote(current)
+}
+
+/** Clean an admin-entered PCO note category name (null clears the link). */
+export function cleanCategory(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined
+  if (value === null) return null
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim().slice(0, 80)
+  return trimmed || null
+}

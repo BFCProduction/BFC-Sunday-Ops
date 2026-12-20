@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { changeSince, columnWidth, formatBpm, moveColumn, orderedViewColumns, type RosColumn, type RosItem } from '../src/lib/rosView.ts'
+import { changeSince, pcoNoteFor, withPcoNote, columnWidth, formatBpm, moveColumn, orderedViewColumns, type RosColumn, type RosItem } from '../src/lib/rosView.ts'
 
 const item = (id: string, notes: Record<string, string> = {}): RosItem => ({
   pco_item_id: id, sequence: 0, title: id, item_type: 'item', length_seconds: 60, description: null,
@@ -50,4 +50,17 @@ Deno.test('formatBpm', () => {
   assertEquals(formatBpm(128.25), '128.3')
   assertEquals(formatBpm(null), '')
   assertEquals(formatBpm(0), '')
+})
+
+Deno.test('a role column linked to a PCO note category replaces the read-only PCO column', () => {
+  const items = [item('a', { Graphics: 'lower third' }), item('b', { Lyrics: 'v1' })]
+  const columns = [{ ...col('gfx'), pco_note_category: 'graphics' }]
+  assertEquals(
+    orderedViewColumns(items, columns, { column_order: [], hidden: [], widths: {} }).map(c => c.key),
+    ['pco:start', 'pco:length', 'pco:key', 'pco:bpm', 'gfx', 'note:Lyrics'],
+  )
+  assertEquals(pcoNoteFor(items[0], 'GRAPHICS'), 'lower third')
+  assertEquals(pcoNoteFor(items[1], 'Graphics'), '')
+  assertEquals(withPcoNote(items[0], 'Graphics', ' new ').pco_notes, { Graphics: 'new' })
+  assertEquals(withPcoNote(items[0], 'graphics', '').pco_notes, {})
 })

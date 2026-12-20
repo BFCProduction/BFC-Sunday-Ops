@@ -12,6 +12,18 @@ export const releaseNotes: ReleaseNote[] = [
   {
     date: 'Dec 20, 2026',
     label: 'Run of Service',
+    title: 'Graphics notes edit both ways with Planning Center',
+    summary: 'A Run of Service column can now be a Planning Center note category, like Graphics. Edit it here or in PCO and both stay in step.',
+    points: [
+      'Edits save to Planning Center with your own PCO login, so you need edit access to the plan in PCO.',
+      'Changes made in PCO show up within 2 minutes.',
+      'If someone changes the same note in PCO while you type, Sunday Ops tells you instead of overwriting it.',
+      'Admins link a column to a PCO note category in Settings → Run of Service.',
+    ],
+  },
+  {
+    date: 'Dec 20, 2026',
+    label: 'Run of Service',
     title: 'Drag, resize and hide columns; BPM column',
     summary: 'Set up the Run of Service grid the way you like it, right on the column headers. Your layout is saved to your account.',
     points: [

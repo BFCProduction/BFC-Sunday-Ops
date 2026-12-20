@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1'
 import {
-  cleanBpm, cleanKeys, cleanWidths, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
+  cleanBpm, cleanCategory, cleanKeys, noteChangedSince, noteIdsByCategory, valueForCategory, cleanWidths, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
 } from './logic.ts'
 
 Deno.test('positionMatches: exact, prefix-less, and team-safe', () => {
@@ -121,4 +121,20 @@ Deno.test('cleanBpm: keeps real tempos, drops unset ones', () => {
   assertEquals(cleanBpm(0), null)
   assertEquals(cleanBpm(null), null)
   assertEquals(cleanBpm(undefined), null)
+})
+
+Deno.test('PCO note columns: ids by category, case-insensitive lookup, conflicts', () => {
+  assertEquals(noteIdsByCategory([
+    { id: '1', category_name: 'Graphics' }, { id: '2', category_name: 'Lyrics' }, { id: '3', category_name: 'Graphics' },
+    { id: '4', category_name: null },
+  ]), { Graphics: ['1', '3'], Lyrics: ['2'] })
+  assertEquals(valueForCategory({ Graphics: 'lower third' }, 'graphics'), 'lower third')
+  assertEquals(valueForCategory({ Graphics: 'x' }, 'Lighting'), undefined)
+  assertEquals(noteChangedSince('Lower third\r\nname', ' Lower third\nname '), false)
+  assertEquals(noteChangedSince('', undefined), false)
+  assertEquals(noteChangedSince('old', 'new'), true)
+  assertEquals(cleanCategory('  Graphics '), 'Graphics')
+  assertEquals(cleanCategory(''), null)
+  assertEquals(cleanCategory(null), null)
+  assertEquals(cleanCategory(undefined), undefined)
 })
