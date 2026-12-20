@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import {
   AlertTriangle, ArrowDown, ArrowUp, Columns3, Eye, EyeOff, Film, Layers, ListOrdered, Lock, Music, RefreshCw, Type,
 } from 'lucide-react'
@@ -7,7 +12,8 @@ import { useAuth } from '../context/authState'
 import { initiatePCOLogin } from '../lib/pcoAuth'
 import { formatCountdown, getRosLiveState } from '../lib/rosNow'
 import {
-  formatLength, loadRosCells, loadRunOfShow, orderedViewColumns, changeSince, saveRosCell, saveRosPrefs,
+  TITLE_KEY, changeSince, clampColumnWidth, columnWidth, formatBpm, formatLength, loadRosCells, loadRunOfShow,
+  moveColumn, orderedViewColumns, saveRosCell, saveRosPrefs,
   type RosCell, type RosItem, type RosLoadResult, type RosPrefs, type ViewColumn,
 } from '../lib/runOfShow'
 
@@ -15,7 +21,8 @@ import {
 // own page (#/run-of-show/<id>). Planning Center owns the items and their order;
 // each role column (A1, Video, Lighting...) can be typed in by the people
 // scheduled in that role on the PCO plan, and by admins. Everyone can reorder
-// and hide columns for themselves.
+// (drag a header), resize (drag a header's right edge) and hide (eye on
+// hover) columns for themselves; that view is saved to their account.
 
 const POLL_MS = 20_000            // other people's notes
 const PCO_RECHECK_MS = 2 * 60_000 // Planning Center order, while the page is open
@@ -147,6 +154,94 @@ function ColumnPicker({ columns, hidden, onChange, onClose }: {
   )
 }
 
+// ── Grid headers: drag to reorder, drag the edge to resize, eye to hide ────
+
+/** Drag handle on a header's right edge, like Google Sheets. Double-click resets. */
+function ResizeHandle({ label, width, onResize, onCommit, onReset }: {
+  label:    string
+  width:    number
+  onResize: (width: number) => void
+  onCommit: (width: number) => void
+  onReset:  () => void
+}) {
+  function start(e: ReactPointerEvent<HTMLDivElement>) {
+    if (e.button !== 0) return
+    // Keep the header's drag-to-reorder from starting.
+    e.stopPropagation()
+    e.preventDefault()
+    const startX = e.clientX
+    let latest = width
+    const move = (ev: PointerEvent) => { latest = clampColumnWidth(width + ev.clientX - startX); onResize(latest) }
+    const end = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      document.body.style.removeProperty('cursor')
+      document.body.style.removeProperty('user-select')
+      if (latest !== width) onCommit(latest)
+    }
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+  }
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Resize ${label} column`}
+      title="Drag to resize · double-click to reset"
+      onPointerDown={start}
+      onDoubleClick={e => { e.stopPropagation(); onReset() }}
+      className="group/resize absolute -right-1 top-0 z-20 flex h-full w-2 cursor-col-resize touch-none justify-center"
+    >
+      <span className="h-full w-0.5 bg-transparent group-hover/resize:bg-gray-400" />
+    </div>
+  )
+}
+
+function SortableHeader({ column, width, onHide, onResize, onCommitWidth, onResetWidth }: {
+  column:        ViewColumn
+  width:         number
+  onHide:        () => void
+  onResize:      (width: number) => void
+  onCommitWidth: (width: number) => void
+  onResetWidth:  () => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: column.key })
+  return (
+    <th
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition, width }}
+      {...attributes}
+      {...listeners}
+      aria-roledescription="Draggable column"
+      title="Drag to move"
+      className={`group relative cursor-grab select-none overflow-hidden px-3 py-2 text-xs font-semibold text-gray-500 active:cursor-grabbing ${
+        isDragging ? 'z-30 bg-gray-200 shadow-md' : 'bg-gray-50'
+      }`}
+    >
+      <span className="flex min-w-0 items-center gap-1">
+        <span className="truncate">{column.label}</span>
+        {column.kind === 'role' && !column.column?.can_edit && <Lock className="h-3 w-3 flex-shrink-0 text-gray-300" aria-label="View only" />}
+        <button
+          type="button"
+          onPointerDown={e => e.stopPropagation()}
+          onKeyDown={e => e.stopPropagation()}
+          onClick={onHide}
+          aria-label={`Hide ${column.label} column`}
+          title="Hide column (bring it back from Columns)"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded bg-gray-50 p-0.5 text-gray-400 opacity-0 shadow-[-6px_0_6px_var(--tw-shadow-color)] shadow-gray-50 hover:bg-gray-200 hover:text-gray-900 focus:opacity-100 group-hover:opacity-100"
+        >
+          <Eye className="h-3.5 w-3.5" />
+        </button>
+      </span>
+      <ResizeHandle label={column.label} width={width} onResize={onResize} onCommit={onCommitWidth} onReset={onResetWidth} />
+    </th>
+  )
+}
+
 // ── Screen ───────────────────────────────────────────────────────────────────
 
 export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
@@ -154,7 +249,9 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
   const { sessionToken } = useAuth()
   const [data, setData] = useState<RosLoadResult | null>(null)
   const [cells, setCells] = useState<Map<string, RosCell>>(new Map())
-  const [prefs, setPrefs] = useState<RosPrefs>({ column_order: [], hidden: [] })
+  const [prefs, setPrefs] = useState<RosPrefs>({ column_order: [], hidden: [], widths: {} })
+  // Width while a column edge is being dragged (saved when the mouse lets go).
+  const [liveWidth, setLiveWidth] = useState<{ key: string; width: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showPicker, setShowPicker] = useState(false)
@@ -175,7 +272,7 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
     try {
       const result = await loadRunOfShow(sessionToken, activeEventId, !quiet)
       setData(result)
-      if (!quiet) { setPrefs(result.prefs); setSince(prev => prev ?? result.last_seen_at) }
+      if (!quiet) { setPrefs({ ...result.prefs, widths: result.prefs.widths ?? {} }); setSince(prev => prev ?? result.last_seen_at) }
       applyCells(result.cells)
       setCheckedAt(new Date())
     } catch (err) {
@@ -219,11 +316,38 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
   const hidden = useMemo(() => new Set(prefs.hidden), [prefs.hidden])
   const visible = viewColumns.filter(column => !hidden.has(column.key))
 
-  function updatePrefs(order: string[], nextHidden: string[]) {
-    const next = { column_order: order, hidden: nextHidden }
+  function updatePrefs(change: Partial<RosPrefs>) {
+    const next = { ...prefs, ...change }
     setPrefs(next)
     if (sessionToken) void saveRosPrefs(sessionToken, next).catch(() => { /* view still works locally */ })
   }
+
+  const widthOf = (key: string) => liveWidth?.key === key ? liveWidth.width : columnWidth(prefs.widths, key)
+  function commitWidth(key: string, width: number) {
+    setLiveWidth(null)
+    updatePrefs({ widths: { ...prefs.widths, [key]: width } })
+  }
+  function resetWidth(key: string) {
+    setLiveWidth(null)
+    const widths = { ...prefs.widths }
+    delete widths[key]
+    updatePrefs({ widths })
+  }
+  const hideColumn = (key: string) => updatePrefs({ hidden: [...new Set([...prefs.hidden, key])] })
+
+  const sensors = useSensors(
+    // A few pixels of movement before a drag starts, so clicking the eye or a
+    // header still works as a click.
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  function onHeaderDragEnd(event: DragEndEvent) {
+    const from = String(event.active.id)
+    const to = event.over ? String(event.over.id) : null
+    if (!to || from === to) return
+    updatePrefs({ column_order: moveColumn(viewColumns.map(c => c.key), from, to) })
+  }
+  const tableWidth = widthOf(TITLE_KEY) + visible.reduce((sum, column) => sum + widthOf(column.key), 0)
 
   async function saveCell(itemId: string, columnId: string, value: string) {
     if (!sessionToken || !activeEventId) return
@@ -293,6 +417,7 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
     if (column.key === 'pco:start')  return <span className="whitespace-nowrap tabular-nums text-gray-500">{formatTime(item.computed_starts_at)}</span>
     if (column.key === 'pco:length') return <span className="tabular-nums text-gray-500">{formatLength(item.length_seconds)}</span>
     if (column.key === 'pco:key')    return item.key_name ? <span className="font-semibold text-gray-900">{item.key_name}</span> : null
+    if (column.key === 'pco:bpm')    return item.bpm ? <span className="tabular-nums text-gray-900">{formatBpm(item.bpm)}</span> : null
     if (column.kind === 'note') {
       const note = item.pco_notes?.[column.category ?? '']
       return note ? <span className="whitespace-pre-wrap text-gray-700">{note}</span> : null
@@ -349,7 +474,7 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
             <Columns3 className="h-4 w-4" />Columns
           </button>
           {showPicker && (
-            <ColumnPicker columns={viewColumns} hidden={hidden} onChange={updatePrefs} onClose={() => setShowPicker(false)} />
+            <ColumnPicker columns={viewColumns} hidden={hidden} onChange={(order, nextHidden) => updatePrefs({ column_order: order, hidden: nextHidden })} onClose={() => setShowPicker(false)} />
           )}
         </div>
       )}
@@ -399,21 +524,41 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
 
         {liveItems.length > 0 && (
           <>
-            {/* Computer: wide grid, title column stays put while the rest scroll sideways. */}
-            <div className="hidden overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm md:block">
-              <table className="w-full border-collapse text-sm">
+            {/* Computer: wide grid, title column stays put while the rest scroll sideways.
+                Each person drags headers to reorder, drags header edges to resize. */}
+            <div className="hidden w-fit max-w-full overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm md:block">
+              <table className="border-collapse text-sm" style={{ tableLayout: 'fixed', width: tableWidth }}>
+                <colgroup>
+                  <col style={{ width: widthOf(TITLE_KEY) }} />
+                  {visible.map(column => <col key={column.key} style={{ width: widthOf(column.key) }} />)}
+                </colgroup>
                 <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50 text-left">
-                    <th className="sticky left-0 z-10 min-w-[16rem] bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-500">Item</th>
-                    {visible.map(column => (
-                      <th key={column.key} className={`px-3 py-2 text-xs font-semibold text-gray-500 ${column.kind === 'pco' ? 'w-20 whitespace-nowrap' : 'min-w-[12rem]'}`}>
-                        <span className="inline-flex items-center gap-1">
-                          {column.label}
-                          {column.kind === 'role' && !column.column?.can_edit && <Lock className="h-3 w-3 text-gray-300" aria-label="View only" />}
-                        </span>
-                      </th>
-                    ))}
-                  </tr>
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onHeaderDragEnd}>
+                    <SortableContext items={visible.map(c => c.key)} strategy={horizontalListSortingStrategy}>
+                      <tr className="border-b border-gray-200 bg-gray-50 text-left">
+                        <th className="sticky left-0 z-10 bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-500" style={{ width: widthOf(TITLE_KEY) }}>
+                          Item
+                          <ResizeHandle
+                            label="Item" width={widthOf(TITLE_KEY)}
+                            onResize={width => setLiveWidth({ key: TITLE_KEY, width })}
+                            onCommit={width => commitWidth(TITLE_KEY, width)}
+                            onReset={() => resetWidth(TITLE_KEY)}
+                          />
+                        </th>
+                        {visible.map(column => (
+                          <SortableHeader
+                            key={column.key}
+                            column={column}
+                            width={widthOf(column.key)}
+                            onHide={() => hideColumn(column.key)}
+                            onResize={width => setLiveWidth({ key: column.key, width })}
+                            onCommitWidth={width => commitWidth(column.key, width)}
+                            onResetWidth={() => resetWidth(column.key)}
+                          />
+                        ))}
+                      </tr>
+                    </SortableContext>
+                  </DndContext>
                 </thead>
                 <tbody>
                   {liveItems.map(item => item.item_type === 'header' ? (
@@ -441,7 +586,7 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
                         </div>
                       </td>
                       {visible.map(column => (
-                        <td key={column.key} className="px-3 py-2">{renderValue(item, column, false)}</td>
+                        <td key={column.key} className="overflow-hidden break-words px-3 py-2">{renderValue(item, column, false)}</td>
                       ))}
                     </tr>
                   ))}
@@ -469,6 +614,7 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
                       {nowLine(item)}
                     </div>
                     {item.key_name && !hidden.has('pco:key') && <span className="text-xs font-semibold text-gray-900">{item.key_name}</span>}
+                    {item.bpm && !hidden.has('pco:bpm') && <span className="whitespace-nowrap text-xs tabular-nums text-gray-500">{formatBpm(item.bpm)} BPM</span>}
                     <span className="text-xs tabular-nums text-gray-500">{formatLength(item.length_seconds)}</span>
                   </div>
                   {visible.filter(column => column.kind !== 'pco').map(column => {

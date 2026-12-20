@@ -123,6 +123,27 @@ export function cleanKeys(value: unknown): string[] | null {
   return out.slice(0, 100)
 }
 
+export const MIN_COLUMN_WIDTH = 48
+export const MAX_COLUMN_WIDTH = 1200
+
+/** Clean a { columnKey: pixels } map for personal prefs; null if it isn't one. */
+export function cleanWidths(value: unknown): Record<string, number> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const out: Record<string, number> = {}
+  for (const [key, width] of Object.entries(value as Record<string, unknown>).slice(0, 100)) {
+    if (key.length > 120 || typeof width !== 'number' || !Number.isFinite(width)) return null
+    out[key] = Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, width)))
+  }
+  return out
+}
+
+/** A PCO arrangement's BPM, or null when unset (PCO sends null or 0). */
+export function cleanBpm(value: unknown): number | null {
+  const bpm = typeof value === 'string' ? Number(value) : value
+  if (typeof bpm !== 'number' || !Number.isFinite(bpm) || bpm <= 0 || bpm > 400) return null
+  return Math.round(bpm * 10) / 10
+}
+
 // ── Change detection between syncs ───────────────────────────────────────────
 
 export interface FreshItem {

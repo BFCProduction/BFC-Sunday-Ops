@@ -10,6 +10,7 @@ export interface RosItem {
   description:        string | null
   service_position:   string | null
   key_name:           string | null
+  bpm?:               number | null  // song arrangement BPM from PCO
   computed_starts_at: string | null
   pco_notes:          Record<string, string>
   removed_at:         string | null
@@ -53,6 +54,7 @@ export interface RosCell {
 export interface RosPrefs {
   column_order: string[]
   hidden:       string[]
+  widths:       Record<string, number>  // column key (or TITLE_KEY) → pixels
 }
 
 export interface RosLoadResult {
@@ -85,7 +87,51 @@ export const PCO_VIEW_COLUMNS: ViewColumn[] = [
   { key: 'pco:start',  label: 'Start',  kind: 'pco' },
   { key: 'pco:length', label: 'Length', kind: 'pco' },
   { key: 'pco:key',    label: 'Key',    kind: 'pco' },
+  { key: 'pco:bpm',    label: 'BPM',    kind: 'pco' },
 ]
+
+// ── Column widths (personal, dragged like Google Sheets) ─────────────────────
+
+export const TITLE_KEY = 'title'
+export const MIN_COLUMN_WIDTH = 48
+export const MAX_COLUMN_WIDTH = 1200
+
+const DEFAULT_WIDTHS: Record<string, number> = {
+  [TITLE_KEY]: 280, 'pco:start': 88, 'pco:length': 72, 'pco:key': 64, 'pco:bpm': 64,
+}
+
+export function defaultColumnWidth(key: string): number {
+  return DEFAULT_WIDTHS[key] ?? 220
+}
+
+export function clampColumnWidth(width: number): number {
+  return Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, width)))
+}
+
+/** The person's width for a column, or its default. */
+export function columnWidth(widths: Record<string, number> | undefined, key: string): number {
+  const saved = widths?.[key]
+  return typeof saved === 'number' && Number.isFinite(saved) ? clampColumnWidth(saved) : defaultColumnWidth(key)
+}
+
+/**
+ * Move one column to where another one is, in the person's full order
+ * (hidden columns included, so they keep their place when shown again).
+ */
+export function moveColumn(order: string[], from: string, to: string): string[] {
+  const fromIndex = order.indexOf(from)
+  const toIndex = order.indexOf(to)
+  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return order
+  const next = [...order]
+  next.splice(fromIndex, 1)
+  next.splice(toIndex, 0, from)
+  return next
+}
+
+export function formatBpm(bpm: number | null | undefined): string {
+  if (bpm == null || !Number.isFinite(bpm) || bpm <= 0) return ''
+  return String(Math.round(bpm * 10) / 10)
+}
 
 /** All columns available this week, in the person's saved order (new ones at the end). */
 export function orderedViewColumns(items: RosItem[], columns: RosColumn[], prefs: RosPrefs): ViewColumn[] {

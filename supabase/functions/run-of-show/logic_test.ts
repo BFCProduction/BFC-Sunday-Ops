@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1'
 import {
-  cleanKeys, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
+  cleanBpm, cleanKeys, cleanWidths, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
 } from './logic.ts'
 
 Deno.test('positionMatches: exact, prefix-less, and team-safe', () => {
@@ -94,4 +94,21 @@ Deno.test('matchReturningItems pairs by title, once each', () => {
     ),
     [{ from: 'o1', to: 'n1' }],
   )
+})
+
+Deno.test('cleanWidths: clamps pixels, rejects non-objects and bad values', () => {
+  assertEquals(cleanWidths({ title: 300.4, 'pco:bpm': 10, a1: 5000 }), { title: 300, 'pco:bpm': 48, a1: 1200 })
+  assertEquals(cleanWidths({}), {})
+  assertEquals(cleanWidths([]), null)
+  assertEquals(cleanWidths(null), null)
+  assertEquals(cleanWidths({ title: '300' }), null)
+})
+
+Deno.test('cleanBpm: keeps real tempos, drops unset ones', () => {
+  assertEquals(cleanBpm(72), 72)
+  assertEquals(cleanBpm(128.25), 128.3)
+  assertEquals(cleanBpm('96'), 96)
+  assertEquals(cleanBpm(0), null)
+  assertEquals(cleanBpm(null), null)
+  assertEquals(cleanBpm(undefined), null)
 })

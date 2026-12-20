@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { hasAccessLevel, verifyAppSession, type AppSessionUser } from '../_shared/app-auth.ts'
 import { getValidPcoToken, PcoReauthRequiredError, type PcoSessionTokens } from '../_shared/pco-token.ts'
 import {
-  cleanKeys, cleanPositions, computeStartTimes, detectChanges, editableColumnIds, matchReturningItems, notesByCategory,
+  cleanBpm, cleanKeys, cleanPositions, cleanWidths, computeStartTimes, detectChanges, editableColumnIds, matchReturningItems, notesByCategory,
   type PcoItemInput, type PlanTimeInput,
 } from './logic.ts'
 
@@ -14,7 +14,7 @@ import {
 //   load          { event_id, mark_seen? }  refresh the saved PCO copy, return everything
 //   cells         { event_id }  just the cells (the page polls this)
 //   save_cell     { event_id, pco_item_id, column_id, value }
-//   save_prefs    { column_order, hidden }       this person's own view
+//   save_prefs    { column_order, hidden, widths? }  this person's own view
 //   columns       {}                              all columns (admin setup)
 //   save_column   { id?, name, pco_positions, sort_order? }   admin
 //   archive_column{ id, archived }                             admin
@@ -135,7 +135,7 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
     const base = `${PCO_API_BASE}/service_types/${serviceTypeId}/plans/${planId}`
     try {
       const [itemRes, timeRes, teamRes] = await Promise.all([
-        pcoGetAll<PcoItem>(`${base}/items?per_page=100&order=sequence&include=item_notes`, pcoToken),
+        pcoGetAll<PcoItem>(`${base}/items?per_page=100&order=sequence&include=item_notes,arrangement`, pcoToken),
         pcoGetAll<PcoResource<PlanTimeInput>>(`${base}/plan_times?per_page=25&order=starts_at`, pcoToken),
         pcoGetAll<PcoTeamMember>(`${base}/team_members?per_page=100&filter=not_archived,not_declined,not_deleted`, pcoToken)
           .catch(() => null),
@@ -154,8 +154,14 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
   if (!items) throw lastError ?? new Error('PCO plan not found')
 
   const notesById = new Map<string, PcoNote>()
+  const bpmByArrangement = new Map<string, number | null>()
   for (const resource of included) {
     if (resource.type === 'ItemNote') notesById.set(resource.id, resource as unknown as PcoNote)
+    if (resource.type === 'Arrangement') bpmByArrangement.set(resource.id, cleanBpm(resource.attributes.bpm))
+  }
+  const bpmFor = (item: PcoItem) => {
+    const ref = item.relationships?.arrangement?.data
+    return ref && !Array.isArray(ref) ? bpmByArrangement.get(ref.id) ?? null : null
   }
 
   const inputs: PcoItemInput[] = items.map(item => ({ ...item.attributes, id: item.id }))
@@ -208,6 +214,7 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
       description:        item.attributes.description || null,
       service_position:   item.attributes.service_position || null,
       key_name:           item.attributes.key_name || null,
+      bpm:                item.attributes.item_type === 'song' ? bpmFor(item) : null,
       computed_starts_at: starts.get(item.id) ?? null,
       pco_notes:          fresh[index].pco_notes,
       removed_at:         null,
@@ -349,12 +356,12 @@ Deno.serve(async request => {
 
       const [itemsRes, columns, positions, cells, prefsRes] = await Promise.all([
         supabase.from('ros_items')
-          .select('pco_item_id, sequence, title, item_type, length_seconds, description, service_position, key_name, computed_starts_at, pco_notes, removed_at, pco_change, pco_changed_at, synced_at')
+          .select('pco_item_id, sequence, title, item_type, length_seconds, description, service_position, key_name, bpm, computed_starts_at, pco_notes, removed_at, pco_change, pco_changed_at, synced_at')
           .eq('event_id', eventId).order('sequence'),
         activeColumns(supabase),
         myPositions(supabase, eventId, user),
         eventCells(supabase, eventId),
-        supabase.from('ros_user_prefs').select('column_order, hidden').eq('user_id', user.id).maybeSingle(),
+        supabase.from('ros_user_prefs').select('column_order, hidden, widths').eq('user_id', user.id).maybeSingle(),
       ])
       if (itemsRes.error) throw new Error(itemsRes.error.message)
 
@@ -374,7 +381,7 @@ Deno.serve(async request => {
           can_edit: editable.has(column.id),
         })),
         cells,
-        prefs: prefsRes.data ?? { column_order: [], hidden: [] },
+        prefs: prefsRes.data ?? { column_order: [], hidden: [], widths: {} },
       })
     }
 
@@ -418,11 +425,15 @@ Deno.serve(async request => {
       const columnOrder = cleanKeys(body.column_order)
       const hidden = cleanKeys(body.hidden)
       if (!columnOrder || !hidden) return json(cors, 400, { error: 'column_order and hidden must be lists' })
-      const { error } = await supabase.from('ros_user_prefs').upsert({
+      // widths is optional so an older page that doesn't send it keeps the saved ones.
+      const widths = body.widths === undefined ? undefined : cleanWidths(body.widths)
+      if (widths === null) return json(cors, 400, { error: 'widths must be an object of column key to pixels' })
+      const { data: savedPrefs, error } = await supabase.from('ros_user_prefs').upsert({
         user_id: user.id, column_order: columnOrder, hidden, updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id' })
+        ...(widths ? { widths } : {}),
+      }, { onConflict: 'user_id' }).select('column_order, hidden, widths').single()
       if (error) throw new Error(error.message)
-      return json(cors, 200, { prefs: { column_order: columnOrder, hidden } })
+      return json(cors, 200, { prefs: savedPrefs })
     }
 
     if (action === 'columns') {
