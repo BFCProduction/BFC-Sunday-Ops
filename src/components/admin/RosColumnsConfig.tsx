@@ -4,7 +4,7 @@ import { Card } from '../ui/Card'
 import { useAuth } from '../../context/authState'
 import { archiveRosColumn, listRosColumns, saveRosColumn, type RosAdminColumn } from '../../lib/runOfShow'
 
-// Admin setup for Run of Show role columns: the column name and which PCO
+// Admin setup for Run of Service role columns: the column name and which PCO
 // team positions may type in it. Admins can always edit every column.
 
 function parsePositions(text: string) {
@@ -135,7 +135,7 @@ export function RosColumnsConfig() {
 
   return (
     <Card className="p-5">
-      <p className="mb-1 text-sm font-semibold text-gray-900">Run of Show role columns</p>
+      <p className="mb-1 text-sm font-semibold text-gray-900">Run of Service role columns</p>
       <p className="mb-4 text-xs leading-relaxed text-gray-500">
         Everyone sees every column. People scheduled on the event's Planning Center plan in one of a column's
         positions can type in it; admins can edit any column. This order is the default; each person can

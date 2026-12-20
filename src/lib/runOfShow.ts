@@ -3,7 +3,7 @@ import type { RosAdminColumn, RosCell, RosLoadResult, RosPrefs } from './rosView
 
 export * from './rosView'
 
-// Client for the run-of-show edge function (Rundown-style Run of Show).
+// Client for the run-of-show edge function (Rundown-style Run of Service).
 // PCO owns the order; crew notes go in role columns, one cell per item.
 
 async function call<T>(sessionToken: string, body: Record<string, unknown>): Promise<T> {
@@ -19,7 +19,7 @@ async function call<T>(sessionToken: string, body: Record<string, unknown>): Pro
   const payload = await response.json().catch(() => ({})) as { error?: unknown; code?: unknown }
   if (!response.ok) {
     throw new ApiError(
-      typeof payload.error === 'string' ? payload.error : `Run of Show request failed (${response.status})`,
+      typeof payload.error === 'string' ? payload.error : `Run of Service request failed (${response.status})`,
       { code: typeof payload.code === 'string' ? payload.code : null, status: response.status },
     )
   }

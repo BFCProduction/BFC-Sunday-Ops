@@ -1,4 +1,4 @@
-// Run of Show data types and view helpers (no network; unit tested).
+// Run of Service data types and view helpers (no network; unit tested).
 // The edge function client is in runOfShow.ts.
 
 export interface RosItem {

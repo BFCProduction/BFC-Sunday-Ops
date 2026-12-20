@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ChevronDown, ChevronRight, Music, Type, Film, Layers } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react'
 import { ensureEventChecklistSeeded, supabase } from '../lib/supabase'
 import { CHECKLIST_ROLE_OPTIONS, ROLE_COLORS } from '../data/checklist'
 import { useSunday } from '../context/SundayContext'
 import { useAuth } from '../context/authState'
-import { ApiError, fetchPcoPlanTimes, fetchPcoPlanItems, type PcoPlanTimeResult, type PcoPlanItemResult } from '../lib/adminApi'
+import { ApiError, fetchPcoPlanTimes, type PcoPlanTimeResult } from '../lib/adminApi'
 import { initiatePCOLogin } from '../lib/pcoAuth'
 import { getChurchDateString } from '../lib/churchTime'
 import { Card } from '../components/ui/Card'
-import { formatCountdown, getRosLiveState } from '../lib/rosNow'
+import { RunOfShow } from './RunOfShow'
 import type { EventChecklistItem, Issue } from '../types'
 
 type Screen = 'dashboard' | 'checklist' | 'issues' | 'data' | 'rundown'
@@ -100,142 +100,6 @@ function getScheduleStatus(
   return 'upcoming'
 }
 
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60)
-  const s = seconds % 60
-  return s > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${m}m`
-}
-
-function RosItemIcon({ type }: { type: string }) {
-  if (type === 'song')   return <Music   className="w-3 h-3 flex-shrink-0 text-purple-400" />
-  if (type === 'media')  return <Film    className="w-3 h-3 flex-shrink-0 text-gray-500" />
-  if (type === 'header') return <Type    className="w-3 h-3 flex-shrink-0 text-gray-300" />
-  return                        <Layers  className="w-3 h-3 flex-shrink-0 text-gray-400" />
-}
-
-function RunOfShow({ items, totalLabel, timezone, onOpen }: { items: PcoPlanItemResult[]; totalLabel: string | null; timezone: string; onOpen: () => void }) {
-  function formatTime(iso: string) {
-    return new Date(iso).toLocaleTimeString('en-US', {
-      hour: 'numeric', minute: '2-digit', timeZone: timezone,
-    })
-  }
-
-  // Determine if any item has a computed time so we know whether to reserve the time column
-  const hasTimes = items.some(i => i.computed_starts_at)
-
-  // Live position from the clock: re-checked every second during the show
-  // window, every 30 seconds otherwise.
-  const [now, setNow] = useState(() => new Date())
-  const live = getRosLiveState(items, now)
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), live.live ? 1000 : 30_000)
-    return () => clearInterval(id)
-  }, [live.live])
-
-  // Bring the live item into view when it changes (not on every tick).
-  const nowRowRef = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    if (live.nowId) nowRowRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [live.nowId])
-
-  return (
-    <Card className="overflow-hidden flex flex-col">
-      <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-shrink-0">
-        <p className="text-gray-900 text-sm font-semibold flex items-center gap-2">
-          Run of Show
-          {live.live && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-600 pulse" />Live
-            </span>
-          )}
-        </p>
-        <div className="flex items-center gap-2">
-          {totalLabel && <span className="text-xs text-gray-400 font-medium">{totalLabel}</span>}
-          <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-100 px-1.5 py-0.5 rounded-full font-bold">PCO</span>
-          <button type="button" onClick={onOpen}
-            className="text-xs font-semibold text-gray-900 border border-gray-200 rounded-lg px-2 py-1 hover:bg-gray-50 flex items-center gap-1">
-            Rundown<ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-      </div>
-      <div>
-        {items.map((item, i) => {
-          const isHeader = item.item_type === 'header'
-          if (isHeader) {
-            return (
-              <div key={item.id} className={`px-4 py-1.5 bg-gray-50 ${i > 0 ? 'border-t border-gray-100' : ''}`}>
-                <span className="text-xs font-semibold text-gray-500">{item.title}</span>
-              </div>
-            )
-          }
-          const state = live.states[item.id]
-          const isNow = state === 'now'
-          const isDone = state === 'done'
-          const isNext = state === 'next'
-          const elapsedPct = isNow && live.length > 0
-            ? Math.min(100, Math.max(0, ((live.length - live.remaining) / live.length) * 100))
-            : 0
-          return (
-            <div
-              key={item.id}
-              ref={isNow ? nowRowRef : undefined}
-              aria-current={isNow ? 'step' : undefined}
-              className={`relative px-4 py-2.5 ${i < items.length - 1 ? 'border-b border-gray-100' : ''} ${isNow ? 'bg-gray-100' : ''} ${isDone ? 'opacity-50' : ''}`}
-            >
-              {isNow && <span className="absolute left-0 top-0 bottom-0 w-[3px] bg-accent" aria-hidden />}
-              <div className="flex items-start gap-2.5">
-                {/* Time */}
-                {hasTimes && (
-                  <span className={`text-xs w-[4.25rem] whitespace-nowrap flex-shrink-0 pt-0.5 tabular-nums ${isNow || isNext ? 'text-gray-900 font-bold' : 'text-gray-500'}`}>
-                    {item.computed_starts_at ? formatTime(item.computed_starts_at) : ''}
-                  </span>
-                )}
-                {/* Icon */}
-                <div className="pt-1 flex-shrink-0">
-                  <RosItemIcon type={item.item_type} />
-                </div>
-                {/* Title + description */}
-                <div className="flex-1 min-w-0">
-                  <span className={`text-sm font-semibold leading-snug ${isDone ? 'line-through text-gray-500' : 'text-gray-900'}`}>{item.title}</span>
-                  {item.description && (
-                    <p className="text-xs text-gray-500 leading-snug mt-0.5 truncate">{item.description}</p>
-                  )}
-                </div>
-                {/* Key badge */}
-                {item.key_name && (
-                  <span className="text-xs bg-purple-50 text-purple-600 border border-purple-100 px-1 py-0.5 rounded font-bold flex-shrink-0 mt-0.5">{item.key_name}</span>
-                )}
-                {/* Duration */}
-                {item.length != null && item.length > 0 && (
-                  <span className="text-xs text-gray-400 tabular-nums flex-shrink-0 mt-0.5">{formatDuration(item.length)}</span>
-                )}
-              </div>
-              {isNow && (
-                <div className={`mt-1.5 flex items-center gap-3 ${hasTimes ? 'md:pl-[6.25rem]' : ''}`}>
-                  {live.length > 0 ? (
-                    <>
-                      <span className="text-gray-900 text-2xl font-bold tabular-nums leading-none">{formatCountdown(live.remaining)}</span>
-                      <div className="flex-1 max-w-xs h-1.5 rounded-full bg-gray-200 overflow-hidden">
-                        <div className="h-full bg-accent" style={{ width: `${elapsedPct}%` }} />
-                      </div>
-                      <span className="text-xs text-gray-500 whitespace-nowrap">left of {formatCountdown(live.length)}</span>
-                    </>
-                  ) : (
-                    <span className="text-xs text-gray-500">Now · next item in <span className="font-bold text-gray-900 tabular-nums">{formatCountdown(live.remaining)}</span></span>
-                  )}
-                </div>
-              )}
-            </div>
-          )
-        })}
-      </div>
-      {live.live && (
-        <p className="px-4 py-2 border-t border-gray-100 text-xs text-gray-400">Live position estimated from planned times.</p>
-      )}
-    </Card>
-  )
-}
-
 export function Dashboard({ setScreen }: DashboardProps) {
   const {
     activeEventId, serviceTypeSlug, serviceTypeName,
@@ -244,7 +108,7 @@ export function Dashboard({ setScreen }: DashboardProps) {
   const { sessionToken } = useAuth()
 
   const [items, setItems] = useState<EventChecklistItem[]>([])
-  // Phones only: the Event Schedule card can collapse so the Run of Show sits
+  // Phones only: the Event Schedule card can collapse so the Run of Service sits
   // near the top. Starts collapsed; the choice is remembered on the device.
   const [scheduleOpen, setScheduleOpen] = useState(() => {
     try { return localStorage.getItem(SCHEDULE_OPEN_KEY) === '1' } catch { return false }
@@ -255,7 +119,6 @@ export function Dashboard({ setScreen }: DashboardProps) {
   const [completedIds, setCompletedIds] = useState<string[]>([])
   const [issues, setIssues] = useState<Issue[]>([])
   const [pcoSchedule, setPcoSchedule] = useState<ScheduleItem[]>([])
-  const [rosItems, setRosItems] = useState<PcoPlanItemResult[]>([])
   const [pcoAuthError, setPcoAuthError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -321,7 +184,6 @@ export function Dashboard({ setScreen }: DashboardProps) {
   useEffect(() => {
     let cancelled = false
     setPcoSchedule([])
-    setRosItems([])
     setPcoAuthError(null)
 
     if (!sessionToken || !activeEventId) return
@@ -329,14 +191,13 @@ export function Dashboard({ setScreen }: DashboardProps) {
     const eventId = activeEventId
 
     async function loadPcoData() {
-      const [planTimesResult, planItemsResult] = await Promise.allSettled([
+      const [planTimesResult] = await Promise.allSettled([
         fetchPcoPlanTimes(token, eventId),
-        fetchPcoPlanItems(token, eventId),
       ])
 
       if (cancelled) return
 
-      const reauthError = [planTimesResult, planItemsResult].find(result =>
+      const reauthError = [planTimesResult].find(result =>
         result.status === 'rejected' &&
         result.reason instanceof ApiError &&
         result.reason.code === 'reauth_required'
@@ -355,11 +216,6 @@ export function Dashboard({ setScreen }: DashboardProps) {
         console.warn('PCO schedule fetch failed (using fallback schedule):', planTimesResult.reason)
       }
 
-      if (planItemsResult.status === 'fulfilled') {
-        setRosItems(planItemsResult.value)
-      } else {
-        console.warn('PCO run of show fetch failed:', planItemsResult.reason)
-      }
     }
 
     void loadPcoData()
@@ -390,10 +246,6 @@ export function Dashboard({ setScreen }: DashboardProps) {
   const isPcoSchedule = pcoSchedule.length > 0
   const dashboardSubtitle = eventName ?? serviceTypeName
 
-  const totalRosSeconds = rosItems.reduce((sum, item) => sum + (item.length ?? 0), 0)
-  const rosTotalLabel = totalRosSeconds > 0
-    ? `${Math.floor(totalRosSeconds / 60)}m total`
-    : null
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
@@ -432,9 +284,9 @@ export function Dashboard({ setScreen }: DashboardProps) {
           </div>
         </Card>
 
-        {/* Schedule (25%) + Run of Show (75%) — stacks on mobile */}
+        {/* Schedule (25%) + Run of Service (75%) — stacks on mobile */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
-          <Card className={`overflow-hidden ${rosItems.length > 0 ? 'md:col-span-1' : 'md:col-span-4'}`}>
+          <Card className="overflow-hidden md:col-span-1">
             <button
               type="button"
               onClick={() => setScheduleOpen(open => !open)}
@@ -483,11 +335,10 @@ export function Dashboard({ setScreen }: DashboardProps) {
             </div>
           </Card>
 
-          {rosItems.length > 0 && (
-            <div className="md:col-span-3">
-              <RunOfShow items={rosItems} totalLabel={rosTotalLabel} timezone={timezone} onOpen={() => setScreen('rundown')} />
-            </div>
-          )}
+          {/* Run of Service: the PCO order with crew role columns (RunOfShow.tsx). */}
+          <Card className="min-w-0 p-3 md:col-span-3 md:p-4">
+            <RunOfShow embedded />
+          </Card>
         </div>
 
         {/* High priority alert */}

@@ -172,7 +172,7 @@ export async function syncPcoWorkbookCrew(
   return payload as PcoWorkbookCrewSyncResult
 }
 
-// ── PCO Plan Items (Run of Show) ─────────────────────────────────────────────
+// ── PCO Plan Items (Run of Service) ─────────────────────────────────────────────
 
 export interface PcoPlanItemResult {
   id:                  string
