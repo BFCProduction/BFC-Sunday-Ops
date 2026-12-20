@@ -9,6 +9,10 @@
 - `run-of-show`: `save_cell` takes `expected` for linked columns; `save_column` takes `pco_note_category` (only changed when sent; duplicates refused); `columns` returns `known_note_categories`. Sync stores PCO note ids and the service type the plan was found under.
 - **Migration `076_ros_pco_note_columns`**: `ros_columns.pco_note_category` (+ unique per live category), `ros_items.pco_note_ids jsonb`, `ros_items.pco_service_type_id`. Apply before deploying the function.
 - Tests: `run-of-show/logic_test.ts` (note ids by category, conflict compare, category cleaning), `tests/runOfShow.test.ts` (linked column replaces the PCO column). Writing to PCO itself is untested here (Planning Center isn't reachable from the build machine); first real test is a live plan.
+## 2026-12-20 — Run of Service: pre-service items get their real start times
+
+- **Fix:** pre-service items (e.g. Prayer Time / Prelude) showed as starting at the service time. PCO's `Item.service_position` is `pre` / `during` / `post`, but `computeStartTimes` in `run-of-show/logic.ts` looked for `pre_service` / `post_service`, which PCO never sends, so every item was timed forward from the service start. New `servicePhase()` accepts both spellings; pre-service items now count back from the service start, as in PCO. Times correct themselves the next time someone opens the plan (no migration). The live now-row uses the same times.
+- Test added in `run-of-show/logic_test.ts` with PCO's real values. The retired `pco-plan-items` function has the same old check; it's no longer used by the app and is left as is.
 
 ## 2026-12-20 — Run of Service: drag, resize and hide columns; BPM
 
