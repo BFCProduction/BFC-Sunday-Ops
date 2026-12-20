@@ -11,6 +11,18 @@ export const changelogUrl = 'https://github.com/bfcproduction/BFC-Sunday-Ops/blo
 export const releaseNotes: ReleaseNote[] = [
   {
     date: 'Dec 20, 2026',
+    label: 'Run of Service',
+    title: 'Drag, resize and hide columns; BPM column',
+    summary: 'Set up the Run of Service grid the way you like it, right on the column headers. Your layout is saved to your account.',
+    points: [
+      'Drag a column header left or right to move it.',
+      'Drag the right edge of a header to make a column wider or narrower. Double-click the edge to reset it.',
+      'Hover a header and click the eye to hide that column. Bring it back from the Columns button.',
+      'New BPM column shows each song’s tempo from Planning Center.',
+    ],
+  },
+  {
+    date: 'Dec 20, 2026',
     label: 'Tabs',
     title: 'Run of Service opens each event; Schedule has its own tab',
     summary: 'An event now opens straight to the Run of Service. The schedule and checklist progress each moved to their own place.',
