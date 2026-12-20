@@ -7,7 +7,7 @@
 - **Eye on hover hides a column.** The Columns button stays for bringing hidden columns back and for phones.
 - **BPM column** (`pco:bpm`): the song arrangement's BPM from Planning Center. The sync now asks PCO for `include=item_notes,arrangement` and saves it to `ros_items.bpm` (songs only). Phone cards show it beside the key. People who already saved a column order get BPM at the end; drag it where you want it.
 - `save_prefs` accepts an optional `widths` and returns the saved row; an older page that doesn't send widths keeps the saved ones.
-- **Migration `075_ros_bpm_and_widths`**: `ros_items.bpm numeric`, `ros_user_prefs.widths jsonb default '{}'`. Must be applied before the new `run-of-show` function is deployed. The page works against the old function (no BPM, widths kept only on the device until reload).
+- **Migration `20261220153641_075_ros_bpm_and_widths.sql`** (applied to production 2026-12-20): `ros_items.bpm numeric`, `ros_user_prefs.widths jsonb default '{}'`. Edge function `run-of-show` v2 deployed the same morning. The page also works against the old function (no BPM, widths kept only on the device until reload).
 - Tests: `tests/runOfShow.test.ts` (moveColumn, columnWidth, formatBpm), `supabase/functions/run-of-show/logic_test.ts` (cleanWidths, cleanBpm).
 
 ## 2026-12-20 — Event opens to the Run of Service; Schedule tab; readiness on Checklist
