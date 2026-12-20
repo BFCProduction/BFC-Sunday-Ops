@@ -29,7 +29,6 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 - Admin mode for checklist items, runtime definitions, issue cleanup, and weather settings
 - Event/service report export with logo, KPIs, attendance, runtimes, issues, checklist exceptions, and weather
 - Event-native service data and analytics path: attendance, runtimes, loudness, weather, stream analytics, and imports sync through event-linked `service_records`
-- ProPresenter relay script for runtime capture
 - **Unified events** — Sunday services and standalone events share one chronological event model, with reusable templates, template seeding at event creation, per-event checklist snapshots, and unified navigation
 - **Manual event creation** — all events are created in Sunday Ops via the "New Event" modal; multiple events of the same type can exist on the same date (Easter, extra traditional services, etc.)
 - **Event-native standalone event creation** — new standalone events no longer create `special_events` bridge rows; template seeding writes checklist rows directly against `events.id`
@@ -101,8 +100,7 @@ Live now:
 - The protected Edge Function fetches the canonical issue and photo records server-side; attached photo URLs are included in the Monday item update.
 - Each issue records who logged it (`reported_by`, `reporter_name`). The name shows next to the time on the issue card, and the Monday update starts with "Logged by: <name>".
 - When an issue's Monday item is set to **Done**, Sunday Ops marks the issue resolved ("Done in Monday.com") within 15 minutes, or right away when someone opens the Issue Log. Reopening it in Sunday Ops sticks; it is not re-resolved while the Monday item stays Done.
-- Runtime fields support ProPresenter's native zero-based timer index. `0` is the first clock.
-- Runtime fields can also be manual-only by leaving the ProPresenter host blank.
+- Runtime fields are entered by hand (the ProPresenter relay was retired 2026-12-19).
 - Runtime captured-at timestamps display in the configured church timezone, not the device timezone.
 - Runtime field admin controls are inline on the actual runtime list: admins drag the real row to reorder, use the row pencil to edit, and use **Add Runtime** to create a new row in place.
 - Home is the default landing experience: a full-width focus/next event card at the top, then current, upcoming and recent events. Event rows show only the signals that matter (status for today/current, readiness, and active issues). The bottom nav covers the main screens; Home adds a phone-only "More" row for Workbooks, Settings, New event and Production Support. "What's New" release notes are under Settings.
@@ -138,9 +136,7 @@ Live now:
 - Settings page sections: **App Settings** (Timezone), **Reporting** (event report export), **Checklist Templates**, and **People & Access** (admin user management).
 - Planning Center auth failures surface as reauth-required states in the plan picker and Dashboard instead of looking like empty schedule data.
 - The login screen has a **"Log in as someone else"** button for shared devices. Normal login is the fast one-tap path (reuses the device's active Planning Center session); the switch-account button calls PCO with the `openid` scope and `prompt=select_account` to force the account chooser so a different user can sign in.
-- Manual service-data entry (Runtimes, Attendance, Loudness) **autosaves** (`src/lib/useAutosave.ts`): 1.5 s after typing stops, when a field loses focus or Enter is pressed, when leaving the tab, and when switching events (the pending edit goes to the event it was typed for). The Save button stays for a confirming tap and shows "Saved ✓"; a status line reads "Saved at 9:14 AM" or the error with a retry hint. Closing the page with an unsaved edit asks first. Runtimes write only the fields that changed, so ProPresenter captures and other people's entries keep their own values and capture times.
-- ProPresenter relay supports a `countdown_target` on any runtime field. When set, the relay reads ProPresenter's timer `state` (`overran` / `complete` / `stopped`) and computes the true elapsed time rather than storing the raw overrun value. Useful for message timers configured as countdown-with-overrun. Set once in the runtime field admin UI.
-- New `--dump-timers` flag on the relay prints the full raw JSON for every timer on every connected ProPresenter host (useful for debugging and field setup).
+- Manual service-data entry (Runtimes, Attendance, Loudness) **autosaves** (`src/lib/useAutosave.ts`): 1.5 s after typing stops, when a field loses focus or Enter is pressed, when leaving the tab, and when switching events (the pending edit goes to the event it was typed for). The Save button stays for a confirming tap and shows "Saved ✓"; a status line reads "Saved at 9:14 AM" or the error with a retry hint. Closing the page with an unsaved edit asks first. Runtimes write only the fields that changed, so other people's entries keep their own values and capture times.
 
 - RESI analytics importer (`scripts/fetch-resi.js`) — logs in via Playwright, downloads the session CSV for the target Sunday, saves the CSV/debug screenshot as workflow artifacts, records an `import_runs` status row, computes per-service stats, and writes to `service_records` / `analytics_records` through Supabase. Supports `--now`, `--date`, and `--dry-run` flags. Manual CSV fallback: `node scripts/import-resi-csv.js --date YYYY-MM-DD --file path/to.csv`.
 - Operational scripts are inventoried by trust status in `docs/operational-script-inventory.md`.
@@ -225,7 +221,7 @@ Completed (previously listed as pending):
 - Supabase
 - GitHub Pages
 - GitHub Actions
-- Node.js relay scripts
+- Node.js import scripts
 
 ## Supabase Tables
 
@@ -436,53 +432,16 @@ REPORT_EMAIL_FROM_ADDRESS=jerry@bethanynaz.org
 REPORT_EMAIL_REPLY_TO=production@bethanynaz.org
 ```
 
-## ProPresenter Relay
+## Runtimes
 
-Run the relay on a machine that can reach the ProPresenter hosts:
+Runtimes (service, message, stage flip) are typed in by the crew on **Event Data → Runtimes**; admins add or rename runtime fields there. The ProPresenter relay that used to pull clocks automatically was retired on 2026-12-19: its saves had been failing since runtimes moved to per-event rows, and crew entry is the permanent process. The unused relay columns on `runtime_fields` (`host`, `port`, `clock_number`, `pull_day`, `pull_time`, `countdown_target`) are left in place but ignored.
 
-```bash
-node scripts/propresenter-relay.js
-```
-
-Useful flags:
+To remove the old relay from the Mac that ran it (CGC), in Terminal as the user that installed it:
 
 ```bash
-node scripts/propresenter-relay.js --now
-node scripts/propresenter-relay.js --probe --now
-node scripts/propresenter-relay.js --dump-timers
+launchctl bootout gui/$(id -u)/com.bfc.sundayops.propresenter-relay
+rm ~/Library/LaunchAgents/com.bfc.sundayops.propresenter-relay.plist
 ```
-
-`--dump-timers` prints the full raw JSON for every timer on every connected ProPresenter host. Use it to find clock indexes and inspect available fields when setting up runtime field configs.
-
-Automatic start on the relay Mac:
-
-```bash
-./scripts/install-relay-launch-agent.sh --hour 5 --minute 0
-```
-
-This installs a per-user `launchd` agent that runs the relay at login and daily at the chosen time.
-
-Operational runbook:
-
-- `docs/relay-mac-setup.md`
-
-**Device token (required since migration 072).** Until the relay Mac has its token, a temporary allowance in 072 lets `runtime_values` and `sundays` accept the relay without one; remove it once `app_private.change_log` shows the relay saving as "ProPresenter relay".
-
-**Setting it up.** The database only accepts runtime saves from a signed-in user or a registered device. Create a token once in the Supabase SQL editor:
-
-```sql
-select app_private.create_device_token('ProPresenter relay');
-```
-
-Copy the returned value into the relay Mac's `.env.local` as `SUNDAY_OPS_DEVICE_TOKEN=...` and restart the LaunchAgent. Only the token's hash is stored, so a lost token can't be shown again; make a new one. Revoke a token with `update app_private.device_tokens set revoked_at = now() where name = 'ProPresenter relay';`. Its saves show up in `app_private.change_log` as "ProPresenter relay".
-
-Runtime field notes:
-- `clock_number` is zero-based. `0` is the first ProPresenter timer.
-- Leave the host blank for a manual-entry-only runtime field.
-- Runtime values are stored in `runtime_values`.
-- The relay targets the operational Sunday date and creates that `sundays` row if needed.
-- The relay tries HTTP timer endpoints first and falls back to ProPresenter's TCP/IP API if HTTP fails.
-- Set `countdown_target` (e.g. `25:00`) on any field whose ProPresenter clock is a countdown-with-overrun timer. The relay uses ProPresenter's `state` field (`overran` / `complete` / `stopped`) to compute the true elapsed time. Leave blank for stopwatch/elapsed-time clocks.
 
 ## Weather Import
 
@@ -505,7 +464,7 @@ Notes:
 - Legacy `weather_config` rows such as `default`, `sunday-9am`, and `sunday-11am` are templates for seeding new events, not the runtime source of truth.
 - The importer uses [Open-Meteo](https://open-meteo.com/en/docs) for geocoding and weather data.
 - It writes imported weather into an event-scoped `weather` row and syncs temperature/condition into the matching event-linked `service_records` row.
-- Weather import and ProPresenter runtime import were both verified live on March 19, 2026.
+- Weather import was verified live on March 19, 2026.
 
 ### Historical weather backfill
 
@@ -801,7 +760,7 @@ supabase functions deploy user-admin
 - Privileged Edge Functions verify the Planning Center session token and the user's server-side access level before performing protected actions.
 - **Database write access (migration 072).** The web app sends the user's session token on every REST request (`x-session-token`, added in `src/lib/sessionFetch.ts`). Row level security checks it against `user_sessions` through `app_private.current_app_user()`: event-day tables (checklists, runtimes, issues, service records, events) need any signed-in user, configuration tables (Settings, templates, input lists, intercom, workbooks, runtime fields, weather config) need Admin, and script-only tables accept no browser writes. Nobody using the anon key can TRUNCATE. New tables get no TRUNCATE for browser roles by default, but still need their own RLS policies: copy the pattern in migration 072.
 - **Change log.** Every insert, update and delete on the gated tables lands in `app_private.change_log` (who, when, table, row id, changed columns). Example: `select changed_at, actor, table_name, operation, old_values, new_values from app_private.change_log order by changed_at desc limit 50;`
-- **Devices.** Machines that can't sign in (the ProPresenter relay) use a device token from `app_private.create_device_token(name)`; see "ProPresenter Relay".
+- **Devices.** A machine that can't sign in can be given a device token: `select app_private.create_device_token('name');` in the SQL editor returns it once (only its hash is stored), and the machine sends it as the `x-device-token` header with "user" access. Revoke with `update app_private.device_tokens set revoked_at = now() where name = 'name';`. None are in use since the relay was retired.
 - The Supabase anon key (`VITE_SUPABASE_ANON_KEY`) is intentionally public because it is embedded in the built frontend. It is not an authorization boundary: protected domains must still revoke direct browser access or enforce appropriate policies/functions. Do not confuse it with the service role key (`SUPABASE_SERVICE_KEY`), which must never be committed or exposed to the frontend.
 - All other secrets (Monday API token, Google service account key, Gmail delegated credentials) must be added to Supabase project secrets for edge functions and to GitHub Actions secrets for workflows — never hardcoded.
 - When in doubt, treat a value as a secret. If it's genuinely non-sensitive (a feature flag, a public URL, a display name), it's fine in committed config.

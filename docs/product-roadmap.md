@@ -148,7 +148,7 @@ This is a concise orientation, not a substitute for inspecting the current code.
 - Planning Center OAuth is the current sign-in path.
 - Supabase holds application data, storage, realtime subscriptions, migrations, and Edge Functions.
 - GitHub Actions runs frontend deployment and several operational import workflows.
-- Operational scripts import or relay weather, RESI, YouTube, ProPresenter, documents, and historical data.
+- Operational scripts import or relay weather, RESI, YouTube, documents, and historical data.
 - `npm run verify` runs frontend lint, Deno function lint/check, focused Deno tests, the production build, and a production dependency audit. Broader browser-level regression coverage remains future work.
 
 ### Structural pressure already visible
