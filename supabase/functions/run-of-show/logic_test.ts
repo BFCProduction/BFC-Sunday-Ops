@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1'
 import {
-  cleanBpm, cleanCategory, cleanKeys, noteChangedSince, noteIdsByCategory, valueForCategory, cleanWidths, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
+  cleanBpm, cleanCategory, effectiveNoteCategory, cleanKeys, noteChangedSince, noteIdsByCategory, valueForCategory, cleanWidths, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
 } from './logic.ts'
 
 Deno.test('positionMatches: exact, prefix-less, and team-safe', () => {
@@ -137,4 +137,13 @@ Deno.test('PCO note columns: ids by category, case-insensitive lookup, conflicts
   assertEquals(cleanCategory(''), null)
   assertEquals(cleanCategory(null), null)
   assertEquals(cleanCategory(undefined), undefined)
+})
+
+Deno.test('effectiveNoteCategory: explicit link wins, else same-name PCO category', () => {
+  const cats = ['Graphics', 'Lyrics']
+  assertEquals(effectiveNoteCategory({ name: 'Graphics', pco_note_category: null }, cats), 'Graphics')
+  assertEquals(effectiveNoteCategory({ name: 'graphics ', pco_note_category: null }, cats), 'Graphics')
+  assertEquals(effectiveNoteCategory({ name: 'A1', pco_note_category: null }, cats), null)
+  assertEquals(effectiveNoteCategory({ name: 'Words', pco_note_category: 'Lyrics' }, cats), 'Lyrics')
+  assertEquals(effectiveNoteCategory({ name: 'Graphics', pco_note_category: null }, []), null)
 })

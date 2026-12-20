@@ -14,7 +14,7 @@ import { initiatePCOLogin } from '../lib/pcoAuth'
 import { formatCountdown, getRosLiveState } from '../lib/rosNow'
 import {
   TITLE_KEY, changeSince, clampColumnWidth, columnWidth, formatBpm, formatLength, loadRosCells, loadRunOfShow,
-  moveColumn, orderedViewColumns, pcoNoteFor, saveRosCell, savePcoNoteCell, saveRosPrefs, withPcoNote,
+  moveColumn, orderedViewColumns, pcoNoteFor, saveRosCell, savePcoNote as savePcoNoteByCategory, savePcoNoteCell, saveRosPrefs, withPcoNote,
   type RosCell, type RosItem, type RosLoadResult, type RosPrefs, type ViewColumn,
 } from '../lib/runOfShow'
 
@@ -368,10 +368,13 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
   }
   const tableWidth = widthOf(TITLE_KEY) + visible.reduce((sum, column) => sum + widthOf(column.key), 0)
 
-  async function savePcoNote(itemId: string, columnId: string, category: string, value: string, startedFrom: string) {
+  // columnId null: a PCO note column with no role column linked to it.
+  async function savePcoNote(itemId: string, columnId: string | null, category: string, value: string, startedFrom: string) {
     if (!sessionToken || !activeEventId) return
     try {
-      const note = await savePcoNoteCell(sessionToken, activeEventId, itemId, columnId, value, startedFrom)
+      const note = columnId
+        ? await savePcoNoteCell(sessionToken, activeEventId, itemId, columnId, value, startedFrom)
+        : await savePcoNoteByCategory(sessionToken, activeEventId, itemId, category, value, startedFrom)
       setData(prev => prev && {
         ...prev,
         items: prev.items.map(item => item.pco_item_id === itemId ? withPcoNote(item, note.category || category, note.value) : item),
@@ -453,7 +456,17 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
     if (column.key === 'pco:key')    return item.key_name ? <span className="font-semibold text-gray-900">{item.key_name}</span> : null
     if (column.key === 'pco:bpm')    return item.bpm ? <span className="tabular-nums text-gray-900">{formatBpm(item.bpm)}</span> : null
     if (column.kind === 'note') {
-      const note = item.pco_notes?.[column.category ?? '']
+      const category = column.category ?? ''
+      const note = pcoNoteFor(item, category)
+      if (data?.can_edit_pco_notes && !item.removed_at) {
+        return (
+          <CellEditor
+            value={note}
+            label={`${category} note for ${item.title}`}
+            onSave={(value, startedFrom) => savePcoNote(item.pco_item_id, null, category, value, startedFrom)}
+          />
+        )
+      }
       return note ? <span className="whitespace-pre-wrap text-gray-700">{note}</span> : null
     }
     const roleColumn = column.column!

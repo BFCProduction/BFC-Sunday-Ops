@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { hasAccessLevel, verifyAppSession, type AppSessionUser } from '../_shared/app-auth.ts'
 import { getValidPcoToken, PcoReauthRequiredError, type PcoSessionTokens } from '../_shared/pco-token.ts'
 import {
-  cleanBpm, cleanCategory, cleanKeys, cleanPositions, cleanWidths, noteChangedSince, noteIdsByCategory, computeStartTimes, detectChanges, editableColumnIds, matchReturningItems, notesByCategory,
+  cleanBpm, cleanCategory, effectiveNoteCategory, cleanKeys, cleanPositions, cleanWidths, noteChangedSince, noteIdsByCategory, computeStartTimes, detectChanges, editableColumnIds, matchReturningItems, notesByCategory,
   type PcoItemInput, type PlanTimeInput,
 } from './logic.ts'
 
@@ -16,6 +16,9 @@ import {
 //   save_cell     { event_id, pco_item_id, column_id, value, expected? }
 //                 (a column linked to a PCO note category saves to PCO with the
 //                 person's own PCO login; expected = the text they started from)
+//   save_note     { event_id, pco_item_id, category, value, expected }
+//                 a PCO note category with no matching role column (admins, or
+//                 anyone who can edit a column linked to that category)
 //   save_prefs    { column_order, hidden, widths? }  this person's own view
 //   columns       {}                              all columns (admin setup)
 //   save_column   { id?, name, pco_positions, sort_order?, pco_note_category? }   admin
@@ -157,6 +160,23 @@ async function syncFromPco(supabase: SupabaseClient, sessionToken: string, event
     }
   }
   if (!items) throw lastError ?? new Error('PCO plan not found')
+
+  // The service type's note categories, so same-named role columns link up.
+  if (foundServiceTypeId) {
+    try {
+      const { data: categories } = await pcoGetAll<PcoNoteCategory>(
+        `${PCO_API_BASE}/service_types/${foundServiceTypeId}/item_note_categories?per_page=100`, pcoToken)
+      const live = categories.filter(c => !c.attributes.deleted_at && c.attributes.name?.trim())
+      await supabase.from('ros_note_categories').delete().eq('pco_service_type_id', foundServiceTypeId)
+      if (live.length > 0) {
+        await supabase.from('ros_note_categories').insert(live.map(c => ({
+          pco_service_type_id: foundServiceTypeId, pco_category_id: c.id, name: c.attributes.name!.trim(), synced_at: new Date().toISOString(),
+        })))
+      }
+    } catch (error) {
+      console.warn('run-of-show: note categories', (error as Error).message)
+    }
+  }
 
   const notesById = new Map<string, PcoNote>()
   const bpmByArrangement = new Map<string, number | null>()
@@ -386,6 +406,16 @@ async function savePcoNote(
   }
 }
 
+/** PCO note category names for the event's service type (from the last sync). */
+async function eventNoteCategories(supabase: SupabaseClient, eventId: string) {
+  const { data: row } = await supabase.from('ros_items').select('pco_service_type_id')
+    .eq('event_id', eventId).not('pco_service_type_id', 'is', null).limit(1).maybeSingle()
+  const serviceTypeId = (row as { pco_service_type_id: string | null } | null)?.pco_service_type_id
+  if (!serviceTypeId) return []
+  const { data } = await supabase.from('ros_note_categories').select('name').eq('pco_service_type_id', serviceTypeId)
+  return (data ?? []).map(r => r.name as string)
+}
+
 // ── Reads ────────────────────────────────────────────────────────────────────
 
 async function activeColumns(supabase: SupabaseClient, includeArchived = false) {
@@ -476,7 +506,7 @@ Deno.serve(async request => {
         )
       }
 
-      const [itemsRes, columns, positions, cells, prefsRes] = await Promise.all([
+      const [itemsRes, columns, positions, cells, prefsRes, noteCategories] = await Promise.all([
         supabase.from('ros_items')
           .select('pco_item_id, sequence, title, item_type, length_seconds, description, service_position, key_name, bpm, computed_starts_at, pco_notes, removed_at, pco_change, pco_changed_at, synced_at')
           .eq('event_id', eventId).order('sequence'),
@@ -484,6 +514,7 @@ Deno.serve(async request => {
         myPositions(supabase, eventId, user),
         eventCells(supabase, eventId),
         supabase.from('ros_user_prefs').select('column_order, hidden, widths').eq('user_id', user.id).maybeSingle(),
+        eventNoteCategories(supabase, eventId),
       ])
       if (itemsRes.error) throw new Error(itemsRes.error.message)
 
@@ -500,9 +531,11 @@ Deno.serve(async request => {
           id: column.id,
           name: column.name,
           pco_positions: column.pco_positions,
-          pco_note_category: column.pco_note_category,
+          pco_note_category: effectiveNoteCategory(column, noteCategories),
           can_edit: editable.has(column.id),
         })),
+        // PCO note columns with no matching role column: admins edit them.
+        can_edit_pco_notes: admin,
         cells,
         prefs: prefsRes.data ?? { column_order: [], hidden: [], widths: {} },
       })
@@ -528,9 +561,10 @@ Deno.serve(async request => {
         .eq('event_id', eventId).eq('pco_item_id', itemId).maybeSingle()
       if (!item) return json(cors, 404, { error: 'That item is not in this run of service.' })
 
-      if (column.pco_note_category) {
+      const linkedCategory = effectiveNoteCategory(column, await eventNoteCategories(supabase, eventId))
+      if (linkedCategory) {
         if (item.removed_at) return json(cors, 409, { error: 'This item was removed from Planning Center.' })
-        const result = await savePcoNote(supabase, sessionToken, eventId, item as SavedNoteItem, column.pco_note_category, value,
+        const result = await savePcoNote(supabase, sessionToken, eventId, item as SavedNoteItem, linkedCategory, value,
           typeof body.expected === 'string' ? body.expected : null)
         return json(cors, result.status, result.payload)
       }
@@ -549,6 +583,33 @@ Deno.serve(async request => {
       }, { onConflict: 'event_id,pco_item_id,column_id' })
       if (error) throw new Error(error.message)
       return json(cors, 200, { cell: { pco_item_id: itemId, column_id: columnId, value, updated_at: updatedAt, updated_by: user.name } })
+    }
+
+    if (action === 'save_note') {
+      const { event_id: eventId, pco_item_id: itemId } = body
+      const category = typeof body.category === 'string' ? body.category.trim() : ''
+      const value = typeof body.value === 'string' ? body.value.replace(/\r\n/g, '\n') : null
+      if (!isUuid(eventId) || typeof itemId !== 'string' || !itemId || !category || value === null) {
+        return json(cors, 400, { error: 'event_id, pco_item_id, category and value are required' })
+      }
+      if (value.length > MAX_CELL_LENGTH) return json(cors, 400, { error: `Keep a note under ${MAX_CELL_LENGTH} characters.` })
+      if (!admin) {
+        // Not an admin: only via a role column linked to this category that they can edit.
+        const [columns, positions, categories] = await Promise.all([
+          activeColumns(supabase), myPositions(supabase, eventId, user), eventNoteCategories(supabase, eventId),
+        ])
+        const editable = new Set(editableColumnIds(columns, positions, false))
+        const allowed = columns.some(c => editable.has(c.id)
+          && (effectiveNoteCategory(c, categories) ?? '').toLowerCase() === category.toLowerCase())
+        if (!allowed) return json(cors, 403, { error: 'Only admins can edit this Planning Center note here.' })
+      }
+      const { data: item } = await supabase.from('ros_items').select('pco_item_id, removed_at, pco_notes, pco_note_ids, pco_service_type_id')
+        .eq('event_id', eventId).eq('pco_item_id', itemId).maybeSingle()
+      if (!item) return json(cors, 404, { error: 'That item is not in this run of service.' })
+      if (item.removed_at) return json(cors, 409, { error: 'This item was removed from Planning Center.' })
+      const result = await savePcoNote(supabase, sessionToken, eventId, item as SavedNoteItem, category, value,
+        typeof body.expected === 'string' ? body.expected : null)
+      return json(cors, result.status, result.payload)
     }
 
     if (action === 'save_prefs') {
@@ -575,7 +636,11 @@ Deno.serve(async request => {
       // PCO note categories seen on recent plans, to link a column to.
       const { data: noted } = await supabase.from('ros_items').select('pco_notes')
         .order('synced_at', { ascending: false }).limit(500)
-      const categories = [...new Set((noted ?? []).flatMap(row => Object.keys((row.pco_notes ?? {}) as Record<string, string>)))].sort()
+      const { data: synced } = await supabase.from('ros_note_categories').select('name')
+      const categories = [...new Set([
+        ...(synced ?? []).map(row => row.name as string),
+        ...(noted ?? []).flatMap(row => Object.keys((row.pco_notes ?? {}) as Record<string, string>)),
+      ])].sort()
       return json(cors, 200, { columns: await activeColumns(supabase, true), known_positions: known, known_note_categories: categories })
     }
 
