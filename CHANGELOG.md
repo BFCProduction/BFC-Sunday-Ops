@@ -3,7 +3,7 @@
 ## 2026-12-20 — Modules becomes Docs, with a Drive folder per event type
 
 - **Docs tab** (was Modules). It opens straight to the event's documents (`src/screens/EventDocs.tsx`, replacing `EventModules.tsx`) and starts on the first kind of document the event has. A banner says where the files come from (linked Drive folder) or, once the event's date has passed, that they're kept as they were that week. Managers can point one event at its own Drive folder or add a file by hand. Crew, Supplies, Intercom and Input List are added from Workbooks now; events that already have one show it under "Other modules on this event".
-- **A Drive folder per event type, by ID** (migration `074_docs_drive_folders`: `service_types.docs_drive_folder_id`, `events.docs_drive_folder_id`, read-only to the browser). Seeded: Sunday 9:00 and 11:00 → `01 Sunday Mornings`, Celebrate Recovery → `03`, BFC Students → `04`, BFC College → `05`. Admins change them in the new **Settings → Docs**; `module-admin` gains `set_service_type_docs_folder` (Admin) and `set_event_docs_folder` (Manager), which take a pasted folder link (`_shared/drive-folder.ts`).
+- **A Drive folder per event type, by ID** (migration `20261220000358_074_docs_drive_folders.sql`, applied to production 2026-12-19: `service_types.docs_drive_folder_id`, `events.docs_drive_folder_id`, read-only to the browser). Seeded: Sunday 9:00 and 11:00 → `01 Sunday Mornings`, Celebrate Recovery → `03`, BFC Students → `04`, BFC College → `05`. Admins change them in the new **Settings → Docs**; `module-admin` gains `set_service_type_docs_folder` (Admin) and `set_event_docs_folder` (Manager), which take a pasted folder link (`_shared/drive-folder.ts`).
 - **Sync rewritten** (`scripts/sync-production-docs.js`, rules in `scripts/lib/docs-matching.js`):
   - reads every linked folder, plus each event's own folder, instead of finding "01 Sunday Mornings" by name;
   - `.1` / `.2` pick the first or second service of the day by start time, and files with no number go to every service that day, so single-service ministries work with plain dates;
@@ -16,6 +16,20 @@
 - Workflow `docs-sync.yml` gets a `dry_run` input. Uploads use a 60-second cache and the viewer adds a version stamp, so a refreshed file shows up on phones.
 - **Phone bottom bar: five tabs** (Run of Service, Docs, Check, Issues, Data). Home is the BFC Production logo, which already went Home. Labels can wrap to two lines.
 - Tests: `tests/docsMatching.test.ts`, `supabase/functions/_shared/drive-folder_test.ts`.
+
+## 2026-12-19 — Run of Service lives on Event Overview
+
+- **Renamed "Run of Show" to "Run of Service"** everywhere people see it: Overview, Settings → Run of Service, What's New and the server's messages. Code, table and function names (`RunOfShow.tsx`, `ros_*`, `run-of-show`) keep their old names.
+- **Event Overview now shows the new rundown** (role columns, your own column order, PCO change tags) in place of the old read-only PCO card. The separate page's Rundown button and sidebar item are gone; `#/run-of-show/<id>` links still open it full-page.
+- **Live "now" row moved over.** During the service the current item is highlighted with a countdown and progress bar, finished items dim, and a Live badge shows in the header, estimated from PCO planned times as before (`src/lib/rosNow.ts`).
+- Overview no longer calls `pco-plan-items`; the schedule still uses `pco-plan-times`.
+
+## 2026-12-19 — ProPresenter relay retired; crew enter runtimes by hand
+
+- **Why.** The relay's saves had been failing since migration 016: it upserted runtimes on `(sunday_id, field_id)`, but runtimes became per-event rows and that unique index is partial, so every write errored ("no unique or exclusion constraint matching the ON CONFLICT specification"). The runtimes in Sunday Ops have been coming from crew typing them in, and that is now the permanent process.
+- **Removed:** `scripts/propresenter-relay.js`, `scripts/run-propresenter-relay.sh`, `scripts/install-relay-launch-agent.sh`, `docs/relay-mac-setup.md`, and their README/inventory entries. The README now has a short "Runtimes" section with the two commands to remove the LaunchAgent from CGC.
+- **App:** the Runtimes screen no longer shows ProPresenter host/clock/pull details or the "values auto-populate" note; the runtime field editor is down to label, service and analytics key. Manual entry and autosave are unchanged.
+- **Migration 073 (applied, production version `20261219232405`):** closes the temporary relay allowance from 072, so `runtime_values` and `sundays` writes need a sign-in again, and revokes the "ProPresenter relay" device token. The unused relay columns on `runtime_fields` stay in place.
 
 ## 2026-12-19 — Run of Show becomes a rundown with role columns
 

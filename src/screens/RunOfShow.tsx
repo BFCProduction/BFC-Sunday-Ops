@@ -5,12 +5,14 @@ import {
 import { useSunday } from '../context/SundayContext'
 import { useAuth } from '../context/authState'
 import { initiatePCOLogin } from '../lib/pcoAuth'
+import { formatCountdown, getRosLiveState } from '../lib/rosNow'
 import {
   formatLength, loadRosCells, loadRunOfShow, orderedViewColumns, changeSince, saveRosCell, saveRosPrefs,
   type RosCell, type RosItem, type RosLoadResult, type RosPrefs, type ViewColumn,
 } from '../lib/runOfShow'
 
-// Rundown-style Run of Show. Planning Center owns the items and their order;
+// Rundown-style Run of Service. Shown on Event Overview (embedded) and on its
+// own page (#/run-of-show/<id>). Planning Center owns the items and their order;
 // each role column (A1, Video, Lighting...) can be typed in by the people
 // scheduled in that role on the PCO plan, and by admins. Everyone can reorder
 // and hide columns for themselves.
@@ -147,7 +149,7 @@ function ColumnPicker({ columns, hidden, onChange, onClose }: {
 
 // ── Screen ───────────────────────────────────────────────────────────────────
 
-export function RunOfShow() {
+export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
   const { activeEventId, eventName, sessionDate, timezone } = useSunday()
   const { sessionToken } = useAuth()
   const [data, setData] = useState<RosLoadResult | null>(null)
@@ -177,7 +179,7 @@ export function RunOfShow() {
       applyCells(result.cells)
       setCheckedAt(new Date())
     } catch (err) {
-      if (!quiet) setError(err instanceof Error ? err.message : 'Could not load the Run of Show.')
+      if (!quiet) setError(err instanceof Error ? err.message : 'Could not load the Run of Service.')
     } finally {
       if (!quiet) setLoading(false)
     }
@@ -256,6 +258,37 @@ export function RunOfShow() {
     return totals
   }, [liveItems])
 
+  // Live position from the clock (estimated from PCO planned times): re-checked
+  // every second during the show window, every 30 seconds otherwise.
+  const [now, setNow] = useState(() => new Date())
+  const live = useMemo(() => getRosLiveState(liveItems.map(item => ({
+    id: item.pco_item_id, item_type: item.item_type, length: item.length_seconds, computed_starts_at: item.computed_starts_at,
+  })), now), [liveItems, now])
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), live.live ? 1000 : 30_000)
+    return () => clearInterval(id)
+  }, [live.live])
+  const totalSeconds = liveItems.reduce((sum, item) => sum + (item.item_type === 'header' ? 0 : item.length_seconds ?? 0), 0)
+
+  function nowLine(item: RosItem) {
+    if (live.states[item.pco_item_id] !== 'now') return null
+    const pct = live.length > 0 ? Math.min(100, Math.max(0, ((live.length - live.remaining) / live.length) * 100)) : 0
+    return (
+      <div className="mt-1.5 flex items-center gap-3">
+        {live.length > 0 ? (
+          <>
+            <span className="text-xl font-bold leading-none tabular-nums text-gray-900">{formatCountdown(live.remaining)}</span>
+            <div className="h-1.5 max-w-[8rem] flex-1 overflow-hidden rounded-full bg-gray-200">
+              <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+            </div>
+          </>
+        ) : (
+          <span className="text-xs text-gray-500">Now · next in <span className="font-bold tabular-nums text-gray-900">{formatCountdown(live.remaining)}</span></span>
+        )}
+      </div>
+    )
+  }
+
   function renderValue(item: RosItem, column: ViewColumn, compact: boolean) {
     if (column.key === 'pco:start')  return <span className="whitespace-nowrap tabular-nums text-gray-500">{formatTime(item.computed_starts_at)}</span>
     if (column.key === 'pco:length') return <span className="tabular-nums text-gray-500">{formatLength(item.length_seconds)}</span>
@@ -286,13 +319,23 @@ export function RunOfShow() {
   // ── States ────────────────────────────────────────────────────────────────
 
   const header = (
-    <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-gray-200 bg-white px-5 py-4">
-      <ListOrdered className="h-5 w-5 text-gray-400" />
+    <div className={embedded
+      ? 'flex items-center gap-3'
+      : 'sticky top-0 z-30 flex items-center gap-3 border-b border-gray-200 bg-white px-5 py-4'}>
+      {!embedded && <ListOrdered className="h-5 w-5 text-gray-400" />}
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-bold text-gray-900">Run of Show</h2>
+        <h2 className={`flex items-center gap-2 font-bold text-gray-900 ${embedded ? 'text-sm' : 'text-lg'}`}>
+          Run of Service
+          {live.live && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-red-600 pulse" />Live
+            </span>
+          )}
+          {totalSeconds > 0 && <span className="text-xs font-medium text-gray-400">{Math.floor(totalSeconds / 60)}m total</span>}
+        </h2>
         <p className="truncate text-xs text-gray-500">
-          {eventName || sessionDate}
-          {data?.linked && !data.sync_error && checkedAt && ` · Checked with Planning Center ${checkedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timezone })}`}
+          {!embedded && (eventName || sessionDate)}
+          {data?.linked && !data.sync_error && checkedAt && `${embedded ? '' : ' · '}Checked with Planning Center ${checkedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timezone })}`}
         </p>
       </div>
       <button type="button" onClick={() => void load()} disabled={loading}
@@ -314,13 +357,13 @@ export function RunOfShow() {
   )
 
   if (!sessionToken) {
-    return <div className="fade-in">{header}<p className="p-5 text-sm text-gray-500">Sign in to see the Run of Show.</p></div>
+    return <div className={embedded ? '' : 'fade-in'}>{header}<p className="p-5 text-sm text-gray-500">Sign in to see the Run of Service.</p></div>
   }
 
   return (
-    <div className="fade-in">
+    <div className={embedded ? 'space-y-3' : 'fade-in'}>
       {header}
-      <div className="space-y-3 p-3 md:p-5">
+      <div className={embedded ? 'space-y-3' : 'space-y-3 p-3 md:p-5'}>
         {error && (
           <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />{error}
@@ -383,14 +426,17 @@ export function RunOfShow() {
                       </td>
                     </tr>
                   ) : (
-                    <tr key={item.pco_item_id} className="border-b border-gray-100 align-top last:border-b-0">
-                      <td className="sticky left-0 z-10 bg-white px-3 py-2">
+                    <tr key={item.pco_item_id}
+                      aria-current={live.states[item.pco_item_id] === 'now' ? 'step' : undefined}
+                      className={`border-b border-gray-100 align-top last:border-b-0 ${live.states[item.pco_item_id] === 'done' ? 'opacity-50' : ''} ${live.states[item.pco_item_id] === 'now' ? 'bg-gray-100' : ''}`}>
+                      <td className={`sticky left-0 z-10 px-3 py-2 ${live.states[item.pco_item_id] === 'now' ? 'bg-gray-100 shadow-[inset_3px_0_0_var(--accent)]' : 'bg-white'}`}>
                         <div className="flex items-start gap-2">
                           <span className="pt-1"><ItemIcon type={item.item_type} /></span>
                           <div className="min-w-0">
                             <p className="font-semibold leading-snug text-gray-900">{item.title}</p>
                             {item.description && <p className="mt-0.5 text-xs leading-snug text-gray-500">{item.description}</p>}
                             {flag(item) && <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">{flag(item)}</span>}
+                            {nowLine(item)}
                           </div>
                         </div>
                       </td>
@@ -411,13 +457,16 @@ export function RunOfShow() {
                   <span className="tabular-nums">{formatLength(sectionTotals.get(item.pco_item_id) ?? 0)}</span>
                 </div>
               ) : (
-                <div key={item.pco_item_id} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div key={item.pco_item_id}
+                  aria-current={live.states[item.pco_item_id] === 'now' ? 'step' : undefined}
+                  className={`rounded-xl border bg-white p-3 shadow-sm ${live.states[item.pco_item_id] === 'now' ? 'border-accent ring-1 ring-accent' : 'border-gray-200'} ${live.states[item.pco_item_id] === 'done' ? 'opacity-50' : ''}`}>
                   <div className="flex items-start gap-2">
                     <span className="w-16 flex-shrink-0 pt-0.5 text-xs tabular-nums text-gray-500">{formatTime(item.computed_starts_at)}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-snug text-gray-900">{item.title}</p>
                       {item.description && <p className="mt-0.5 text-xs leading-snug text-gray-500">{item.description}</p>}
                       {flag(item) && <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">{flag(item)}</span>}
+                      {nowLine(item)}
                     </div>
                     {item.key_name && !hidden.has('pco:key') && <span className="text-xs font-semibold text-gray-900">{item.key_name}</span>}
                     <span className="text-xs tabular-nums text-gray-500">{formatLength(item.length_seconds)}</span>
@@ -437,6 +486,8 @@ export function RunOfShow() {
             </div>
           </>
         )}
+
+        {live.live && <p className="px-1 text-xs text-gray-400">Live position estimated from planned times.</p>}
 
         {removedItems.length > 0 && (
           <div className="rounded-xl border border-amber-200 bg-white p-4">

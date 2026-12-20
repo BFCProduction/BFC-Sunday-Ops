@@ -8,7 +8,7 @@ import {
 } from './logic.ts'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// run-of-show edge function: the Rundown-style Run of Show.
+// run-of-show edge function: the Rundown-style Run of Service.
 //
 // POST with x-session-token and { action, ... }:
 //   load          { event_id, mark_seen? }  refresh the saved PCO copy, return everything
@@ -306,7 +306,7 @@ Deno.serve(async request => {
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const sessionToken = request.headers.get('x-session-token')
   const user = await verifyAppSession(supabase, sessionToken)
-  if (!user || !sessionToken) return json(cors, 401, { error: 'Sign in to use the Run of Show.' })
+  if (!user || !sessionToken) return json(cors, 401, { error: 'Sign in to use the Run of Service.' })
 
   let body: Record<string, unknown>
   try {
@@ -396,7 +396,7 @@ Deno.serve(async request => {
 
       const { data: item } = await supabase.from('ros_items').select('pco_item_id')
         .eq('event_id', eventId).eq('pco_item_id', itemId).maybeSingle()
-      if (!item) return json(cors, 404, { error: 'That item is not in this run of show.' })
+      if (!item) return json(cors, 404, { error: 'That item is not in this run of service.' })
 
       if (value.trim() === '') {
         const { error } = await supabase.from('ros_cells').delete()
@@ -478,6 +478,6 @@ Deno.serve(async request => {
     return json(cors, 400, { error: `Unknown action "${action}"` })
   } catch (error) {
     console.error('run-of-show', action, error)
-    return json(cors, 500, { error: error instanceof Error ? error.message : 'Run of Show request failed' })
+    return json(cors, 500, { error: error instanceof Error ? error.message : 'Run of Service request failed' })
   }
 })
