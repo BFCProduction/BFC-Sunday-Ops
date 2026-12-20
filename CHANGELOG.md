@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-20 — PCO note columns link up on their own and can be edited
+
+- **No setup needed.** A Run of Service role column whose name matches a Planning Center note category (e.g. Graphics) now *is* that PCO note column automatically, so the separate "PCO: Graphics" column goes away and edits save to PCO. The Settings field still overrides (for a column named differently from its PCO category).
+- **PCO note columns with no matching column** (e.g. "PCO: Lyrics") can be edited by admins; edits save to Planning Center the same way (editor's own PCO login, conflict check first). Everyone else still sees them read-only.
+- The sync now reads the service type's note categories from PCO (`item_note_categories`) and keeps them in **`ros_note_categories`** (migration `077`), so a column links even on a plan where that category has no notes yet.
+- `run-of-show`: `load` returns each column's effective `pco_note_category` and `can_edit_pco_notes`; new `save_note` action (admins, or someone who can edit a column linked to that category); `columns` suggests synced categories.
+- Test: `effectiveNoteCategory` in `run-of-show/logic_test.ts`.
+
 ## 2026-12-20 — Run of Service: role columns can be a PCO note category, edited both ways
 
 - **Link a column to a PCO note category** (Settings → Run of Service → "Linked Planning Center note category", suggestions from categories seen on recent plans). Graphics is the first use: the Graphics column now shows each item's PCO Graphics note, and the separate read-only "PCO: Graphics" column goes away. One live column per category.

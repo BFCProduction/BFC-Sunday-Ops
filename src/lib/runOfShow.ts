@@ -46,6 +46,12 @@ export const savePcoNoteCell = (token: string, eventId: string, itemId: string, 
     action: 'save_cell', event_id: eventId, pco_item_id: itemId, column_id: columnId, value, expected,
   }).then(r => r.note)
 
+/** Save a PCO note category that no role column is linked to (admins). */
+export const savePcoNote = (token: string, eventId: string, itemId: string, category: string, value: string, expected: string) =>
+  call<{ note: { category: string; value: string } }>(token, {
+    action: 'save_note', event_id: eventId, pco_item_id: itemId, category, value, expected,
+  }).then(r => r.note)
+
 export const saveRosPrefs = (token: string, prefs: RosPrefs) =>
   call<{ prefs: RosPrefs }>(token, { action: 'save_prefs', ...prefs }).then(r => r.prefs)
 

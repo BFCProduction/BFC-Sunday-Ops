@@ -65,6 +65,8 @@ export interface RosLoadResult {
   sync_error:      string | null
   reauth_required: boolean
   is_admin:        boolean
+  /** May edit PCO note columns that no role column is linked to (admins). */
+  can_edit_pco_notes?: boolean
   last_seen_at:    string | null
   my_positions:    string[]
   items:           RosItem[]

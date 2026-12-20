@@ -18,7 +18,7 @@ export const releaseNotes: ReleaseNote[] = [
       'Edits save to Planning Center with your own PCO login, so you need edit access to the plan in PCO.',
       'Changes made in PCO show up within 2 minutes.',
       'If someone changes the same note in PCO while you type, Sunday Ops tells you instead of overwriting it.',
-      'Admins link a column to a PCO note category in Settings → Run of Service.',
+      'Columns with the same name as a PCO note category (like Graphics) link up on their own. Admins can also edit other PCO note columns, like Lyrics.',
     ],
   },
   {

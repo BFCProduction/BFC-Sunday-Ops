@@ -73,8 +73,9 @@ function ColumnRow({ column, known, categories, first, last, onSaved, onMove }: 
         {categories.map(name => <option key={name} value={name} />)}
       </datalist>
       <p className="mt-1 text-xs text-gray-500">
-        When set, this column shows that PCO note on each item, and edits save to Planning Center with the editor's own
-        PCO login (they need edit access to the plan in PCO). Changes made in PCO show up within 2 minutes.
+        Leave blank to link automatically when Planning Center has a note category with the same name as this column
+        (e.g. Graphics). A linked column shows that PCO note on each item, and edits save to Planning Center with the
+        editor's own PCO login (they need edit access to the plan in PCO). Changes made in PCO show up within 2 minutes.
       </p>
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       <div className="mt-2 flex items-center gap-2">

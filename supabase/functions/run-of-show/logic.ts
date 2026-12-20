@@ -309,3 +309,17 @@ export function cleanCategory(value: unknown): string | null | undefined {
   const trimmed = value.trim().slice(0, 80)
   return trimmed || null
 }
+
+/**
+ * The PCO note category a role column stands for: the one an admin set, or
+ * else a PCO category with the same name as the column (so a "Graphics"
+ * column is the PCO Graphics notes without setup). Null = Sunday Ops cells.
+ */
+export function effectiveNoteCategory(
+  column: { name: string; pco_note_category: string | null },
+  categories: string[],
+): string | null {
+  if (column.pco_note_category?.trim()) return column.pco_note_category.trim()
+  const wanted = noteKey(column.name)
+  return categories.find(category => noteKey(category) === wanted) ?? null
+}
