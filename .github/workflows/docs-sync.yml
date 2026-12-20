@@ -1,4 +1,6 @@
 name: Production Docs Sync
+# Copies each upcoming event's Drive docs into its Docs tab. Folders are set
+# per event type in Settings > Docs (and per event on its Docs tab).
 on:
   schedule:
     # Every hour, every day, off the top of the hour: GitHub drops many
@@ -6,6 +8,11 @@ on:
     # exits cleanly if there's nothing new.
     - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview only: list what would be copied or removed, write nothing'
+        type: boolean
+        default: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -28,7 +35,7 @@ jobs:
         run: |
           attempt=1
           max_attempts=3
-          until node scripts/sync-production-docs.js; do
+          until node scripts/sync-production-docs.js $DRY_RUN_FLAG; do
             if [ "$attempt" -ge "$max_attempts" ]; then
               echo "Sync failed after $attempt attempts."
               exit 1
@@ -38,10 +45,9 @@ jobs:
             attempt=$((attempt + 1))
           done
         env:
+          DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '' }}
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL }}
           GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          # Optional override if the folder ID ever changes:
-          # DRIVE_PRODUCTION_DOCS_FOLDER_ID: ${{ secrets.DRIVE_PRODUCTION_DOCS_FOLDER_ID }}

@@ -1,4 +1,4 @@
-import { Home, ClipboardCheck, AlertTriangle, BarChart2, ListOrdered, FolderOpen } from 'lucide-react'
+import { ClipboardCheck, AlertTriangle, BarChart2, ListOrdered, FolderOpen } from 'lucide-react'
 
 type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks' | 'rundown'
 
@@ -9,10 +9,10 @@ interface MobileTabsProps {
   includeInAnalytics?: boolean
 }
 
+// Five tabs fit a small phone. Home is the BFC Production logo in the header.
 const tabs = [
-  { id: 'home'       as Screen, label: 'Home',       icon: Home            },
-  { id: 'dashboard'  as Screen, label: 'ROS',        icon: ListOrdered     },
-  { id: 'docs'       as Screen, label: 'Modules',    icon: FolderOpen      },
+  { id: 'dashboard'  as Screen, label: 'Run of Service', icon: ListOrdered },
+  { id: 'docs'       as Screen, label: 'Docs',       icon: FolderOpen      },
   { id: 'checklist'  as Screen, label: 'Check',      icon: ClipboardCheck  },
   { id: 'issues'     as Screen, label: 'Issues',     icon: AlertTriangle   },
   { id: 'data'       as Screen, label: 'Data',       icon: BarChart2       },
@@ -26,7 +26,7 @@ export function MobileTabs({ active, setActive, issueCount, includeInAnalytics =
       style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
     >
       <nav
-        className="flex items-center justify-around w-[calc(100%-16px)] max-w-md rounded-full px-2 py-2"
+        className="flex items-start justify-around w-[calc(100%-16px)] max-w-md rounded-full px-2 py-2"
         style={{
           background: 'var(--frame)',
           boxShadow: '0 4px 24px rgba(0,0,0,0.18), 0 1.5px 6px rgba(0,0,0,0.12)',
@@ -45,7 +45,7 @@ export function MobileTabs({ active, setActive, issueCount, includeInAnalytics =
                 className={`w-5 h-5 ${isActive ? 'text-white' : 'text-gray-500'}`}
                 strokeWidth={isActive ? 2.2 : 1.8}
               />
-              <span className={`text-xs font-medium mt-0.5 ${isActive ? 'text-white' : 'text-gray-500'}`}>
+              <span className={`max-w-full text-center leading-tight text-xs font-medium mt-0.5 ${isActive ? 'text-white' : 'text-gray-500'}`}>
                 {tab.label}
               </span>
               {isActive && (

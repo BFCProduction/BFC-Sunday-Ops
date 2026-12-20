@@ -10,6 +10,19 @@ export const changelogUrl = 'https://github.com/bfcproduction/BFC-Sunday-Ops/blo
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    date: 'Dec 20, 2026',
+    label: 'Docs',
+    title: 'Modules is now Docs',
+    summary: 'The Docs tab opens straight to the event’s stage plot, input list and run sheets, copied from that event type’s Drive folder.',
+    points: [
+      'Files named 2026.12.20.1 go to the first service and .2 to the second. Files with no number go to every service that day.',
+      'If a file is replaced in Drive, the app picks up the new version within the hour.',
+      'Past events keep the files they had that week, so you can always look back.',
+      'Celebrate Recovery, BFC Students and BFC College can use their own folders. A special event can point at its own folder from its Docs tab.',
+      'On phones the bottom bar has five tabs. Tap the BFC Production logo to go Home.',
+    ],
+  },
+  {
     date: 'Dec 19, 2026',
     label: 'Run of Service',
     title: 'Run of Service is now a rundown with role columns',

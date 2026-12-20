@@ -39,8 +39,10 @@ export interface ModuleConfiguration {
   service_types: Array<{
     id: string
     name: string
+    slug: string
     pco_service_type_id: string | null
     pco_folder_id: string | null
+    docs_drive_folder_id: string | null
   }>
 }
 
@@ -148,4 +150,22 @@ export function reorderModules(sessionToken: string, orderedIds: string[]) {
   return moduleRequest<{ ok: true }>(sessionToken, {
     body: { action: 'reorder', ordered_ids: orderedIds },
   })
+}
+
+/** Settings > Docs: the Drive folder an event type's docs come from. `folder` is a pasted link; '' clears it. */
+export function setServiceTypeDocsFolder(sessionToken: string, serviceTypeId: string, folder: string) {
+  return moduleRequest<{ service_type: { id: string; docs_drive_folder_id: string | null } }>(sessionToken, {
+    body: { action: 'set_service_type_docs_folder', service_type_id: serviceTypeId, folder },
+  })
+}
+
+/** Docs tab: one event's own Drive folder, replacing its event type's folder. '' clears it. */
+export function setEventDocsFolder(sessionToken: string, eventId: string, folder: string) {
+  return moduleRequest<{ event: { id: string; docs_drive_folder_id: string | null } }>(sessionToken, {
+    body: { action: 'set_event_docs_folder', event_id: eventId, folder },
+  })
+}
+
+export function driveFolderUrl(folderId: string) {
+  return `https://drive.google.com/drive/folders/${folderId}`
 }

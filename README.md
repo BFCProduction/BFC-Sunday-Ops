@@ -39,8 +39,9 @@ The exact Phase 1–3 implementation, production data reconciliation, security p
 - **Run of Service** (`src/screens/RunOfShow.tsx`, edge function `run-of-show`, Dec 2026; called "Run of Show" before Dec 19, and code/table names still use `ros`/`run-of-show`) — shown on Event Overview in place of the old PCO card; the full-page view at `#/run-of-show/<id>` still works for old links. A Rundown Studio-style grid of the PCO plan with crew role columns. PCO owns items and order (copied into `ros_items` on open and every 2 minutes while open; never edited here). Role columns (`ros_columns`) are mapped in Settings → Run of Service to PCO team positions; people scheduled on that event's plan in a column's positions can edit it, admins can edit any column, everyone can read all. Cells (`ros_cells`) are keyed by PCO item id so notes follow reorders and renames; other people's edits arrive by 20-second polling (the app's custom sessions can't use Supabase Realtime with RLS). Each person reorders/hides columns for themselves (`ros_user_prefs`). PCO item-note categories appear as read-only columns. Items changed in PCO since the person last opened the rundown (`ros_event_views`) are tagged (Added, Moved, Renamed, Length, Description/PCO notes edited) and removed items are listed; notes on a removed item are kept and return if the item comes back (same PCO id, or same title in the same plan). During the service it marks the current item with a countdown and dims finished ones, estimated from planned times (`src/lib/rosNow.ts`)
 - **PCO sync** — updates existing manually-created events with PCO plan metadata (name, date); no longer auto-creates Sunday Ops events
 - **URL routing** — the screen and event live in the URL hash (`#/checklist/<event-id>`), so refresh, back/forward and shared links work; without a hash the app restores the device's last route from the past 6 hours, else opens Home (`src/lib/route.ts`)
-- **Mobile floating pill nav** — bottom navigation on mobile is a black floating pill (the shared `--frame` colour) with white active state and a white dot indicator. Tabs: Home, ROS (Event Overview with the Run of Show), Modules, Check, Issues, Data
-- **Event and Workbook Modules** — live operational documents owned by exactly one Event or Workbook. Desktop uses owner/module tabs; mobile uses accordions. Managers can add, rename, reorder, archive, restore, and apply PCO-folder defaults without deleting module contents.
+- **Mobile floating pill nav** — bottom navigation on mobile is a black floating pill (the shared `--frame` colour) with white active state and a white dot indicator. Five tabs: Run of Service (Event Overview), Docs, Check, Issues, Data. Home is the BFC Production logo in the header.
+- **Docs tab** (`#/docs/<event-id>`, formerly Modules) — opens straight to the event's production documents. Upcoming events follow their Drive folder (event type folder from Settings → Docs, or the event's own folder); the banner links to it. Once the event's date has passed, the tab says the files are kept as they were that week. Managers can point a special event at its own folder (paste a Drive link) or add a file by hand. Crew, Supplies, Intercom and Input List modules are added from Workbooks now; an event that already has one shows it under "Other modules on this event".
+- **Event and Workbook Modules** — live operational documents owned by exactly one Event or Workbook, managed from the Workbook's Modules tab. Desktop uses owner/module tabs; mobile uses accordions. Managers can add, rename, reorder, archive, restore, and apply PCO-folder defaults without deleting module contents.
 - **Production Documents module** — Event- or Workbook-owned stage plots, input lists, run sheets, and other files; Google Drive auto-sync via a service account + filename convention; signed PDF uploads or Drive/Sheets links for signed-in users; Manager-only deletion; document-type tabs open the active document directly, with a compact selector when a type contains multiple files.
 - **Workbooks** — a scheduling layer above events for multi-event / multi-day productions (conferences, assemblies). Reachable from the sidebar, mobile nav, and Home. Schedule/configuration writes remain gated while every signed-in user can edit live module content and Managers/Admins organize modules. Includes:
   - **Workbook library + focused workspace** — Workbooks opens to a dedicated library for choosing or creating a production. Opening a workbook uses the full content width, with an **All Workbooks** control to return to the library instead of a permanent workbook-switching rail.
@@ -594,29 +595,34 @@ create policy "allow public deletes" on storage.objects
 
 4. Run migration `034_production_docs.sql` to create the `production_docs` table.
 
-#### Drive sync setup
+#### Drive sync setup (Docs tab)
 
-The `docs-sync.yml` workflow uses a Google service account to read the `01 Sunday Mornings` subfolder inside the BFC production docs parent folder. Required secrets:
+`scripts/sync-production-docs.js` (workflow `docs-sync.yml`, hourly at :23) copies Drive files into each upcoming event's Docs tab (its Production Documents module, created if missing). Required secrets:
 
 - `GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL`
 - `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`
 
-The service account must have at least **Viewer** access to the `00 Production Documents for this week` parent folder. The folder ID is hard-coded in `scripts/sync-production-docs.js` and can be overridden via the `DRIVE_PRODUCTION_DOCS_FOLDER_ID` environment variable.
+**Where files come from.** Each event type links to a Drive folder by folder ID (`service_types.docs_drive_folder_id`, set in **Settings → Docs**, Admin), so renaming a folder never breaks it. Migration 074 links Sunday 9:00 and 11:00 to `01 Sunday Mornings`, Celebrate Recovery to `03 Celebrate Recovery`, BFC Students to `04 BFC Students` and BFC College to `05 BFC College` (all inside `00 Prod Doc This Week`). One event can use its own folder instead (`events.docs_drive_folder_id`, set from the event's Docs tab, Manager), for special events kept in `05 Events`; then every supported file in that folder goes to that event. Both are saved through the `module-admin` edge function (`set_service_type_docs_folder`, `set_event_docs_folder`), which accepts a pasted folder link.
 
-Files must follow the BFC filename convention to be picked up by the sync:
+The service account (`sunday-ops-sync@sunday-op-docs.iam.gserviceaccount.com`) needs Viewer access to each folder. "Anyone with the link can view" counts (that's how the four ministry folders are shared). `05 Events` is shared with named people only, so share it (or the event's folder) with the service account before pointing an event at it. A shortcut to a private file, like the `Sunday Mornings - IO` sheet, needs that file shared too; without it Drive answers "File not found" and the run says so.
+
+**Names** (`scripts/lib/docs-matching.js`, tests in `tests/docsMatching.test.ts`):
 
 ```
-YYYY.MM.DD.S - Description[.ext]   → service-specific  (S=1 → 9am, S=2 → 11am)
-YYYY.MM.DD - Description[.ext]     → all services on that date
+YYYY.MM.DD.N - Description[.ext]   → the Nth service that day of the folder's event types (by start time: .1 = 9:00, .2 = 11:00)
+YYYY.MM.DD - Description[.ext]     → every service of those types that day (Celebrate Recovery, Students, College)
+<Anything> - IO                    → standing input-list sheet; goes to the next event date, re-copied when edited
 ```
 
-One exception: the standing input list sheet named exactly **Sunday Mornings - IO** has no date in its name. The sync attaches it to the upcoming Sunday (today if it is Sunday, America/Chicago) for both services, and re-syncs it whenever the Drive file has been modified since its last sync.
+Undated files inside a dated subfolder (`2026.11.29`, `2026.04.03-05 - Holy Week`) take that folder's date. Subfolders and shortcuts (to files or whole folders) are followed two levels down. In an event's own folder, a `.N` file only matters when several events that day share the folder. A Google Sheet shared by several services is exported one tab per service (tabs matched by start time, like "9am" or "11:00"), otherwise as one PDF.
 
-The folder only holds a **shortcut** to that sheet; the sheet itself lives elsewhere and is private, so it must be shared (Viewer) with the service account directly (`sunday-ops-sync@sunday-op-docs.iam.gserviceaccount.com`). Without that, Drive answers "File not found" and the run fails with a message saying so. A file that fails no longer stops the rest of the folder from syncing; the run still fails at the end so GitHub emails it.
+**What gets copied.** PDFs, images and Google Docs/Sheets/Slides (exported as PDF) up to 50 MB. Set designs, video, audio and backups stay in Drive. Doc type comes from the name: "Stage Plot", "Input List" / "IO", "Run Sheet", otherwise "Other".
 
-Synced files land in the event's **Production Documents** module (created if missing), which is where they show up under the event's Modules.
-
-Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "Run Sheet", or "Other".
+**Changes and history.**
+- A file whose Drive copy is newer than the app's copy is copied again (same storage path; the viewer adds a version stamp so phones don't show a cached copy).
+- A file taken out of Drive is removed from events **after** today. Today's event only gains or updates files, because crews clear the folder on Sunday afternoon.
+- **Past events are frozen**: the sync only reads events dated today or later (America/Chicago), so an event's copy never changes after its date. That frozen copy is its history in the app. The Drive archive (`01 Prod Doc Archive`, made by Alan's "Copy Prod Docs to Archive" Apps Script) is separate and unchanged.
+- Manual run: Actions → Production Docs Sync → Run workflow; tick **dry_run** to list what would be copied or removed without writing.
 
 ## GitHub Workflows
 
@@ -626,7 +632,7 @@ Doc type is inferred from the description: "Stage Plot", "Input List" / "IO", "R
 - `sunday-analytics.yml`: runs the RESI Playwright importer on Sundays at 19:00 UTC and uploads downloaded CSV / debug screenshot artifacts when present. Pinned to `ubuntu-24.04` for Playwright. A manual run accepts an optional `date` (YYYY-MM-DD) to backfill one Sunday.
 - `weather-import.yml`: runs every 5 minutes **on Sundays only** and imports weather once the configured day/time has passed
 - `weather-backfill.yml`: manual only; fills missing weather in `weather` and `service_records` from Open-Meteo's archive
-- `docs-sync.yml`: runs every hour at :23 (GitHub drops many top-of-the-hour schedules) and syncs production docs from the Google Drive `01 Sunday Mornings` folder into Supabase Storage; exits cleanly if there is nothing new
+- `docs-sync.yml`: runs every hour at :23 (GitHub drops many top-of-the-hour schedules) and copies each upcoming event's Drive docs into its Docs tab (see **Drive sync setup**); a manual run accepts `dry_run`
 - `attendance-sheet-sync.yml`: Monday and Thursday 14:00 UTC (8 AM CST); runs `scripts/sync-attendance-sheet.js` to copy recent Sundays into the attendance Google Sheet (see **Attendance Sheet Sync**). The Monday run first runs `scripts/fetch-youtube.js` for last Sunday's YouTube views (see **YouTube Views Import**). The Thursday run fails when a Sunday in the window is still missing numbers, so GitHub emails a failure notice. A manual run accepts `since` (YYYY-MM-DD), `youtube` (read YouTube views first, at the current count) and `dry_run`.
 - `workflow-keepalive.yml`: monthly; re-enables the scheduled workflows so GitHub's 60-day inactivity rule cannot silently turn them off
 
