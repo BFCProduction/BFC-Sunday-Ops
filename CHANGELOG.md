@@ -7,7 +7,7 @@
 - **PCO edits come back** on the regular re-check (open, every 2 minutes, returning to the page). Our own edits update the saved copy, so they aren't flagged as PCO changes.
 - **Both sides at once:** before writing, the function reads the note from PCO and compares it with the text the person started from. If PCO changed in between, nothing is written, the person's text stays in the box with a message, and the page pulls PCO's version (Esc shows it; saving again replaces it on purpose). Items with more than one note in the category must be edited in PCO.
 - `run-of-show`: `save_cell` takes `expected` for linked columns; `save_column` takes `pco_note_category` (only changed when sent; duplicates refused); `columns` returns `known_note_categories`. Sync stores PCO note ids and the service type the plan was found under.
-- **Migration `076_ros_pco_note_columns`**: `ros_columns.pco_note_category` (+ unique per live category), `ros_items.pco_note_ids jsonb`, `ros_items.pco_service_type_id`. Apply before deploying the function.
+- **Migration `20261220161702_076_ros_pco_note_columns.sql`** (applied to production 2026-12-20, file renamed to match): `ros_columns.pco_note_category` (+ unique per live category), `ros_items.pco_note_ids jsonb`, `ros_items.pco_service_type_id`. `run-of-show` v3 deployed the same morning (includes the pre-service start-time fix).
 - Tests: `run-of-show/logic_test.ts` (note ids by category, conflict compare, category cleaning), `tests/runOfShow.test.ts` (linked column replaces the PCO column). Writing to PCO itself is untested here (Planning Center isn't reachable from the build machine); first real test is a live plan.
 ## 2026-12-20 — Run of Service: pre-service items get their real start times
 
