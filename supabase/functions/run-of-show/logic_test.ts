@@ -38,6 +38,16 @@ Deno.test('computeStartTimes: pre-service counts back, rest counts forward', () 
   assertEquals(starts.get('b'), '2026-12-20T16:01:00.000Z')
   assertEquals(starts.get('post'), '2026-12-20T16:03:00.000Z')
   assertEquals(computeStartTimes([item('a', 60, null)], []).size, 0)
+
+  // What PCO actually sends: "pre" / "during" / "post".
+  const pco = computeStartTimes(
+    [item('prayer', 1800, 'pre'), item('online', 0, 'pre'), item('bumper', 60, 'during'), item('after', 60, 'post')],
+    [{ starts_at: '2026-12-20T15:00:00Z', time_type: 'service' }],
+  )
+  assertEquals(pco.get('prayer'), '2026-12-20T14:30:00.000Z')
+  assertEquals(pco.get('online'), '2026-12-20T15:00:00.000Z')
+  assertEquals(pco.get('bumper'), '2026-12-20T15:00:00.000Z')
+  assertEquals(pco.get('after'), '2026-12-20T15:01:00.000Z')
 })
 
 Deno.test('notesByCategory joins repeats and skips blanks', () => {

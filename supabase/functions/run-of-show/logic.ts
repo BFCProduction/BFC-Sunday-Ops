@@ -59,6 +59,18 @@ export function editableColumnIds(
 }
 
 /**
+ * PCO's Item.service_position is "pre", "during" or "post". Older code here
+ * looked for "pre_service"/"post_service", which PCO never sends, so pre-service
+ * items were timed from the service start. Accept both spellings.
+ */
+export function servicePhase(position: string | null): 'pre' | 'during' | 'post' {
+  const value = (position ?? '').toLowerCase()
+  if (value === 'pre' || value === 'pre_service') return 'pre'
+  if (value === 'post' || value === 'post_service') return 'post'
+  return 'during'
+}
+
+/**
  * Planned start time of each item. Pre-service items count back from the
  * service start; service and post-service items count forward from it.
  */
@@ -71,9 +83,9 @@ export function computeStartTimes(items: PcoItemInput[], planTimes: PlanTimeInpu
   if (Number.isNaN(startMs)) return result
 
   const lengthMs = (item: PcoItemInput) => (item.length ?? 0) * 1000
-  const pre = items.filter(i => i.service_position === 'pre_service')
-  const main = items.filter(i => i.service_position !== 'pre_service' && i.service_position !== 'post_service')
-  const post = items.filter(i => i.service_position === 'post_service')
+  const pre = items.filter(i => servicePhase(i.service_position) === 'pre')
+  const main = items.filter(i => servicePhase(i.service_position) === 'during')
+  const post = items.filter(i => servicePhase(i.service_position) === 'post')
 
   let cursor = startMs - pre.reduce((sum, item) => sum + lengthMs(item), 0)
   for (const item of pre) {
