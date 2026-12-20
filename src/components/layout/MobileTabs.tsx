@@ -1,6 +1,6 @@
-import { ClipboardCheck, AlertTriangle, BarChart2, ListOrdered, FolderOpen } from 'lucide-react'
+import { ClipboardCheck, AlertTriangle, BarChart2, ListOrdered, FolderOpen, Clock } from 'lucide-react'
 
-type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks' | 'rundown'
+type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks' | 'rundown' | 'schedule'
 
 interface MobileTabsProps {
   active: Screen
@@ -9,11 +9,13 @@ interface MobileTabsProps {
   includeInAnalytics?: boolean
 }
 
-// Five tabs fit a small phone. Home is the BFC Production logo in the header.
+// Six tabs with one-word labels so they fit a small phone. Home is the BFC
+// Production logo in the header. Desktop (Sidebar) uses the full names.
 const tabs = [
-  { id: 'dashboard'  as Screen, label: 'Run of Service', icon: ListOrdered },
+  { id: 'dashboard'  as Screen, label: 'Service',    icon: ListOrdered     },
+  { id: 'schedule'   as Screen, label: 'Schedule',   icon: Clock           },
   { id: 'docs'       as Screen, label: 'Docs',       icon: FolderOpen      },
-  { id: 'checklist'  as Screen, label: 'Check',      icon: ClipboardCheck  },
+  { id: 'checklist'  as Screen, label: 'Checklist',  icon: ClipboardCheck  },
   { id: 'issues'     as Screen, label: 'Issues',     icon: AlertTriangle   },
   { id: 'data'       as Screen, label: 'Data',       icon: BarChart2       },
 ]

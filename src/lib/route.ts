@@ -6,7 +6,7 @@
 // can be shared. GitHub Pages serves one index.html, so the hash is the only
 // part of the URL the app can own without server rewrites.
 
-export const SCREENS = ['home', 'dashboard', 'checklist', 'issues', 'data', 'settings', 'docs', 'workbooks', 'rundown'] as const
+export const SCREENS = ['home', 'dashboard', 'checklist', 'issues', 'data', 'settings', 'docs', 'workbooks', 'rundown', 'schedule'] as const
 export type Screen = typeof SCREENS[number]
 
 export interface Route {
@@ -25,6 +25,7 @@ const SEGMENT: Record<Screen, string> = {
   docs:      'modules',
   workbooks: 'workbooks',
   rundown:   'run-of-show',
+  schedule:  'schedule',
   settings:  'settings',
 }
 
@@ -33,7 +34,7 @@ const SCREEN_BY_SEGMENT = Object.fromEntries(
 ) as Record<string, Screen>
 
 /** Screens that show one event; their URL carries the event id. */
-export const EVENT_SCREENS: ReadonlySet<Screen> = new Set(['dashboard', 'rundown', 'checklist', 'issues', 'data', 'docs'])
+export const EVENT_SCREENS: ReadonlySet<Screen> = new Set(['dashboard', 'rundown', 'schedule', 'checklist', 'issues', 'data', 'docs'])
 
 const EVENT_ID_PATTERN = /^[0-9a-f-]{8,64}$/i
 

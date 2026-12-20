@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — Event opens to the Run of Service; Schedule tab; readiness on Checklist
+
+- **Event Overview is now just the Run of Service.** `Dashboard.tsx` renders the full rundown (`RunOfShow`), with a red banner above it only when High/Critical issues are open. The `#/overview/<id>` URL is unchanged, so old links still work.
+- **Schedule tab** (`src/screens/Schedule.tsx`, route `#/schedule/<id>`): the PCO plan times that used to sit beside the rundown, full width, with the standard Sunday times when PCO has none. Only one item is marked NOW at a time (the latest one that has started); before, two overlapping items could both show NOW.
+- **Department readiness moved to the Checklist** page: overall and per-department progress for every item, above the sections. Tapping a department filters the list to it; tap again for All. Hidden in edit mode.
+- **Six tabs.** Desktop sidebar: Run of Service, Schedule, Docs, Checklist, Issue Log, Event Data. Phone bar: Service, Schedule, Docs, Checklist, Issues, Data (checked at 360 px wide).
+
 ## 2026-12-20 — Modules becomes Docs, with a Drive folder per event type
 
 - **Docs tab** (was Modules). It opens straight to the event's documents (`src/screens/EventDocs.tsx`, replacing `EventModules.tsx`) and starts on the first kind of document the event has. A banner says where the files come from (linked Drive folder) or, once the event's date has passed, that they're kept as they were that week. Managers can point one event at its own Drive folder or add a file by hand. Crew, Supplies, Intercom and Input List are added from Workbooks now; events that already have one show it under "Other modules on this event".

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  Home, LayoutDashboard, ClipboardCheck, AlertTriangle,
+  Home, ListOrdered, Clock, ClipboardCheck, AlertTriangle,
   BarChart2, Calendar, Radio, BookOpen, ExternalLink,
   Settings, ChevronLeft, ChevronRight, RotateCcw,
   CalendarDays, ChevronDown, Plus, FolderOpen, List,
@@ -15,7 +15,7 @@ import { loadAllSessions } from '../../lib/supabase'
 import { useSunday } from '../../context/SundayContext'
 import type { Session } from '../../types'
 
-type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks' | 'rundown'
+type Screen = 'home' | 'dashboard' | 'checklist' | 'issues' | 'data' | 'settings' | 'docs' | 'workbooks' | 'rundown' | 'schedule'
 
 interface SidebarProps {
   active: Screen
@@ -26,7 +26,8 @@ interface SidebarProps {
 }
 
 const eventNavItems = [
-  { id: 'dashboard'   as Screen, label: 'Event Overview', icon: LayoutDashboard },
+  { id: 'dashboard'   as Screen, label: 'Run of Service', icon: ListOrdered     },
+  { id: 'schedule'    as Screen, label: 'Schedule',        icon: Clock           },
   { id: 'docs'        as Screen, label: 'Docs',            icon: FolderOpen      },
   { id: 'checklist'   as Screen, label: 'Checklist',       icon: ClipboardCheck  },
   { id: 'issues'      as Screen, label: 'Issue Log',       icon: AlertTriangle   },
