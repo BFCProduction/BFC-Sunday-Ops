@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Migration 077 file renamed to its production version
+
+- Renamed `20261220163500_077_ros_note_categories.sql` to `20261220164036_077_ros_note_categories.sql` to match the version recorded in production. No schema change.
+
 ## 2026-12-20 — PCO note columns link up on their own and can be edited
 
 - **No setup needed.** A Run of Service role column whose name matches a Planning Center note category (e.g. Graphics) now *is* that PCO note column automatically, so the separate "PCO: Graphics" column goes away and edits save to PCO. The Settings field still overrides (for a column named differently from its PCO category).
