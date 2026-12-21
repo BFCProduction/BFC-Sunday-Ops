@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Attendance sheet sync: schedule moved off the top of the hour, Monday backup run
+
+- **Fix:** the Monday Dec 21 sync never started (GitHub drops many `:00` scheduled runs; the Dec 17 Thursday run was 4h45m late), so Dec 20 wasn't in the Stream Analytics Master sheet. Ran it by hand (YouTube views 495 / 155, Attendance rows 730-731 added).
+- `attendance-sheet-sync.yml` now runs Monday and Thursday at 14:23 UTC (8:23 AM CST) and adds a backup Monday run at 17:23 UTC that also reads YouTube views. Repeats are harmless: the sync only fills blank cells, so the first run that lands sets the sheet's YouTube views.
+
 ## 2026-12-20 — Migration 077 file renamed to its production version
 
 - Renamed `20261220163500_077_ros_note_categories.sql` to `20261220164036_077_ros_note_categories.sql` to match the version recorded in production. No schema change.

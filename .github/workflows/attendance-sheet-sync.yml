@@ -4,14 +4,22 @@ name: Attendance Sheet Sync
 # Master" sheet: adds missing Attendance rows, fills empty cells, and refreshes
 # the "Sunday Ops" tab. See scripts/sync-attendance-sheet.js.
 # On Mondays it first reads last Sunday's YouTube views (scripts/fetch-youtube.js),
-# so the views in the sheet are always the 8 AM Monday count.
+# so the views in the sheet are the first Monday-morning count.
+#
+# Times are at :23, not :00: GitHub drops or delays many top-of-the-hour
+# scheduled runs (the Dec 21, 2026 Monday run never started; the Dec 17
+# Thursday run started 4h45m late). The second Monday run is a backup in case
+# the first is dropped. Both are safe to repeat: the sheet only gets blank
+# cells filled, so whichever run lands first sets the YouTube views.
 on:
   schedule:
-    # Monday 8:00 AM CST / 9:00 AM CDT: read YouTube views, add last Sunday's rows.
-    - cron: '0 14 * * 1'
-    # Thursday 8:00 AM CST / 9:00 AM CDT: sync again, and fail (GitHub emails
+    # Monday 8:23 AM CST: read YouTube views, add last Sunday's rows.
+    - cron: '23 14 * * 1'
+    # Monday 11:23 AM CST: backup of the run above.
+    - cron: '23 17 * * 1'
+    # Thursday 8:23 AM CST: sync again, and fail (GitHub emails
     # the failure) if any Sunday in the window is still missing numbers.
-    - cron: '0 14 * * 4'
+    - cron: '23 14 * * 4'
   workflow_dispatch:
     inputs:
       since:
@@ -19,7 +27,7 @@ on:
         required: false
         type: string
       youtube:
-        description: 'Read YouTube views for last Sunday first (uses the current count, not the Monday 8 AM one).'
+        description: 'Read YouTube views for last Sunday first (uses the current count).'
         required: false
         type: boolean
         default: false
@@ -43,9 +51,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      # Monday only: Thursday's count would be later than the 8 AM Monday cutoff.
+      # Monday only: Thursday's count would be much later than Monday morning.
       - name: Read last Sunday's YouTube views
-        if: github.event.schedule == '0 14 * * 1' || inputs.youtube
+        if: github.event.schedule == '23 14 * * 1' || github.event.schedule == '23 17 * * 1' || inputs.youtube
         run: |
           if [ -z "$YOUTUBE_REFRESH_TOKEN" ]; then
             echo "::warning::YouTube is not connected yet (YOUTUBE_REFRESH_TOKEN secret missing); YouTube views stay hand-entered."
@@ -70,7 +78,7 @@ jobs:
           ARGS=()
           if [ -n "$SINCE" ]; then ARGS+=(--since "$SINCE"); fi
           if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
-          if [ "$SCHEDULE" = "0 14 * * 4" ]; then ARGS+=(--fail-on-gaps); fi
+          if [ "$SCHEDULE" = "23 14 * * 4" ]; then ARGS+=(--fail-on-gaps); fi
           node scripts/sync-attendance-sheet.js "${ARGS[@]}"
         env:
           SINCE: ${{ inputs.since }}
