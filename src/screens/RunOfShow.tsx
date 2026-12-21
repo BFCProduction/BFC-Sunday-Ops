@@ -5,15 +5,15 @@ import {
 import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  AlertTriangle, ArrowDown, ArrowUp, Columns3, Eye, EyeOff, Film, Layers, ListOrdered, Lock, Music, RefreshCw, Type,
+  AlertTriangle, ArrowDown, ArrowUp, Columns3, Play, SkipBack, SkipForward, Square, Eye, EyeOff, Film, Layers, ListOrdered, Lock, Music, RefreshCw, Type,
 } from 'lucide-react'
 import { useSunday } from '../context/SundayContext'
 import { ApiError } from '../lib/adminApi'
 import { useAuth } from '../context/authState'
 import { initiatePCOLogin } from '../lib/pcoAuth'
-import { formatCountdown, getRosLiveState } from '../lib/rosNow'
+import { formatCountdown, getRosLiveState, type RosCue } from '../lib/rosNow'
 import {
-  TITLE_KEY, changeSince, clampColumnWidth, columnWidth, formatBpm, formatLength, loadRosCells, loadRunOfShow,
+  TITLE_KEY, changeSince, clampColumnWidth, columnWidth, formatBpm, formatLength, loadRosCells, loadRunOfShow, setRosLive,
   moveColumn, orderedViewColumns, pcoNoteFor, saveRosCell, savePcoNote as savePcoNoteByCategory, savePcoNoteCell, saveRosPrefs, withPcoNote,
   type RosCell, type RosItem, type RosLoadResult, type RosPrefs, type ViewColumn,
 } from '../lib/runOfShow'
@@ -26,6 +26,7 @@ import {
 // hover) columns for themselves; that view is saved to their account.
 
 const POLL_MS = 20_000            // other people's notes
+const LIVE_POLL_MS = 3_000        // the live item, while a service is running
 const PCO_RECHECK_MS = 2 * 60_000 // Planning Center order, while the page is open
 
 const cellKey = (itemId: string, columnId: string) => `${itemId}|${columnId}`
@@ -279,6 +280,20 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
   // flags don't vanish on the background re-checks.
   const [since, setSince] = useState<string | null>(null)
 
+  // The live item, set by hand. clockOffset lines this device's clock up with
+  // the server's so every screen shows the same countdown.
+  const [cue, setCue] = useState<RosCue | null>(null)
+  const [clockOffset, setClockOffset] = useState(0)
+  const [cueBusy, setCueBusy] = useState(false)
+  const applyLive = useCallback((next: (RosCue & { server_now?: string }) | null | undefined) => {
+    if (!next) return
+    setCue({ item_id: next.item_id, started_at: next.started_at })
+    if (next.server_now) {
+      const server = Date.parse(next.server_now)
+      if (!Number.isNaN(server)) setClockOffset(server - Date.now())
+    }
+  }, [])
+
   const applyCells = useCallback((list: RosCell[]) => {
     setCells(new Map(list.map(cell => [cellKey(cell.pco_item_id, cell.column_id), cell])))
   }, [])
@@ -293,15 +308,16 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
       setData(result)
       if (!quiet) { setPrefs({ ...result.prefs, widths: result.prefs.widths ?? {} }); setSince(prev => prev ?? result.last_seen_at) }
       applyCells(result.cells)
+      applyLive(result.live)
       setCheckedAt(new Date())
     } catch (err) {
       if (!quiet) setError(err instanceof Error ? err.message : 'Could not load the Run of Service.')
     } finally {
       if (!quiet) setLoading(false)
     }
-  }, [sessionToken, activeEventId, applyCells])
+  }, [sessionToken, activeEventId, applyCells, applyLive])
 
-  useEffect(() => { setData(null); setSince(null); void load() }, [load])
+  useEffect(() => { setData(null); setCue(null); setSince(null); void load() }, [load])
 
   // Re-check Planning Center every 2 minutes while the page is open, and
   // whenever someone comes back to it, so a moved item shows up quickly.
@@ -312,7 +328,9 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible) }
   }, [load])
 
-  // Pick up other people's notes every 20 seconds and when the page comes back.
+  // Pick up other people's notes (and the live item) every 20 seconds, every 3
+  // while a service is running so Next shows up on every screen quickly.
+  const running = Boolean(cue?.item_id)
   useEffect(() => {
     if (!sessionToken || !activeEventId) return
     const token = sessionToken
@@ -320,13 +338,14 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
     async function poll() {
       if (document.hidden) return
       try {
-        const list = await loadRosCells(token, eventId)
-        applyCells(list)
+        const result = await loadRosCells(token, eventId)
+        applyCells(result.cells)
+        applyLive(result.live)
       } catch { /* next poll will retry */ }
     }
-    const id = setInterval(poll, POLL_MS)
+    const id = setInterval(poll, running ? LIVE_POLL_MS : POLL_MS)
     return () => clearInterval(id)
-  }, [sessionToken, activeEventId, applyCells])
+  }, [sessionToken, activeEventId, applyCells, applyLive, running])
 
   const viewColumns = useMemo(
     () => data ? orderedViewColumns(data.items, data.columns, prefs) : [],
@@ -419,32 +438,54 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
     return totals
   }, [liveItems])
 
-  // Live position from the clock (estimated from PCO planned times): re-checked
-  // every second during the show window, every 30 seconds otherwise.
-  const [now, setNow] = useState(() => new Date())
+  // Live position, set by hand (Start / Next / Back / End). The countdown
+  // ticks every second while an item is live.
+  const [now, setNow] = useState(() => Date.now())
   const live = useMemo(() => getRosLiveState(liveItems.map(item => ({
-    id: item.pco_item_id, item_type: item.item_type, length: item.length_seconds, computed_starts_at: item.computed_starts_at,
-  })), now), [liveItems, now])
+    id: item.pco_item_id, item_type: item.item_type, length: item.length_seconds,
+  })), cue, now + clockOffset), [liveItems, cue, now, clockOffset])
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), live.live ? 1000 : 30_000)
+    if (!live.live) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [live.live])
+  const canCue = Boolean(data?.can_cue)
+  const titleOf = (id: string | null) => liveItems.find(item => item.pco_item_id === id)?.title ?? ''
+
+  async function cueTo(itemId: string | null) {
+    if (!sessionToken || !activeEventId || cueBusy) return
+    // Show it straight away; the server's answer sets the shared start time.
+    const previous = cue
+    setCue({ item_id: itemId, started_at: new Date(Date.now() + clockOffset).toISOString() })
+    setNow(Date.now())
+    setCueBusy(true)
+    try {
+      applyLive(await setRosLive(sessionToken, activeEventId, itemId))
+    } catch (err) {
+      setCue(previous)
+      setError(err instanceof Error ? err.message : 'Could not move the live item.')
+    } finally {
+      setCueBusy(false)
+    }
+  }
   const totalSeconds = liveItems.reduce((sum, item) => sum + (item.item_type === 'header' ? 0 : item.length_seconds ?? 0), 0)
 
   function nowLine(item: RosItem) {
     if (live.states[item.pco_item_id] !== 'now') return null
-    const pct = live.length > 0 ? Math.min(100, Math.max(0, ((live.length - live.remaining) / live.length) * 100)) : 0
+    const pct = live.length > 0 ? Math.min(100, Math.max(0, (live.elapsed / live.length) * 100)) : 0
+    const over = live.length > 0 && live.remaining < 0
     return (
       <div className="mt-1.5 flex items-center gap-3">
         {live.length > 0 ? (
           <>
-            <span className="text-xl font-bold leading-none tabular-nums text-gray-900">{formatCountdown(live.remaining)}</span>
+            <span className={`text-xl font-bold leading-none tabular-nums ${over ? 'text-red-600' : 'text-gray-900'}`}
+              title={over ? 'Over its planned length' : undefined}>{formatCountdown(live.remaining)}</span>
             <div className="h-1.5 max-w-[8rem] flex-1 overflow-hidden rounded-full bg-gray-200">
-              <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+              <div className={`h-full ${over ? 'bg-red-600' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
             </div>
           </>
         ) : (
-          <span className="text-xs text-gray-500">Now · next in <span className="font-bold tabular-nums text-gray-900">{formatCountdown(live.remaining)}</span></span>
+          <span className="text-xs text-gray-500">Now · <span className="font-bold tabular-nums text-gray-900">{formatCountdown(live.elapsed)}</span></span>
         )}
       </div>
     )
@@ -548,10 +589,48 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
     return <div className={embedded ? '' : 'fade-in'}>{header}<p className="p-5 text-sm text-gray-500">Sign in to see the Run of Service.</p></div>
   }
 
+  // Start / Next / Back / End, for the people running the service.
+  const cueButton = 'inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50 disabled:opacity-40'
+  const cueBar = canCue && liveItems.some(item => item.item_type !== 'header') && (
+    <div className="flex flex-wrap items-center gap-2">
+      {live.live ? (
+        <>
+          <button type="button" className={cueButton} disabled={cueBusy || !live.prevId} onClick={() => void cueTo(live.prevId)}>
+            <SkipBack className="h-4 w-4" />Back
+          </button>
+          <button type="button" disabled={cueBusy || !live.nextId} onClick={() => void cueTo(live.nextId)}
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-40">
+            <SkipForward className="h-4 w-4 flex-shrink-0" />
+            <span className="truncate">{live.nextId ? `Next: ${titleOf(live.nextId)}` : 'Last item'}</span>
+          </button>
+          <button type="button" className={cueButton} disabled={cueBusy} onClick={() => void cueTo(null)}>
+            <Square className="h-4 w-4" />End
+          </button>
+        </>
+      ) : (
+        <button type="button" disabled={cueBusy || !live.nextId} onClick={() => void cueTo(live.nextId)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-40">
+          <Play className="h-4 w-4" />Start service
+        </button>
+      )}
+      <span className="text-xs text-gray-400">{live.live ? 'Or press the play button on any item to jump to it.' : 'Starts the timer on the first item for everyone.'}</span>
+    </div>
+  )
+
+  // Jump straight to an item (skipped or repeated items).
+  const jumpButton = (item: RosItem) => canCue && live.states[item.pco_item_id] !== 'now' && (
+    <button type="button" disabled={cueBusy} onClick={() => void cueTo(item.pco_item_id)}
+      className="flex-shrink-0 rounded p-0.5 text-gray-300 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-40"
+      aria-label={`Make ${item.title} the live item`} title="Make this the live item">
+      <Play className="h-3.5 w-3.5" />
+    </button>
+  )
+
   return (
     <div className={embedded ? 'space-y-3' : 'fade-in'}>
       {header}
       <div className={embedded ? 'space-y-3' : 'space-y-3 p-3 md:p-5'}>
+        {cueBar}
         {error && (
           <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />{error}
@@ -640,12 +719,13 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
                       <td className={`sticky left-0 z-10 px-3 py-2 ${live.states[item.pco_item_id] === 'now' ? 'bg-gray-100 shadow-[inset_3px_0_0_var(--accent)]' : 'bg-white'}`}>
                         <div className="flex items-start gap-2">
                           <span className="pt-1"><ItemIcon type={item.item_type} /></span>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="font-semibold leading-snug text-gray-900">{item.title}</p>
                             {item.description && <p className="mt-0.5 text-xs leading-snug text-gray-500">{item.description}</p>}
                             {flag(item) && <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">{flag(item)}</span>}
                             {nowLine(item)}
                           </div>
+                          {jumpButton(item)}
                         </div>
                       </td>
                       {visible.map(column => (
@@ -676,6 +756,7 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
                       {flag(item) && <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">{flag(item)}</span>}
                       {nowLine(item)}
                     </div>
+                    {jumpButton(item)}
                     {item.key_name && !hidden.has('pco:key') && <span className="text-xs font-semibold text-gray-900">{item.key_name}</span>}
                     {item.bpm && !hidden.has('pco:bpm') && <span className="whitespace-nowrap text-xs tabular-nums text-gray-500">{formatBpm(item.bpm)} BPM</span>}
                     <span className="text-xs tabular-nums text-gray-500">{formatLength(item.length_seconds)}</span>
@@ -695,8 +776,6 @@ export function RunOfShow({ embedded = false }: { embedded?: boolean } = {}) {
             </div>
           </>
         )}
-
-        {live.live && <p className="px-1 text-xs text-gray-400">Live position estimated from planned times.</p>}
 
         {removedItems.length > 0 && (
           <div className="rounded-xl border border-amber-200 bg-white p-4">

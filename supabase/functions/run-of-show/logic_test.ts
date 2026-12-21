@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1'
 import {
-  cleanBpm, cleanCategory, effectiveNoteCategory, cleanKeys, noteChangedSince, noteIdsByCategory, valueForCategory, cleanWidths, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
+  canCue, cleanBpm, cleanCategory, effectiveNoteCategory, cleanKeys, noteChangedSince, noteIdsByCategory, valueForCategory, cleanWidths, cleanPositions, matchReturningItems, computeStartTimes, detectChanges, editableColumnIds, notesByCategory, positionMatches,
 } from './logic.ts'
 
 Deno.test('positionMatches: exact, prefix-less, and team-safe', () => {
@@ -146,4 +146,10 @@ Deno.test('effectiveNoteCategory: explicit link wins, else same-name PCO categor
   assertEquals(effectiveNoteCategory({ name: 'A1', pco_note_category: null }, cats), null)
   assertEquals(effectiveNoteCategory({ name: 'Words', pco_note_category: 'Lyrics' }, cats), 'Lyrics')
   assertEquals(effectiveNoteCategory({ name: 'Graphics', pco_note_category: null }, []), null)
+})
+
+Deno.test('canCue: admins, or anyone scheduled on the plan', () => {
+  assertEquals(canCue(true, []), true)
+  assertEquals(canCue(false, ['Producer']), true)
+  assertEquals(canCue(false, []), false)
 })

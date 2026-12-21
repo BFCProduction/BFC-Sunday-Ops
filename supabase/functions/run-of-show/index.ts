@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { hasAccessLevel, verifyAppSession, type AppSessionUser } from '../_shared/app-auth.ts'
 import { getValidPcoToken, PcoReauthRequiredError, type PcoSessionTokens } from '../_shared/pco-token.ts'
 import {
-  cleanBpm, cleanCategory, effectiveNoteCategory, cleanKeys, cleanPositions, cleanWidths, noteChangedSince, noteIdsByCategory, computeStartTimes, detectChanges, editableColumnIds, matchReturningItems, notesByCategory,
+  canCue, cleanBpm, cleanCategory, effectiveNoteCategory, cleanKeys, cleanPositions, cleanWidths, noteChangedSince, noteIdsByCategory, computeStartTimes, detectChanges, editableColumnIds, matchReturningItems, notesByCategory,
   type PcoItemInput, type PlanTimeInput,
 } from './logic.ts'
 
@@ -12,7 +12,9 @@ import {
 //
 // POST with x-session-token and { action, ... }:
 //   load          { event_id, mark_seen? }  refresh the saved PCO copy, return everything
-//   cells         { event_id }  just the cells (the page polls this)
+//   cells         { event_id }  cells + live item (the page polls this)
+//   set_live      { event_id, pco_item_id | null }  make an item the live one
+//                 (Start / Next / Back / End; admins and anyone on the plan)
 //   save_cell     { event_id, pco_item_id, column_id, value, expected? }
 //                 (a column linked to a PCO note category saves to PCO with the
 //                 person's own PCO login; expected = the text they started from)
@@ -455,6 +457,23 @@ async function eventCells(supabase: SupabaseClient, eventId: string) {
   })
 }
 
+// The live item, set by hand (Start / Next / Back / End). server_now lets
+// every device line its countdown up with the same clock.
+async function eventLive(supabase: SupabaseClient, eventId: string) {
+  const { data, error } = await supabase.from('ros_event_live')
+    .select('current_item_id, started_at, users:updated_by ( name )')
+    .eq('event_id', eventId).maybeSingle()
+  if (error) throw new Error(error.message)
+  const rel = (data as { users?: unknown } | null)?.users
+  const editor = (Array.isArray(rel) ? rel[0] : rel) as { name: string | null } | null | undefined
+  return {
+    item_id:    (data?.current_item_id as string | null | undefined) ?? null,
+    started_at: (data?.started_at as string | null | undefined) ?? null,
+    updated_by: editor?.name ?? null,
+    server_now: new Date().toISOString(),
+  }
+}
+
 // ── Handler ──────────────────────────────────────────────────────────────────
 
 Deno.serve(async request => {
@@ -482,7 +501,8 @@ Deno.serve(async request => {
       if (!isUuid(eventId)) return json(cors, 400, { error: 'event_id is required' })
 
       if (action === 'cells') {
-        return json(cors, 200, { cells: await eventCells(supabase, eventId) })
+        const [cells, live] = await Promise.all([eventCells(supabase, eventId), eventLive(supabase, eventId)])
+        return json(cors, 200, { cells, live })
       }
 
       let syncError: string | null = null
@@ -506,7 +526,7 @@ Deno.serve(async request => {
         )
       }
 
-      const [itemsRes, columns, positions, cells, prefsRes, noteCategories] = await Promise.all([
+      const [itemsRes, columns, positions, cells, prefsRes, noteCategories, live] = await Promise.all([
         supabase.from('ros_items')
           .select('pco_item_id, sequence, title, item_type, length_seconds, description, service_position, key_name, bpm, computed_starts_at, pco_notes, removed_at, pco_change, pco_changed_at, synced_at')
           .eq('event_id', eventId).order('sequence'),
@@ -515,6 +535,7 @@ Deno.serve(async request => {
         eventCells(supabase, eventId),
         supabase.from('ros_user_prefs').select('column_order, hidden, widths').eq('user_id', user.id).maybeSingle(),
         eventNoteCategories(supabase, eventId),
+        eventLive(supabase, eventId),
       ])
       if (itemsRes.error) throw new Error(itemsRes.error.message)
 
@@ -537,8 +558,41 @@ Deno.serve(async request => {
         // PCO note columns with no matching role column: admins edit them.
         can_edit_pco_notes: admin,
         cells,
+        live,
+        // Start / Next / Back / End: admins and anyone scheduled on this plan.
+        can_cue: canCue(admin, positions),
         prefs: prefsRes.data ?? { column_order: [], hidden: [], widths: {} },
       })
+    }
+
+    if (action === 'set_live') {
+      const eventId = body.event_id
+      const itemId = body.pco_item_id
+      if (!isUuid(eventId)) return json(cors, 400, { error: 'event_id is required' })
+      if (itemId !== null && (typeof itemId !== 'string' || !itemId)) {
+        return json(cors, 400, { error: 'pco_item_id must be an item id, or null to end' })
+      }
+      const positions = await myPositions(supabase, eventId, user)
+      if (!canCue(admin, positions)) {
+        return json(cors, 403, { error: 'Only people scheduled on this plan (or admins) can run the timer.' })
+      }
+      if (itemId !== null) {
+        const { data: item } = await supabase.from('ros_items').select('pco_item_id, item_type, removed_at')
+          .eq('event_id', eventId).eq('pco_item_id', itemId).maybeSingle()
+        if (!item || item.removed_at || item.item_type === 'header') {
+          return json(cors, 404, { error: 'That item is no longer in the plan.' })
+        }
+      }
+      const now = new Date().toISOString()
+      const { error } = await supabase.from('ros_event_live').upsert({
+        event_id: eventId,
+        current_item_id: itemId,
+        started_at: itemId === null ? null : now,
+        updated_by: user.id,
+        updated_at: now,
+      }, { onConflict: 'event_id' })
+      if (error) throw new Error(error.message)
+      return json(cors, 200, { live: await eventLive(supabase, eventId) })
     }
 
     if (action === 'save_cell') {
