@@ -13,8 +13,9 @@
  *   2. "Attendance" tab (hand-kept): adds a row for any 9am/11am service in the
  *      window that has no row yet (date + service), and fills only EMPTY cells
  *      in In person, Church Online views/unique viewers, Avg watch time,
- *      YouTube views (from scripts/fetch-youtube.js) and Run time. It never
- *      overwrites a typed value and never writes the formula columns (K–P).
+ *      YouTube views (from scripts/fetch-youtube.js), Temp (°F), Conditions
+ *      (the app's weather import) and Run time. It never overwrites a typed
+ *      value and never writes the formula columns (K, L, O, P).
  *
  * After syncing it checks the window's Attendance rows for missing In person,
  * Church Online unique viewers, YouTube views and Run time. With
@@ -49,7 +50,8 @@ const FIRST_DATA_ROW = 9 // Attendance rows 1–8 are title, entry row and heade
 const EXPECTED_HEADERS = {
   A: 'Date', B: 'Start time', C: 'Service', E: 'In person',
   F: 'Church Online views', G: 'Church Online unique viewers',
-  H: 'Avg watch time (min)', I: 'YouTube views', Q: 'Run time',
+  H: 'Avg watch time (min)', I: 'YouTube views', M: 'Temp (°F)', N: 'Conditions',
+  Q: 'Run time',
 }
 const SUNDAY_OPS_HEADER = [
   'Key (date|service)', 'Plan title', 'Run time', 'Message run time', 'Flip time',
@@ -159,7 +161,7 @@ const colIndex = letter => letter.split('').reduce((acc, ch) => acc * 26 + ch.ch
 async function loadServiceRecords(supabase, since, through) {
   const { data: records, error } = await supabase
     .from('service_records')
-    .select('service_date, service_type, event_id, in_person_attendance, church_online_views, church_online_unique_viewers, church_online_avg_watch_time_secs, youtube_unique_viewers, service_run_time_secs, message_run_time_secs, stage_flip_time_secs, la_eq_15, lc_eq_15, max_db_a_slow, max_db_c_slow')
+    .select('service_date, service_type, event_id, in_person_attendance, church_online_views, church_online_unique_viewers, church_online_avg_watch_time_secs, youtube_unique_viewers, weather_temp_f, weather_condition, service_run_time_secs, message_run_time_secs, stage_flip_time_secs, la_eq_15, lc_eq_15, max_db_a_slow, max_db_c_slow')
     .in('service_type', Object.keys(SERVICES))
     .gte('service_date', since)
     .lte('service_date', through)
@@ -204,6 +206,10 @@ export function attendanceValues(r) {
     H: r.church_online_avg_watch_time_secs == null ? null : Math.floor(r.church_online_avg_watch_time_secs / 60),
     // youtube_unique_viewers holds YouTube *views* (scripts/fetch-youtube.js).
     I: r.youtube_unique_viewers,
+    // Weather from the app's Sunday weather import (scripts/fetch-weather.js).
+    // The sheet has always stored whole degrees.
+    M: r.weather_temp_f == null || r.weather_temp_f === '' ? null : Math.round(Number(r.weather_temp_f)),
+    N: r.weather_condition || null,
     Q: r.service_run_time_secs ? secsToDayFraction(r.service_run_time_secs) : null,
   }
 }

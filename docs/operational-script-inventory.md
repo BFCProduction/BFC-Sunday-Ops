@@ -11,7 +11,7 @@ writes, and what should be modernized next.
 | --- | --- | --- | --- | --- |
 | `scripts/fetch-weather.js` | `.github/workflows/weather-import.yml` every 5 minutes on Sunday, or manual `--now` | Event-scoped `weather`, event-linked `service_records`, `import_runs` | Active, event-native | Monitor first scheduled run after migration `041` |
 | `scripts/fetch-resi.js` | `.github/workflows/sunday-analytics.yml`, manual date/dry-run flags | `resi_events`, `stream_analytics`, event-linked `service_records`, `import_runs`, CSV/screenshot artifacts | Active, event-aware with manual CSV fallback | Watch for RESI UI selector breakage |
-| `scripts/fetch-youtube.js` | `.github/workflows/attendance-sheet-sync.yml` Monday 8:23 AM CT (backup 11:23), manual `--date`/`--since`/`--dry-run` | Event-linked `service_records.youtube_unique_viewers` (YouTube total views; fills empty only unless `--overwrite`) | Active, needs one-time YouTube sign-in | Confirm the first Monday run after the secrets are added |
+| `scripts/fetch-youtube.js` | `.github/workflows/attendance-sheet-sync.yml` Monday 7:23 AM CT (backup 8:23), manual `--date`/`--since`/`--dry-run` | Event-linked `service_records.youtube_unique_viewers` (YouTube total views; fills empty only unless `--overwrite`) | Active, needs one-time YouTube sign-in | Confirm the first Monday run after the secrets are added |
 | `scripts/sync-production-docs.js` | `.github/workflows/docs-sync.yml`, manual | `production_docs`, Supabase Storage | Active | Confirm event matching when unusual service filenames appear |
 
 ## Manual Fallbacks And Recovery

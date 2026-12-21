@@ -13,13 +13,13 @@ name: Attendance Sheet Sync
 # cells filled, so whichever run lands first sets the YouTube views.
 on:
   schedule:
-    # Monday 8:23 AM CST: read YouTube views, add last Sunday's rows.
+    # Monday 7:23 AM CST: read YouTube views, add last Sunday's rows.
+    - cron: '23 13 * * 1'
+    # Monday 8:23 AM CST: backup of the run above.
     - cron: '23 14 * * 1'
-    # Monday 11:23 AM CST: backup of the run above.
-    - cron: '23 17 * * 1'
-    # Thursday 8:23 AM CST: sync again, and fail (GitHub emails
+    # Thursday 7:23 AM CST: sync again, and fail (GitHub emails
     # the failure) if any Sunday in the window is still missing numbers.
-    - cron: '23 14 * * 4'
+    - cron: '23 13 * * 4'
   workflow_dispatch:
     inputs:
       since:
@@ -53,7 +53,7 @@ jobs:
 
       # Monday only: Thursday's count would be much later than Monday morning.
       - name: Read last Sunday's YouTube views
-        if: github.event.schedule == '23 14 * * 1' || github.event.schedule == '23 17 * * 1' || inputs.youtube
+        if: github.event.schedule == '23 13 * * 1' || github.event.schedule == '23 14 * * 1' || inputs.youtube
         run: |
           if [ -z "$YOUTUBE_REFRESH_TOKEN" ]; then
             echo "::warning::YouTube is not connected yet (YOUTUBE_REFRESH_TOKEN secret missing); YouTube views stay hand-entered."
@@ -78,7 +78,7 @@ jobs:
           ARGS=()
           if [ -n "$SINCE" ]; then ARGS+=(--since "$SINCE"); fi
           if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
-          if [ "$SCHEDULE" = "23 14 * * 4" ]; then ARGS+=(--fail-on-gaps); fi
+          if [ "$SCHEDULE" = "23 13 * * 4" ]; then ARGS+=(--fail-on-gaps); fi
           node scripts/sync-attendance-sheet.js "${ARGS[@]}"
         env:
           SINCE: ${{ inputs.since }}

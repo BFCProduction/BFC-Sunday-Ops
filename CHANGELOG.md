@@ -3,7 +3,8 @@
 ## 2026-12-21 — Attendance sheet sync: schedule moved off the top of the hour, Monday backup run
 
 - **Fix:** the Monday Dec 21 sync never started (GitHub drops many `:00` scheduled runs; the Dec 17 Thursday run was 4h45m late), so Dec 20 wasn't in the Stream Analytics Master sheet. Ran it by hand (YouTube views 495 / 155, Attendance rows 730-731 added).
-- `attendance-sheet-sync.yml` now runs Monday and Thursday at 14:23 UTC (8:23 AM CST) and adds a backup Monday run at 17:23 UTC that also reads YouTube views. Repeats are harmless: the sync only fills blank cells, so the first run that lands sets the sheet's YouTube views.
+- `attendance-sheet-sync.yml` now runs Monday and Thursday at 13:23 UTC (7:23 AM CST) and adds a backup Monday run at 14:23 UTC (8:23 AM CST) that also reads YouTube views.
+- **New:** the sync also fills blank **Temp (°F)** and **Conditions** (Attendance M, N) from the app's Sunday weather import, rounded to whole degrees. These used to come from the sheet's Submit row, which the sync bypasses, so Dec 20 had none. Repeats are harmless: the sync only fills blank cells, so the first run that lands sets the sheet's YouTube views.
 
 ## 2026-12-20 — Run of Service timer is run by hand
 
