@@ -1,5 +1,5 @@
 import { ApiError } from './adminApi'
-import type { RosAdminColumn, RosCell, RosLoadResult, RosPrefs } from './rosView'
+import type { RosAdminColumn, RosCell, RosLive, RosLoadResult, RosPrefs } from './rosView'
 
 export * from './rosView'
 
@@ -30,7 +30,11 @@ export const loadRunOfShow = (token: string, eventId: string, markSeen = true) =
   call<RosLoadResult>(token, { action: 'load', event_id: eventId, mark_seen: markSeen })
 
 export const loadRosCells = (token: string, eventId: string) =>
-  call<{ cells: RosCell[] }>(token, { action: 'cells', event_id: eventId }).then(r => r.cells)
+  call<{ cells: RosCell[]; live?: RosLive }>(token, { action: 'cells', event_id: eventId })
+
+/** Make an item the live one for everyone (null ends the service). */
+export const setRosLive = (token: string, eventId: string, itemId: string | null) =>
+  call<{ live: RosLive }>(token, { action: 'set_live', event_id: eventId, pco_item_id: itemId }).then(r => r.live)
 
 export const saveRosCell = (token: string, eventId: string, itemId: string, columnId: string, value: string) =>
   call<{ cell: RosCell | null }>(token, { action: 'save_cell', event_id: eventId, pco_item_id: itemId, column_id: columnId, value })

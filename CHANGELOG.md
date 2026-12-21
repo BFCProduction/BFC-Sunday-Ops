@@ -5,6 +5,13 @@
 - **Fix:** the Monday Dec 21 sync never started (GitHub drops many `:00` scheduled runs; the Dec 17 Thursday run was 4h45m late), so Dec 20 wasn't in the Stream Analytics Master sheet. Ran it by hand (YouTube views 495 / 155, Attendance rows 730-731 added).
 - `attendance-sheet-sync.yml` now runs Monday and Thursday at 14:23 UTC (8:23 AM CST) and adds a backup Monday run at 17:23 UTC that also reads YouTube views. Repeats are harmless: the sync only fills blank cells, so the first run that lands sets the sheet's YouTube views.
 
+## 2026-12-20 — Run of Service timer is run by hand
+
+- **No more guessing from the clock.** The live row and countdown no longer follow PCO's planned times. Admins and anyone scheduled on the event's plan get **Start service**, then **Back / Next: <item> / End**, plus a play button on every item to jump to it (skipped or repeated items). Everyone else sees the same live row and countdown.
+- The countdown starts when the item is cued and runs from its PCO length; past zero it turns red and counts up (`+0:12`). Items with no length count up. Same look as before.
+- New table **`ros_event_live`** (migration `078`, service-role only); `run-of-show` adds a `set_live` action and returns `live` (with the server's time, so every screen's countdown matches) and `can_cue` on `load` and `cells`. The page polls every 3 seconds while a service is running (20 otherwise).
+- Tests: `tests/rosNow.test.ts` rewritten for cues; `canCue` in `run-of-show/logic_test.ts`.
+
 ## 2026-12-20 — Migration 077 file renamed to its production version
 
 - Renamed `20261220163500_077_ros_note_categories.sql` to `20261220164036_077_ros_note_categories.sql` to match the version recorded in production. No schema change.
