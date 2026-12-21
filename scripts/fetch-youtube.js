@@ -8,7 +8,7 @@
  * scripts/sync-attendance-sheet.js then copies it into the Attendance tab's
  * YouTube views cell when that cell is empty.
  *
- * It runs Monday 8:00 AM CT in attendance-sheet-sync.yml, so every week is
+ * It runs Monday 7:23 AM CT (backup 8:23) in attendance-sheet-sync.yml, so every week is
  * read at the same cutoff. Views keep climbing all week; a later manual run
  * reads a later number.
  *
