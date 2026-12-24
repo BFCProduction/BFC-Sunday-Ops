@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { attendanceValues, dropDuplicateRecords } from '../scripts/sync-attendance-sheet.js'
+import { attendanceValues, dropDuplicateRecords } from '../scripts/lib/attendance-records.js'
 
 const real = {
   service_date: '2026-12-20', service_type: 'regular_11am', event_id: 'real',
