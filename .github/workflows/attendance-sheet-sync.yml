@@ -3,13 +3,12 @@ name: Attendance Sheet Sync
 # Copies recent 9am/11am Sundays from Sunday Ops into the "Stream Analytics
 # Master" sheet: adds missing Attendance rows, fills empty cells, and refreshes
 # the "Sunday Ops" tab. See scripts/sync-attendance-sheet.js.
-# On Mondays it first reads last Sunday's YouTube views (scripts/fetch-youtube.js),
+# The scheduled runs first read last Sunday's YouTube views (scripts/fetch-youtube.js),
 # so the views in the sheet are the first Monday-morning count.
 #
 # Times are at :23, not :00: GitHub drops or delays many top-of-the-hour
-# scheduled runs (the Dec 21, 2026 Monday run never started; the Dec 17
-# Thursday run started 4h45m late). The second Monday run is a backup in case
-# the first is dropped. Both are safe to repeat: the sheet only gets blank
+# scheduled runs (the Dec 21, 2026 Monday run never started). The second Monday run is
+# a backup in case the first is dropped. Both are safe to repeat: the sheet only gets blank
 # cells filled, so whichever run lands first sets the YouTube views.
 on:
   schedule:
@@ -17,9 +16,6 @@ on:
     - cron: '23 13 * * 1'
     # Monday 8:23 AM CST: backup of the run above.
     - cron: '23 14 * * 1'
-    # Thursday 7:23 AM CST: sync again, and fail (GitHub emails
-    # the failure) if any Sunday in the window is still missing numbers.
-    - cron: '23 13 * * 4'
   workflow_dispatch:
     inputs:
       since:
@@ -51,7 +47,8 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      # Monday only: Thursday's count would be much later than Monday morning.
+      # Scheduled runs only, unless asked for: a hand run later in the week would
+      # read a much later count than Monday morning's.
       - name: Read last Sunday's YouTube views
         if: github.event.schedule == '23 13 * * 1' || github.event.schedule == '23 14 * * 1' || inputs.youtube
         run: |
@@ -78,12 +75,10 @@ jobs:
           ARGS=()
           if [ -n "$SINCE" ]; then ARGS+=(--since "$SINCE"); fi
           if [ "$DRY_RUN" = "true" ]; then ARGS+=(--dry-run); fi
-          if [ "$SCHEDULE" = "23 13 * * 4" ]; then ARGS+=(--fail-on-gaps); fi
           node scripts/sync-attendance-sheet.js "${ARGS[@]}"
         env:
           SINCE: ${{ inputs.since }}
           DRY_RUN: ${{ inputs.dry_run }}
-          SCHEDULE: ${{ github.event.schedule }}
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL }}

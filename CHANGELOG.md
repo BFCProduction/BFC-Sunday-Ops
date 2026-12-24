@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 — Attendance sheet sync: Thursday run removed
+
+- `attendance-sheet-sync.yml` now runs on Monday only (7:23 AM CST, with the 8:23 backup).
+- **Goes away with it:** the Thursday check that failed the run, so GitHub emailed, when a recent Sunday was still missing In person, Church Online unique viewers, YouTube views or Run time. Monday runs still list missing numbers in the run's summary, and errors still fail the run. Numbers entered in Sunday Ops after Monday reach the sheet on the next Monday, or sooner if the sync is run by hand.
+
 ## 2026-12-21 — Attendance sheet sync: schedule moved off the top of the hour, Monday backup run
 
 - **Fix:** the Monday Dec 21 sync never started (GitHub drops many `:00` scheduled runs; the Dec 17 Thursday run was 4h45m late), so Dec 20 wasn't in the Stream Analytics Master sheet. Ran it by hand (YouTube views 495 / 155, Attendance rows 730-731 added).

@@ -487,7 +487,7 @@ node scripts/sync-weather-to-service-records.js
 
 `scripts/fetch-youtube.js` reads the total **view count** of last Sunday's 9am and 11am streams on the BFC YouTube channel (@BethanyNaz, `UCxk8TjnzoxEwpc3ZIvdp-5w`) and saves it to `service_records.youtube_unique_viewers`. Despite its name, that column has always held the sheet's "YouTube views". The attendance sheet sync then copies it into the Attendance tab's YouTube views cell if that cell is empty.
 
-It runs inside `attendance-sheet-sync.yml` on **Monday at 8 AM CT**, just before the sheet sync, so every week is read at the same cutoff (views keep climbing all week). It does not run on Thursday.
+It runs inside `attendance-sheet-sync.yml` on **Monday at 8 AM CT**, just before the sheet sync, so every week is read at the same cutoff (views keep climbing all week). A sync run by hand skips it unless `youtube` is ticked.
 
 ```bash
 node --env-file=.env.local scripts/fetch-youtube.js --dry-run            # last Sunday, print only
@@ -633,7 +633,7 @@ Undated files inside a dated subfolder (`2026.11.29`, `2026.04.03-05 - Holy Week
 - `weather-import.yml`: runs every 5 minutes **on Sundays only** and imports weather once the configured day/time has passed
 - `weather-backfill.yml`: manual only; fills missing weather in `weather` and `service_records` from Open-Meteo's archive
 - `docs-sync.yml`: runs every hour at :23 (GitHub drops many top-of-the-hour schedules) and copies each upcoming event's Drive docs into its Docs tab (see **Drive sync setup**); a manual run accepts `dry_run`
-- `attendance-sheet-sync.yml`: Monday and Thursday 13:23 UTC (7:23 AM CST), plus a backup Monday run at 14:23 UTC (8:23 AM CST) in case GitHub drops the first (it often drops top-of-the-hour schedules; repeats are safe because only blank sheet cells are filled); runs `scripts/sync-attendance-sheet.js` to copy recent Sundays into the attendance Google Sheet (see **Attendance Sheet Sync**). Each Monday run first runs `scripts/fetch-youtube.js` for last Sunday's YouTube views (see **YouTube Views Import**). The Thursday run fails when a Sunday in the window is still missing numbers, so GitHub emails a failure notice. A manual run accepts `since` (YYYY-MM-DD), `youtube` (read YouTube views first, at the current count) and `dry_run`.
+- `attendance-sheet-sync.yml`: Monday 13:23 UTC (7:23 AM CST), plus a backup Monday run at 14:23 UTC (8:23 AM CST) in case GitHub drops the first (it often drops top-of-the-hour schedules; repeats are safe because only blank sheet cells are filled); runs `scripts/sync-attendance-sheet.js` to copy recent Sundays into the attendance Google Sheet (see **Attendance Sheet Sync**). Each Monday run first runs `scripts/fetch-youtube.js` for last Sunday's YouTube views (see **YouTube Views Import**). A manual run accepts `since` (YYYY-MM-DD), `youtube` (read YouTube views first, at the current count) and `dry_run`.
 - `workflow-keepalive.yml`: monthly; re-enables the scheduled workflows so GitHub's 60-day inactivity rule cannot silently turn them off
 
 Scheduled imports need Node 22+ (`@supabase/supabase-js` requires native WebSocket); all workflows use Node 24.
@@ -644,7 +644,7 @@ The "Stream Analytics Master" Google Sheet is the attendance record and dashboar
 
 - **"Sunday Ops" tab** (app-owned, one row per service, key `yyyy-mm-dd|9` or `|11`): plan title, run time, message run time, flip time, LAeq/LCeq 15, max dB A/C slow and event ID are written from `service_records`. New keys are appended; rows older than the window are never touched, so hand corrections to past Sundays stay. The Attendance tab's columns Z–AG look these up by key.
 - **"Attendance" tab** (hand-kept): adds a row for any service in the window that has none yet (matched on date and service; a `Combined` row counts for either), then fills only **empty** cells in In person, Church Online views, Church Online unique viewers, Avg watch time (whole minutes, rounded down), YouTube views (from the Monday YouTube import), Temp (°F) and Conditions (from the app's Sunday weather import, whole degrees) and Run time. It never overwrites a typed value and never writes the formula columns K, L, O and P.
-- **Gaps**: every run lists services missing In person, Church Online unique viewers, YouTube views or Run time in the job summary; with `--fail-on-gaps` (the Thursday run) the job fails so GitHub sends a notification. Errors, including a changed header row (Attendance row 8, or the Sunday Ops tab's `Key…` and `Sunday Ops event ID` headers), also fail the job before anything is written.
+- **Gaps**: every run lists services missing In person, Church Online unique viewers, YouTube views or Run time in the job summary; no scheduled run fails or emails for missing numbers. Running the script by hand with `--fail-on-gaps` exits 1 when any are missing. Errors, including a changed header row (Attendance row 8, or the Sunday Ops tab's `Key…` and `Sunday Ops event ID` headers), also fail the job before anything is written.
 - Specials, Christmas Eve and Easter 8:00 services are not synced; keep adding those with the sheet's Submit row.
 - Event names Sunday Ops generates when no PCO plan is linked ("Sunday 11:00 AM · …") are not treated as plan titles.
 
