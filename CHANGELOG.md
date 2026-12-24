@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 — Attendance sheet sync: stops writing weather, skips duplicate records
+
+- **Fix:** the Dec 24 sync failed and wrote nothing. The Dec 21 change filled Temp and Conditions for Dec 20 as typed values, but those columns are one formula each, so the typed cells turned both headers into `#REF!`, blanked weather for every row, and tripped the sync's header check. The sync no longer writes or checks M and N; the sheet's formula fills them.
+- **Fix:** when Sunday Ops has two records for the same date and service, only the one with the most numbers is synced (a warning is logged for the other). A blank `regular_11am` record dated Dec 20, attached to the Dec 27 9:00 event, could otherwise have wiped the real Dec 20 11:00 numbers in the Sunday Ops tab.
+- **In the sheet (by hand):** cleared the four typed weather cells, re-requested the Weather tab's Open-Meteo imports (all were stuck on "Could not fetch url"), and taught the Attendance key formula (AH8) a Christmas Eve key, `yyyy-mm-dd|hhmm`, so those rows can show message time and loudness.
+- Test: `tests/attendanceSheetSync.test.ts`.
+
 ## 2026-12-21 — Attendance sheet sync: schedule moved off the top of the hour, Monday backup run
 
 - **Fix:** the Monday Dec 21 sync never started (GitHub drops many `:00` scheduled runs; the Dec 17 Thursday run was 4h45m late), so Dec 20 wasn't in the Stream Analytics Master sheet. Ran it by hand (YouTube views 495 / 155, Attendance rows 730-731 added).
