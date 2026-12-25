@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 — Fix: switching events could save a record under the wrong date and service
+
+- **Cause:** Attendance and Loudness kept the screen's date and service inside the autosave's change check. Switching events changed those before the new event loaded, so the form counted as edited and saved the *old* event's record with the *new* event's date and service. An empty form did it too. On Dec 23 this left a blank record for the Dec 27 9:00 event labeled Dec 20 11:00 (corrected in production by hand). A runtime still unsaved at the moment of a switch could be mislabeled the same way.
+- **Fix:** switching events with nothing typed no longer saves anything, which also stops an untouched form from writing back old values over someone else's newer ones. All three tabs now save through `src/lib/serviceRecords.ts`, which reads the date and service from the event itself, and corrects them on an existing record.
+- Checked production: no other event-linked record has a date or service that differs from its event.
+- Test: `tests/serviceRecordLabels.test.ts`.
+
 ## 2026-12-24 — Attendance sheet sync: stops writing weather, skips duplicate records
 
 - **Fix:** the Dec 24 sync failed and wrote nothing. The Dec 21 change filled Temp and Conditions for Dec 20 as typed values, but those columns are one formula each, so the typed cells turned both headers into `#REF!`, blanked weather for every row, and tripped the sync's header check. The sync no longer writes or checks M and N; the sheet's formula fills them.

@@ -5,7 +5,7 @@ import { useAdmin } from '../../context/adminState'
 import { useSunday } from '../../context/SundayContext'
 import { SaveBar } from './SaveBar'
 import { useAutosave } from '../../lib/useAutosave'
-import { syncToServiceRecords } from '../../lib/serviceRecords'
+import { saveServiceRecordRuntimes } from '../../lib/serviceRecords'
 import { RuntimeFieldModal } from '../../components/admin/RuntimeFieldModal'
 import type { RuntimeField } from '../../components/admin/RuntimeFieldModal'
 import {
@@ -170,7 +170,7 @@ interface RuntimeValue {
 export function Runtimes() {
   const { isAdmin } = useAdmin()
   const {
-    activeEventId, sessionDate, eventName, timezone,
+    activeEventId, sessionDate, timezone,
     serviceTypeSlug, serviceTypeName, serviceTypeColor,
   } = useSunday()
   const eventId = activeEventId   // alias for clarity
@@ -296,14 +296,7 @@ export function Runtimes() {
         if (col) analyticsFields[col] = parseTimeSecs(snapshot.values[f.id] || '')
       }
       if (Object.keys(analyticsFields).length > 0) {
-        await syncToServiceRecords({
-          eventId: targetEventId,
-          serviceTypeSlug,
-          sundayId: null,
-          sessionDate,
-          eventName: eventName ?? null,
-          fields: analyticsFields,
-        })
+        await saveServiceRecordRuntimes(targetEventId, analyticsFields)
       }
     },
   })

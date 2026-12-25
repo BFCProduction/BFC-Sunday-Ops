@@ -208,7 +208,7 @@ Still pending:
 - Intercom-specific follow-up: attach assignments to individually tracked packs after the future equipment/assets layer exists. Current assignments intentionally stop at wired vs wireless.
 
 Completed (previously listed as pending):
-- Attendance, runtimes, and loudness all sync to `service_records` via the shared `syncToServiceRecords` utility.
+- Attendance, runtimes, and loudness all save to `service_records` through `src/lib/serviceRecords.ts` (`saveServiceRecord`, `saveServiceRecordRuntimes`). A record's date and service always come from its own event, never from the screen, so a save that fires while someone switches events can't pick up the next event's labels.
 - **Service data legacy cleanup** — all `sunday_id` fallback reads removed from Attendance, Runtimes, Weather, LoudnessLog, and Evaluation. Attendance and Loudness now write directly to `service_records` (no more dual-write + sync); the individual `attendance` and `loudness` tables are no longer actively written by the app. LoudnessLog history and Full History PDF export now read from `analytics_records` / `service_records` and correctly include all event-native data.
 - Attendance and loudness data backfilled into `service_records` from legacy tables.
 - Sunday focus direction corrected (app now defaults to most recent past Sunday on weekdays).
