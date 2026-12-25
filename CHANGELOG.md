@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25 — Attendance sheet: weather is saved, not re-downloaded
+
+- **Cause:** the sheet's Weather tab re-downloaded every hour since 2020 with eight live `IMPORTDATA` formulas. Whenever Google failed to fetch one, Temp and Conditions went blank (four times in the week of Dec 20).
+- **Fix:** the Weather tab now holds plain values, and `sync-attendance-sheet.js` appends each new hour from Open-Meteo on the Monday and Thursday runs (`scripts/lib/sheet-weather.js`). It covers any service, midweek ones included. A weather outage doesn't hold up attendance numbers; the run fails so GitHub emails it, and the next run fills the gap.
+- **Fix:** weather for services during daylight saving time was read one hour late (a 9:00 AM July service showed 10:00 AM weather), because Open-Meteo uses one UTC offset for a whole response. Saved hours were corrected in the sheet and the sync converts each hour itself. Those past temperatures dropped about 3 °F on average (7 °F at most); winter services did not change.
+- Test: `tests/sheetWeather.test.ts`.
+
 ## 2026-12-24 — Fix: switching events could save a record under the wrong date and service
 
 - **Cause:** Attendance and Loudness kept the screen's date and service inside the autosave's change check. Switching events changed those before the new event loaded, so the form counted as edited and saved the *old* event's record with the *new* event's date and service. An empty form did it too. On Dec 23 this left a blank record for the Dec 27 9:00 event labeled Dec 20 11:00 (corrected in production by hand). A runtime still unsaved at the moment of a switch could be mislabeled the same way.

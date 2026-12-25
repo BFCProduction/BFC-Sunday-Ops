@@ -17,6 +17,11 @@
  *      overwrites a typed value and never writes the formula columns (K-P).
  *      Temp and Conditions (M, N) are one formula each, in row 8: a value typed
  *      anywhere below blanks the whole column.
+ *   3. "Weather" tab: appends each past hour it does not have yet (temperature
+ *      and weather code from Open-Meteo), which those two formulas look up by
+ *      date and start time. Any service gets weather this way, midweek ones too.
+ *      If Open-Meteo is down, the rest still syncs, the run exits 1 so GitHub
+ *      emails it, and the next run fills the missing hours.
  *
  * If Sunday Ops holds two records for the same service, only the one with the
  * most numbers is synced, so a stray blank record can't wipe the real one.
@@ -45,12 +50,15 @@ import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { attendanceValues, dropDuplicateRecords, filledCount, isBlank, secsToDayFraction } from './lib/attendance-records.js'
 import { getSheetsToken } from './lib/google-sheets-auth.js'
+import { fetchHourlyWeather, newWeatherRows, pastDaysNeeded } from './lib/sheet-weather.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
 const SHEET_ID = process.env.ATTENDANCE_SHEET_ID || '14mhrHNRkL6GkBxS78xIyAHKEXNrZ_Uy4-KmivuJKxfw'
 const ATTENDANCE_TAB = 'Attendance'
 const SUNDAY_OPS_TAB = 'Sunday Ops'
+const WEATHER_TAB = 'Weather'
+const WEATHER_HEADER = ['Hour key', 'Temp (°F)', 'Weather code']
 const FIRST_DATA_ROW = 9 // Attendance rows 1–8 are title, entry row and headers
 const EXPECTED_HEADERS = {
   A: 'Date', B: 'Start time', C: 'Service', E: 'In person',
@@ -198,6 +206,35 @@ export function sundayOpsRow(r) {
   ]
 }
 
+// ─── Weather tab ──────────────────────────────────────────────────────────────
+
+async function syncWeather(api, tabProps, dryRun) {
+  if (!tabProps) throw new Error(`Sheet is missing the "${WEATHER_TAB}" tab`)
+  const saved = await api.get(`${WEATHER_TAB}!A:C`)
+  if (WEATHER_HEADER.some((h, i) => saved[0]?.[i] !== h)) {
+    throw new Error(`${WEATHER_TAB} tab header changed; not writing weather.`)
+  }
+  const savedKeys = saved.slice(1).map(row => row[0]).filter(k => typeof k === 'number')
+  const nowSecs = Math.floor(Date.now() / 1000)
+  const rows = newWeatherRows(await fetchHourlyWeather(pastDaysNeeded(savedKeys, nowSecs)), savedKeys, nowSecs)
+  if (!rows.length) {
+    console.log('  Weather: already up to date.')
+    return
+  }
+  const first = saved.length + 1
+  const last = saved.length + rows.length
+  if (dryRun) {
+    console.log(`  Weather: ${rows.length} new hours for rows ${first}-${last} not sent (dry run).`)
+    return
+  }
+  const { rowCount } = tabProps.gridProperties
+  if (last > rowCount) {
+    await api.batchUpdate([{ appendDimension: { sheetId: tabProps.sheetId, dimension: 'ROWS', length: last - rowCount + 10000 } }])
+  }
+  await api.batchUpdateValues([{ range: `${WEATHER_TAB}!A${first}:C${last}`, values: rows }])
+  console.log(`  Weather: added ${rows.length} hours (rows ${first}-${last}).`)
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -322,7 +359,15 @@ async function main() {
     console.log(`Wrote ${valueUpdates.length} ranges; added ${newRows.length} Attendance rows.`)
   }
 
-  // ── 3. Gap check on the window's Attendance rows ──
+  // ── 3. Weather tab ── last, so a weather outage can't hold up the numbers.
+  try {
+    await syncWeather(api, sheetProps[WEATHER_TAB], opts.dryRun)
+  } catch (err) {
+    console.log(`::error::Weather was not updated: ${err.message}. Attendance synced normally; the next run fills the missing hours.`)
+    process.exitCode = 1
+  }
+
+  // ── 4. Gap check on the window's Attendance rows ──
   const gaps = []
   const checks = { E: 'In person', G: 'Church Online unique viewers', I: 'YouTube views', Q: 'Run time' }
   for (const r of records) {
