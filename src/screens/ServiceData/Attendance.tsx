@@ -10,17 +10,12 @@ import {
 import { ServiceHistoryTable } from './history'
 import { SaveBar } from './SaveBar'
 import { useAutosave } from '../../lib/useAutosave'
-
-function toServiceType(slug: string): string {
-  if (slug === 'sunday-9am')  return 'regular_9am'
-  if (slug === 'sunday-11am') return 'regular_11am'
-  return 'special'
-}
+import { saveServiceRecord } from '../../lib/serviceRecords'
 
 export function Attendance() {
   const {
     activeEventId, serviceTypeName, serviceTypeColor,
-    serviceTypeSlug, sessionDate, eventName, timezone,
+    serviceTypeSlug, sessionDate, timezone,
   } = useSunday()
 
   const [count,  setCount]  = useState('')
@@ -57,40 +52,12 @@ export function Attendance() {
   const autosave = useAutosave({
     recordKey: loadedFor,
     ready: loadedFor !== null && loadedFor === activeEventId,
-    value: {
-      eventId: loadedFor,
-      count,
-      sessionDate,
-      serviceType: toServiceType(serviceTypeSlug),
-      serviceLabel: serviceTypeSlug === 'special' ? (eventName ?? null) : null,
-    },
+    value: { eventId: loadedFor, count },
     save: async snapshot => {
       if (!snapshot.eventId) throw new Error('No active event is selected.')
       const parsed = snapshot.count ? parseInt(snapshot.count, 10) : null
       const attendanceCount = parsed !== null && Number.isFinite(parsed) ? parsed : null
-      const { data: existing, error: existingError } = await supabase
-        .from('service_records')
-        .select('id')
-        .eq('event_id', snapshot.eventId)
-        .maybeSingle()
-      if (existingError) throw existingError
-
-      if (existing) {
-        const { error } = await supabase
-          .from('service_records')
-          .update({ in_person_attendance: attendanceCount })
-          .eq('id', existing.id)
-        if (error) throw error
-      } else {
-        const { error } = await supabase.from('service_records').insert({
-          event_id:             snapshot.eventId,
-          service_date:         snapshot.sessionDate,
-          service_type:         snapshot.serviceType,
-          service_label:        snapshot.serviceLabel,
-          in_person_attendance: attendanceCount,
-        })
-        if (error) throw error
-      }
+      await saveServiceRecord(snapshot.eventId, { in_person_attendance: attendanceCount })
     },
   })
 

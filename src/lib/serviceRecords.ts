@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { serviceRecordLabels, tracksRuntimes, type LabelEvent } from './serviceRecordLabels'
 
 type Fields = Partial<{
   in_person_attendance: number | null
@@ -11,96 +12,63 @@ type Fields = Partial<{
   lc_eq_15: number | null
 }>
 
+async function loadLabelEvent(eventId: string): Promise<LabelEvent> {
+  const { data, error } = await supabase
+    .from('events')
+    .select('event_date, name, service_types(slug)')
+    .eq('id', eventId)
+    .single()
+  if (error) throw error
+  const type = data.service_types as unknown as { slug: string } | { slug: string }[] | null
+  const slug = (Array.isArray(type) ? type[0] : type)?.slug ?? null
+  return { event_date: data.event_date, name: data.name, slug }
+}
+
 /**
- * Upsert a partial service_records row.
+ * Save some fields of an event's service_records row, creating it if needed.
  *
- * Handles regular Sunday services (sunday-9am / sunday-11am) and special events
- * (serviceTypeSlug === 'special') in one place. Event identity is authoritative:
- * if an event_id is available we update that row first. Date/type matching is
- * kept only to attach pre-migration service_records rows during the transition.
- *
- * Silently returns without writing if the slug is unrecognised or if a
- * special event is missing its label.
+ * The row's date and service always come from the event itself, never from the
+ * screen: a save can fire while someone is switching events, when the screen
+ * already shows the next event's date and service.
  */
-export async function syncToServiceRecords({
-  eventId,
-  serviceTypeSlug,
-  sundayId,
-  sessionDate,
-  eventName,
-  fields,
-}: {
-  eventId?: string | null
-  serviceTypeSlug: string
-  sundayId: string | null
-  sessionDate: string
-  eventName: string | null
-  fields: Fields
-}): Promise<void> {
-  const isSpecial = serviceTypeSlug === 'special'
+export async function saveServiceRecord(eventId: string, fields: Fields): Promise<void> {
+  await writeServiceRecord(eventId, await loadLabelEvent(eventId), fields)
+}
 
-  const serviceType =
-    serviceTypeSlug === 'sunday-9am'  ? 'regular_9am'  :
-    serviceTypeSlug === 'sunday-11am' ? 'regular_11am' :
-    isSpecial                          ? 'special'      : null
+/** Same, for runtimes: skips event types whose runtimes aren't tracked. */
+export async function saveServiceRecordRuntimes(eventId: string, fields: Fields): Promise<void> {
+  const event = await loadLabelEvent(eventId)
+  if (tracksRuntimes(event)) await writeServiceRecord(eventId, event, fields)
+}
 
-  if (!serviceType) return
-  if (isSpecial && !eventName) return  // label is required for specials
+async function writeServiceRecord(eventId: string, event: LabelEvent, fields: Fields): Promise<void> {
+  const row = { ...serviceRecordLabels(event), ...fields, event_id: eventId }
 
-  const baseRow = {
-    service_date: sessionDate,
-    service_type: serviceType,
-    sunday_id:    isSpecial ? null : (sundayId || null),
-    service_label: isSpecial ? eventName : null,
-  }
-
-  const linkFields = eventId ? { event_id: eventId } : {}
-
-  if (eventId) {
-    const { data: existingByEvent, error: eventFindError } = await supabase
-      .from('service_records')
-      .select('id')
-      .eq('event_id', eventId)
-      .maybeSingle()
-    if (eventFindError) throw eventFindError
-
-    if (existingByEvent) {
-      const { error } = await supabase
-        .from('service_records')
-        .update({ ...baseRow, ...fields, ...linkFields })
-        .eq('id', existingByEvent.id)
-      if (error) throw error
-      return
-    }
-  }
-
-  // Temporary legacy attach path: if the old date/type row exists, claim it for
-  // this event instead of inserting a duplicate analytics record.
-  let q = supabase
+  const { data: byEvent, error: eventFindError } = await supabase
     .from('service_records')
     .select('id')
-    .eq('service_date', sessionDate)
-    .eq('service_type', serviceType)
-    .is('event_id', null)
-  if (isSpecial) q = q.eq('service_label', eventName!)
+    .eq('event_id', eventId)
+    .maybeSingle()
+  if (eventFindError) throw eventFindError
 
-  const { data: legacyMatches, error: findError } = await q.limit(1)
-  if (findError) throw findError
-
-  const existing = legacyMatches?.[0] ?? null
-
-  if (existing) {
-    const { error } = await supabase
+  let existingId = byEvent?.id ?? null
+  if (!existingId && (row.service_type !== 'special' || row.service_label)) {
+    // Claim a row saved by date and service before it was linked to an event
+    // (old imports), instead of inserting a duplicate.
+    let q = supabase
       .from('service_records')
-      .update({ ...baseRow, ...fields, ...linkFields })
-      .eq('id', existing.id)
-    if (error) throw error
-  } else {
-    const { error } = await supabase.from('service_records').insert({
-      ...baseRow,
-      ...linkFields,
-      ...fields,
-    })
-    if (error) throw error
+      .select('id')
+      .eq('service_date', row.service_date)
+      .eq('service_type', row.service_type)
+      .is('event_id', null)
+    if (row.service_label) q = q.eq('service_label', row.service_label)
+    const { data: unlinked, error: findError } = await q.limit(1)
+    if (findError) throw findError
+    existingId = unlinked?.[0]?.id ?? null
   }
+
+  const { error } = existingId
+    ? await supabase.from('service_records').update(row).eq('id', existingId)
+    : await supabase.from('service_records').insert(row)
+  if (error) throw error
 }

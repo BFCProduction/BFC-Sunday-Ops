@@ -6,6 +6,7 @@ import { Card } from '../../components/ui/Card'
 import { generateLoudnessReportHtml } from '../../lib/generateLoudnessReportHtml'
 import { SaveBar } from './SaveBar'
 import { useAutosave } from '../../lib/useAutosave'
+import { saveServiceRecord } from '../../lib/serviceRecords'
 import bfcLogo from '../../assets/BFC_Production_Logo_Hor reverse.png'
 
 // ── Loudness goals by service type ────────────────────────────────────────────
@@ -18,12 +19,6 @@ const defaultGoal = 88
 const SERVICE_DISPLAY: Record<string, { label: string; color: string }> = {
   'sunday-9am':  { label: 'Sunday 9:00 AM',  color: '#3b82f6' },
   'sunday-11am': { label: 'Sunday 11:00 AM', color: '#8b5cf6' },
-}
-
-function toServiceType(slug: string): string {
-  if (slug === 'sunday-9am')  return 'regular_9am'
-  if (slug === 'sunday-11am') return 'regular_11am'
-  return 'special'
 }
 
 // ── History row ───────────────────────────────────────────────────────────────
@@ -113,7 +108,7 @@ function NumField({ label, value, onChange, onEnter, goal, accent }: NumFieldPro
 export function LoudnessLog() {
   const {
     activeEventId, serviceTypeSlug, serviceTypeName, serviceTypeColor,
-    sessionDate, eventName, timezone,
+    timezone,
   } = useSunday()
 
   const { isAdmin } = useAdmin()
@@ -187,43 +182,16 @@ export function LoudnessLog() {
     value: {
       eventId: loadedFor,
       maxA, laeq, maxC, lceq,
-      sessionDate,
-      serviceType: toServiceType(serviceTypeSlug),
-      serviceLabel: serviceTypeSlug === 'special' ? (eventName ?? null) : null,
     },
     save: async snapshot => {
       if (!snapshot.eventId) throw new Error('No active event is selected.')
 
-      const loudnessPayload = {
+      await saveServiceRecord(snapshot.eventId, {
         max_db_a_slow: num(snapshot.maxA),
         la_eq_15:      num(snapshot.laeq),
         max_db_c_slow: num(snapshot.maxC),
         lc_eq_15:      num(snapshot.lceq),
-      }
-
-      const { data: existing, error: existingError } = await supabase
-        .from('service_records')
-        .select('id')
-        .eq('event_id', snapshot.eventId)
-        .maybeSingle()
-      if (existingError) throw existingError
-
-      if (existing) {
-        const { error } = await supabase
-          .from('service_records')
-          .update(loudnessPayload)
-          .eq('id', existing.id)
-        if (error) throw error
-      } else {
-        const { error } = await supabase.from('service_records').insert({
-          event_id:     snapshot.eventId,
-          service_date: snapshot.sessionDate,
-          service_type: snapshot.serviceType,
-          service_label: snapshot.serviceLabel,
-          ...loudnessPayload,
-        })
-        if (error) throw error
-      }
+      })
 
       if (isAdmin) void loadHistory()
     },
